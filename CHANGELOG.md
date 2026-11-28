@@ -22,6 +22,13 @@ Outils :
   validées par un admin. `GITHUB_SYNC_REPOSITORY`, `GITHUB_SYNC_TOKEN`, `GITHUB_SYNC_INTERVAL_MINUTES`.
   Migration v16.
 
+Samae en local :
+- Copie locale du classeur (`TRACKER_WORKBOOK_PATH`) : import sans pièce jointe, vérification, et
+  `/suivi enregistrer` pour y écrire les modifications validées (cellules ciblées, graphique conservé,
+  verrou, conflit, sauvegarde) ; `python -m src.tracker.feat` pour les FEAT-xxx hors ligne.
+- `/suivi synchroniser` lit le dépôt Git local du jeu (`GAME_REPO_PATH`) ; GitHub n'est plus utilisé
+  implicitement ni automatiquement (`GAME_REPO_SYNC_MINUTES`).
+
 Claude Code : skills `samae-project-context`, `samae-game-design`, `samae-discord-ux`,
 `samae-quality-assurance`, `async-python-patterns`.
 

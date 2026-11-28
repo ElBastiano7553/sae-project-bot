@@ -143,14 +143,15 @@ Guides : [suivi-excel.md](suivi-excel.md) et [assistant.md](assistant.md).
 
 | Commande | Qui | Effet |
 |---|---|---|
-| `/suivi importer fichier` | admins | Aperçu du classeur .xlsx (lignes nouvelles, modifiées, gardées), puis import après confirmation, sauvegarde avant ; l'original n'est jamais modifié. |
+| `/suivi importer [fichier]` | admins | Sans fichier : la copie locale (`TRACKER_WORKBOOK_PATH`). Aperçu du classeur .xlsx (lignes nouvelles, modifiées, gardées), puis import après confirmation, sauvegarde avant ; l'original n'est jamais modifié. |
 | `/suivi analyse` · `exporter` | admins | Structure du classeur importé (fichier .md) ; nouvelle copie .xlsx à jour, formules conservées. |
 | `/suivi progression` · `chercher` · `fonctionnalites` · `decisions` · `idees` · `questions` · `voir` | tous | Consultation du suivi. |
 | `/suivi ajouter onglet texte` · `statut` | tous | Ajout direct dans IDEAS et OPEN_QUESTIONS ; le reste devient une proposition en attente. |
 | `/suivi en-attente` · `historique` | tous | Propositions en attente ; historique des modifications. |
-| `/suivi verifier [fichier]` | tous | Vérifie le classeur (fichier joint, sinon le Google Sheet de `TRACKER_GOOGLE_SHEET`, sinon le dernier import) : statuts, renvois, décisions, DASHBOARD ; rapport .md joint, rien n'est modifié (1.15.0). |
-| `/suivi synchroniser` | admins | Relit le dépôt GitHub (commits de la branche principale, PR) et propose EN COURS ou TERMINÉ pour les lignes citées (1.15.0). |
-| `/suivi code cle` | tous | Commits et PR qui citent une ligne du suivi, par exemple `FEAT-002` (1.15.0). |
+| `/suivi verifier [fichier]` | tous | Vérifie le classeur (fichier joint, sinon la copie locale, sinon le Google Sheet de `TRACKER_GOOGLE_SHEET`, sinon le dernier import) : statuts, renvois, décisions, DASHBOARD ; rapport .md joint, rien n'est modifié (1.15.0). |
+| `/suivi synchroniser` | admins | Relit le dépôt Git local du jeu (`GAME_REPO_PATH`, sans Internet) et propose EN COURS ou TERMINÉ pour les lignes citées (1.15.0). |
+| `/suivi enregistrer` | admins | Écrit les modifications validées dans la copie locale du classeur : cellules ciblées, graphiques conservés, sauvegarde avant, refus si le fichier est ouvert ou a changé (1.15.0). |
+| `/suivi code cle` | tous | Commits qui citent une ligne du suivi, par exemple `FEAT-002` (1.15.0). |
 | `/suivi valider proposition` | admins | Applique une proposition (sauvegarde puis confirmation). |
 | `/suivi refuser proposition` | admin ou auteur | Refuse une proposition. |
 | `/samae demande` | tous | Questions sur le projet (bilan, fonctionnalités restantes, décisions, préparer une réunion…) ; ne modifie jamais rien sans validation. |

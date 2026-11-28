@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,7 +27,11 @@ from src.database.connection import Database
 from src.database.tracker import ChangeConflict, TrackerChange, TrackerRepository, TrackerRow
 from src.services.backup import create_backup
 from src.services.meetings import Actor, MeetingError, PermissionDenied
-from src.tracker.checks import reference_statuses
+from src.database.repositories import KeyValueRepository
+from src.tracker.checks import reference_statuses, sheets_from_xlsx
+from src.tracker.feat_store import FeatError, Planner
+from src.tracker.local_file import LocalWorkbook, Snapshot, WorkbookFileError
+from src.tracker.xlsx_patch import PatchError, patch_workbook
 from src.tracker.workbook import (
     AUTHOR_HEADERS,
     DATE_HEADERS,
@@ -55,6 +60,8 @@ TEXT_MAX = 500
 SEARCH_LIMIT = 15
 BACKUP_SUBDIR = "suivi"
 BACKUP_KEEP = 30
+# Dernière proposition écrite dans le classeur local (kv_store).
+WRITTEN_KEY = "tracker:local_written_change_id"
 
 
 class TrackerError(MeetingError):
@@ -92,13 +99,92 @@ def is_open_question(status: str) -> bool:
 
 
 class TrackerService:
+    _write_lock = threading.Lock()
+
     def __init__(self, db: Database, data_dir: Path, *, backup_dir: Path | None = None,
-                 now=lambda: dt.datetime.now(dt.UTC)) -> None:
+                 now=lambda: dt.datetime.now(dt.UTC), workbook_path: Path | str | None = None) -> None:
         self.db = db
         self.repo = TrackerRepository(db)
         self.data_dir = data_dir
         self.backup_dir = (backup_dir or data_dir.parent / "backups") / BACKUP_SUBDIR
         self._now = now
+        self.state = KeyValueRepository(db)
+        # Copie locale du classeur (TRACKER_WORKBOOK_PATH, 1.15.0) : sauvegardes avant écriture dans <BACKUP_DIR>/suivi/classeur.
+        self.local = LocalWorkbook(workbook_path, backup_dir=self.backup_dir / "classeur") if workbook_path else None
+
+    # --- Classeur local (1.15.0) -----------------------------------------------------
+
+    def _require_local(self) -> LocalWorkbook:
+        if self.local is None:
+            raise TrackerError("Aucun classeur local : indiquez son chemin dans TRACKER_WORKBOOK_PATH (.env).")
+        return self.local
+
+    def read_local(self) -> tuple[bytes, str]:
+        """Contenu du classeur local (pour l'import ou la vérification), sans Internet."""
+        workbook = self._require_local()
+        try:
+            return workbook.read().data, workbook.path.name
+        except WorkbookFileError as exc:
+            raise TrackerError(str(exc)) from exc
+
+    def _changes_to_write(self) -> list[TrackerChange]:
+        """Propositions appliquées pas encore écrites dans le classeur local (les plus anciennes d'abord)."""
+        marker = self.state.get(WRITTEN_KEY)
+        last = self.repo.last_import()
+        applied = list(reversed(self.repo.changes(status="applied", limit=1000)))
+        if marker is not None:
+            return [c for c in applied if c.id > int(marker)]
+        since = last.imported_at if last else ""
+        return [c for c in applied if (c.decided_at or "") >= since]
+
+    def plan_write_back(self) -> tuple[Snapshot, Planner, list[TrackerChange]]:
+        """Prépare l'écriture des propositions validées dans le classeur local, sans rien écrire."""
+        info = self.require_info()
+        workbook = self._require_local()
+        try:
+            snapshot = workbook.read()
+        except WorkbookFileError as exc:
+            raise TrackerError(str(exc)) from exc
+        if snapshot.sha256 != info.sha256:
+            raise TrackerError(
+                f"{workbook.path.name} a changé depuis le dernier import (enregistré par quelqu'un d'autre ?). "
+                "Réimportez-le avec /suivi importer : les modifications validées dans Samae sont gardées, puis recommencez."
+            )
+        planner = Planner(sheets_from_xlsx(snapshot.data), today=self._now().date())
+        changes = [c for c in self._changes_to_write() if c.sheet != CHANGELOG and c.row_key]
+        try:
+            for change in changes:
+                origin = f"Samae : proposé par {change.proposer}, validé par {change.decider}"
+                if change.kind == "add":
+                    row = self.repo.get_row(change.sheet, change.row_key)
+                    sheet = info.sheet(change.sheet)
+                    values = {k: v for k, v in (row.data if row else change.payload).items()
+                              if v not in (None, "") and (sheet is None or k != sheet.id_column)}
+                    planner.add(change.sheet, values, origin=origin, key=change.row_key, strict=False)
+                else:
+                    planner.update(change.sheet, change.row_key, change.payload, origin=origin)
+        except FeatError as exc:
+            raise TrackerError(f"Écriture impossible : {exc}") from exc
+        return snapshot, planner, changes
+
+    def write_back(self, actor: Actor) -> dict:
+        """Écrit les propositions validées dans le classeur local, puis le réimporte. Sauvegarde avant."""
+        if not actor.is_admin:
+            raise PermissionDenied("Seul un administrateur écrit dans le classeur.")
+        with self._write_lock:
+            snapshot, planner, changes = self.plan_write_back()
+            if not planner.edits:
+                raise TrackerError("Rien à écrire : aucune modification validée depuis le dernier enregistrement.")
+            workbook = self._require_local()
+            try:
+                data = patch_workbook(snapshot.data, planner.edits)
+                saved = workbook.write(data, expected_sha256=snapshot.sha256, reason="avant-samae")
+            except (WorkbookFileError, PatchError) as exc:
+                raise TrackerError(f"Rien n'a été écrit : {exc}") from exc
+            self.state.set(WRITTEN_KEY, str(max(c.id for c in changes)))
+            self.apply_import(data, workbook.path.name, actor)  # la base suit le fichier écrit (lignes, numéros de ligne)
+            return {"summary": planner.summary, "cells": sum(len(v) for v in planner.edits.values()), "backup": saved,
+                    "changes": len(changes)}
 
     # --- État ----------------------------------------------------------------------
 

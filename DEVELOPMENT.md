@@ -45,7 +45,15 @@ Outils manuels :
 
 - `python -m src.gitlab.demo push` et `python -m src.github.demo ping` : faux webhooks vers le bot lancé.
 - `python -m src.tracker.inspect fichier.xlsx` : structure d'un classeur.
-- `python -m src.tracker.verify --google <adresse>` : vérification du classeur (codes 0, 1, 2).
+- `python -m src.tracker.verify <fichier.xlsx>` (ou `--google <adresse>`) : vérification du classeur (codes 0, 1, 2).
+- `python -m src.tracker.feat liste | voir | ajouter | statut | modifier` : FEAT-xxx dans la copie locale, hors ligne.
+
+## Travailler en local, sans Internet
+
+Dans `.env` : `TRACKER_WORKBOOK_PATH` (copie locale du classeur) et `GAME_REPO_PATH` (dépôt Git du jeu).
+Rien d'autre n'est nécessaire : ni GitHub, ni Google, ni clé d'API. Seul Discord demande Internet.
+Pour les tests, `tests/test_local_mode.py` crée un dépôt Git et un classeur (avec graphique) temporaires ;
+un fichier verrou, un fichier absent et une modification concurrente y sont simulés.
 
 ## Ajouter une commande
 

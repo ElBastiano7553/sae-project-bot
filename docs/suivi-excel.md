@@ -89,6 +89,34 @@ du DASHBOARD ; les formules du DASHBOARD, elles, sont conservées dans l'export.
 - Tables : `tracker_imports`, `tracker_rows` (une ligne Excel = un JSON « en-tête → valeur »),
   `tracker_changes` (propositions et historique).
 
+## Copie locale du classeur (1.15.0, Samae local)
+
+Avec `TRACKER_WORKBOOK_PATH`, Samae travaille directement sur la copie du classeur présente sur la
+machine, sans Internet :
+
+- `/suivi importer` sans pièce jointe lit cette copie ;
+- `/suivi verifier` la vérifie ;
+- `/suivi enregistrer` (admins, aperçu puis confirmation) écrit dedans les modifications **validées**
+  (statuts proposés par la synchronisation, lignes ajoutées avec `/suivi ajouter`…) et complète le CHANGELOG ;
+- hors ligne, sans Discord : `python -m src.tracker.feat liste | voir FEAT-002 | ajouter … | statut FEAT-002 "EN COURS" | modifier …`.
+
+Cette règle remplace « le classeur n'est jamais modifié » pour la copie locale, à la demande de Romain
+(28/11/2026). Le Google Sheet, lui, n'est jamais modifié. Garanties de l'écriture :
+
+| Risque | Protection |
+|---|---|
+| Perdre le graphique du DASHBOARD, les formules, la mise en forme | Seules les cellules concernées sont réécrites dans le XML de leur onglet ; tout le reste du fichier est recopié octet pour octet (`src/tracker/xlsx_patch.py`) ; une cellule à formule n'est jamais remplacée |
+| Fichier absent (disque, dossier synchronisé indisponible) | Message avec le chemin attendu, rien n'est écrit |
+| Fichier ouvert dans Excel ou LibreOffice | Fichier verrou `~$…` ou `.~lock.…#` détecté, ou écriture refusée par le système : rien n'est écrit, « fermez-le puis réessayez » |
+| Fichier en cours d'enregistrement ou de téléchargement (iCloud, OneDrive) | Contenu incomplet reconnu : traité comme verrouillé |
+| Modifié en même temps par quelqu'un d'autre | L'écriture vérifie l'empreinte du fichier lu au départ ; s'il a changé, rien n'est écrit et il faut réimporter (les modifications validées dans Samae sont gardées) |
+| Coupure pendant l'écriture | Fichier temporaire dans le même dossier, vérifié, puis substitué d'un coup : l'ancien reste intact |
+| Erreur humaine | Sauvegarde horodatée de la version remplacée (30 gardées), dans `<BACKUP_DIR>/suivi/classeur/` (ou `.samae-sauvegardes/` à côté du fichier pour la ligne de commande) |
+
+Après une écriture, les compteurs du DASHBOARD gardent leurs anciennes valeurs jusqu'à la prochaine
+ouverture dans Excel ou LibreOffice (recalcul demandé à l'ouverture) ; `/suivi verifier` le signale en
+simple information.
+
 ## Vérification du classeur (1.15.0)
 
 `/suivi verifier` (tout le monde, réponse privée) et `python -m src.tracker.verify` contrôlent la

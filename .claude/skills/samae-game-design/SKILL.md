@@ -6,8 +6,10 @@ description: Structure, relations et règles de modification du classeur « GAME
 # Classeur « GAME DESIGN DATABASE — LUNASTEH »
 
 Source de référence de l'équipe pour le game design. Il existe en Google Sheet (lien de partage dans
-`TRACKER_GOOGLE_SHEET`) et en copie .xlsx. **Ne jamais le modifier** : ni le Google Sheet, ni le
-fichier original. Samae lit, vérifie, importe une copie et exporte dans un **nouveau** fichier.
+`TRACKER_GOOGLE_SHEET`) et en copie .xlsx locale (`TRACKER_WORKBOOK_PATH`). Le Google Sheet n'est jamais
+modifié. La copie locale est modifiée **seulement** par `/suivi enregistrer` (modifications validées par un
+admin) ou `python -m src.tracker.feat` (avec confirmation), toujours par écriture ciblée des cellules
+(`src/tracker/xlsx_patch.py`) : ne jamais réécrire ce fichier avec openpyxl, il contient un graphique.
 
 ## Structure (lue le 28/11/2026)
 
@@ -53,4 +55,4 @@ TERMINÉ). Les compteurs du DASHBOARD comparent le texte exact des statuts (maju
 
 `src/tracker/` (lecture, analyse, vérification, Google), `src/services/tracker.py` (import, propositions,
 export), `src/database/tracker.py`, `src/discord_bot/cogs/tracker.py`, `src/services/repo_sync.py`
-(liens avec le code GitHub).
+(liens avec le dépôt Git local du jeu), `src/tracker/local_file.py`, `xlsx_patch.py`, `feat_store.py`, `feat.py`.

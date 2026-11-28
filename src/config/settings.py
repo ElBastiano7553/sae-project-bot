@@ -84,6 +84,10 @@ class Settings:
     assistant_on_mention: bool = False
     # Google Sheet du suivi (1.15.0, /suivi verifier) : identifiant, lu par son lien de partage. Vide = non utilisé.
     tracker_google_sheet: str = ""
+    # Copie locale du classeur (1.15.0) : lue, vérifiée et mise à jour par Samae, sans Internet. Vide = non utilisée.
+    tracker_workbook_path: str = ""
+    # Dépôt Git local du jeu (1.15.0) : lu par /suivi synchroniser, sans Internet. Prioritaire sur GitHub.
+    game_repo_path: str = ""
     # Synchronisation avec le dépôt GitHub (1.15.0, /github synchroniser) : propriétaire/dépôt, jeton facultatif.
     github_sync_repository: str = ""
     github_sync_token: str = field(default="", repr=False)
@@ -236,6 +240,8 @@ class Settings:
         welcome_on_join = _parse_bool(env, "WELCOME_ON_JOIN", False, errors)
         assistant_on_mention = _parse_bool(env, "ASSISTANT_ON_MENTION", False, errors)
         tracker_google_sheet = _parse_google_sheet(env, errors)
+        tracker_workbook_path = _parse_local_path(env, "TRACKER_WORKBOOK_PATH", errors, suffix=(".xlsx", ".xlsm"))
+        game_repo_path = _parse_local_path(env, "GAME_REPO_PATH", errors)
         github_sync = _parse_github_sync(env, errors)
         welcome_delete_hours = _parse_int(env, "WELCOME_DELETE_AFTER_HOURS", DEFAULT_WELCOME_DELETE_HOURS, 0, errors)
         if welcome_delete_hours > MAX_WELCOME_DELETE_HOURS:
@@ -323,6 +329,8 @@ class Settings:
             welcome_delete_hours=welcome_delete_hours,
             assistant_on_mention=assistant_on_mention,
             tracker_google_sheet=tracker_google_sheet,
+            tracker_workbook_path=tracker_workbook_path,
+            game_repo_path=game_repo_path,
             **github_sync,
             gitlab_webhook_secret="" if gitlab_errors else webhook_secret,
             gitlab_config_error=" ; ".join(gitlab_errors) if gitlab_errors else None,
@@ -628,10 +636,12 @@ def _parse_github_sync(env: Mapping[str, str], errors: list[str]) -> dict:
     if repository and not _GITHUB_REPOSITORY.match(repository):
         errors.append(f"GITHUB_SYNC_REPOSITORY doit être de la forme propriétaire/dépôt (valeur actuelle : {repository!r}).")
         repository = ""
-    interval = _parse_int(env, "GITHUB_SYNC_INTERVAL_MINUTES", 0, 0, errors)
+    # GAME_REPO_SYNC_MINUTES : relecture automatique du dépôt LOCAL (jamais de GitHub). Ancien nom accepté.
+    key = "GAME_REPO_SYNC_MINUTES" if "GAME_REPO_SYNC_MINUTES" in env else "GITHUB_SYNC_INTERVAL_MINUTES"
+    interval = _parse_int(env, key, 0, 0, errors)
     if interval and not MIN_SYNC_INTERVAL_MINUTES <= interval <= MAX_SYNC_INTERVAL_MINUTES:
         errors.append(
-            f"GITHUB_SYNC_INTERVAL_MINUTES doit valoir 0 (manuel) ou être entre {MIN_SYNC_INTERVAL_MINUTES} et {MAX_SYNC_INTERVAL_MINUTES}."
+            f"{key} doit valoir 0 (manuel) ou être entre {MIN_SYNC_INTERVAL_MINUTES} et {MAX_SYNC_INTERVAL_MINUTES}."
         )
         interval = 0
     return {
@@ -639,3 +649,18 @@ def _parse_github_sync(env: Mapping[str, str], errors: list[str]) -> dict:
         "github_sync_token": env.get("GITHUB_SYNC_TOKEN", "").strip(),
         "github_sync_interval_minutes": interval,
     }
+
+
+def _parse_local_path(env: Mapping[str, str], key: str, errors: list[str], *, suffix: tuple[str, ...] = ()) -> str:
+    """Chemin local facultatif. Seule la forme est vérifiée ici : un fichier absent au démarrage (clé USB,
+    dossier synchronisé pas encore prêt) n'empêche pas le bot de démarrer ; la commande concernée l'expliquera."""
+    raw = env.get(key, "").strip().strip('"')
+    if not raw:
+        return ""
+    if suffix and not raw.lower().endswith(suffix):
+        errors.append(f"{key} doit désigner un fichier {' ou '.join(suffix)} (valeur actuelle : {raw!r}).")
+        return ""
+    if "\x00" in raw or len(raw) > 1000:
+        errors.append(f"{key} : chemin invalide.")
+        return ""
+    return raw

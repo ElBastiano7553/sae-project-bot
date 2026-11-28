@@ -99,7 +99,7 @@ bénéfice. J'ai corrigé les vrais problèmes de structure :
 | UX : autocomplétion de `/suivi code`, erreurs qui disent quoi faire, rapport complet joint en .md | `cogs/tracker.py` |
 | Contrôle statique dans la CI (ruff F, E9, B) | `pyproject.toml`, `requirements-dev.txt`, `.github/workflows/tests.yml` |
 | Réglages `TRACKER_GOOGLE_SHEET`, `GITHUB_SYNC_*` (jeton masqué) | `src/config/settings.py`, `.env.example` |
-| Documentation | `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CHANGELOG.md`, `ROADMAP.md`, ce rapport (nouveaux) ; README, `docs/commands.md`, `suivi-excel.md`, `synchronisation-github.md` (nouveau), `test-manuel.md`, `deployment-vps.md`, `architecture.md`, `skills.md` |
+| Documentation | `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CHANGELOG.md`, `ROADMAP.md`, ce rapport (nouveaux) ; README, `docs/commands.md`, `suivi-excel.md`, `synchronisation-depot.md` (nouveau), `test-manuel.md`, `deployment-vps.md`, `architecture.md`, `skills.md` |
 
 **Revue UX des commandes** : les 93 commandes suivent déjà des conventions cohérentes (groupes par
 domaine, réponses éphémères, confirmations pour les actions sensibles, erreurs expliquées, aide

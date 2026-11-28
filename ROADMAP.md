@@ -8,22 +8,22 @@ un serveur de test. Ordre proposé, à valider par l'équipe.
 1. Fusionner en local la branche `claude/socle-1.15` dans `main` (elle contient la 1.14.0 et la 1.15.0).
 2. `bash deploy/update.sh` sur le VPS (migrations v15 et v16, sauvegardes automatiques).
 3. Dérouler `docs/test-manuel.md` (sections 1.14.0 et 1.15.0) sur un serveur de test.
-4. Partager le Google Sheet par lien en lecture, remplir `TRACKER_GOOGLE_SHEET` et `GITHUB_SYNC_REPOSITORY`.
+4. Remplir `TRACKER_WORKBOOK_PATH` (copie locale du classeur) et `GAME_REPO_PATH` (cloner ou copier le dépôt du jeu sur le PC).
 5. Trancher la question Q-014 du classeur (5 fonctionnalités VALIDÉ sans décision).
 
 ## Priorité 1
 
-### 1. Résumé des modifications du code GitHub par l'IA
+### 1. Résumé des modifications du code par l'IA
 
-- **Objectif** : `/ia bilan` et `/ia relecture` ne couvrent que GitLab, alors que le jeu est sur GitHub.
-  Résumer la semaine de code (commits, PR fusionnées) et relire une PR GitHub.
+- **Objectif** : `/ia bilan` et `/ia relecture` ne couvrent que GitLab. Résumer la semaine de code du
+  dépôt local (commits, branches fusionnées) et relire un commit ou une branche.
 - **Fonctionnement** : réutiliser les éléments enregistrés par la synchronisation (`repo_sync_items`)
-  et l'API GitHub en lecture (diff d'une PR) ; même garde-fous que l'IA actuelle (quota, masquage des
+  et `git diff` sur le dépôt local (lecture seule) ; même garde-fous que l'IA actuelle (quota, masquage des
   secrets, facultative).
 - **Modules** : `src/github/repo_sync.py` (lecture du diff), `src/services/ai_assistant.py`, `cogs/ai.py`.
-- **Dépendances** : `AI_PROVIDER=anthropic` et une clé avec plafond ; `GITHUB_SYNC_TOKEN` si le dépôt est privé.
+- **Dépendances** : `AI_PROVIDER=anthropic` et une clé avec plafond (seule partie qui demande Internet ; facultative).
 - **Difficultés** : taille des diffs (découpage, limite de jetons), coût, ne jamais envoyer de secret à l'IA.
-- **Tests** : faux GitHub (diff), faux fournisseur d'IA (`src/ai/fake.py`), quotas, masquage.
+- **Tests** : dépôt Git temporaire, faux fournisseur d'IA (`src/ai/fake.py`), quotas, masquage.
 - **Contraintes Discord** : réponse en moins de 3 s (`defer`), 4096 caractères par description d'embed (pages ou fichier joint).
 
 ### 2. Tableau d'avancement du projet dans un salon
@@ -75,13 +75,14 @@ un serveur de test. Ordre proposé, à valider par l'équipe.
 
 ## Priorité 3 (à décider)
 
-### 7. Écrire les validations dans le Google Sheet
+### 7. Importer automatiquement le classeur local quand il change
 
-- **Objectif** : ne plus recopier à la main les propositions validées.
-- **Fonctionnement** : API Google Sheets avec un compte de service limité à ce classeur ; écriture
-  seulement après validation d'un admin, ligne ajoutée au CHANGELOG, vérification avant et après.
-- **Difficultés** : identifiants Google à créer et protéger ; risque d'abîmer le classeur. La règle
-  actuelle (« le classeur n'est jamais modifié ») devra être changée explicitement par l'équipe.
+- **Objectif** : quand quelqu'un enregistre le classeur dans Excel, Samae le relit sans `/suivi importer`.
+- **Fonctionnement** : surveillance de la date et de l'empreinte du fichier dans la boucle de maintenance ;
+  aperçu envoyé aux admins, import après confirmation (jamais d'import silencieux qui écraserait des
+  modifications validées non encore écrites).
+- **Difficultés** : fichiers synchronisés (iCloud) qui changent plusieurs fois de suite ; attendre que le
+  fichier soit stable et non verrouillé. Les briques existent (`src/tracker/local_file.py`).
 
 ### 8. Parler à Claude Code depuis Discord
 

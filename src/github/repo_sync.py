@@ -24,6 +24,7 @@ from src.database.repo_sync import SyncItem
 from src.gitlab.security import clean_text, first_line, safe_url
 from src.providers.github_app import API_VERSION, GITHUB_API_URL, is_rate_limited
 from src.tracker.checks import mentioned_ids
+from src.tracker.game_repo import RepoSourceError
 
 MAX_COMMITS = 100
 MAX_PULLS = 50
@@ -33,7 +34,7 @@ _REPOSITORY = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,1
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
-class GitHubSyncError(Exception):
+class GitHubSyncError(RepoSourceError):
     """Lecture du dépôt impossible : message en français, sans jeton."""
 
 
@@ -45,6 +46,10 @@ class GitHubRepoClient:
         self.api_url = api_url.rstrip("/")
         self._token = token
         self._timeout = aiohttp.ClientTimeout(total=timeout)
+
+    @property
+    def label(self) -> str:
+        return self.repository
 
     def _headers(self) -> dict[str, str]:
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": API_VERSION, "User-Agent": "Samae-bot"}

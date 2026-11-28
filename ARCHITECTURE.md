@@ -13,7 +13,12 @@ dans [docs/architecture.md](docs/architecture.md) ; les guides par domaine sont 
 3. **Une panne extérieure ne fait pas tomber le bot.** Chaque intégration (GitLab, GitHub, projets,
    IA, Google Sheets) démarre dans un bloc protégé ; son état apparaît dans `/etat`.
 4. **Rien d'important sans un humain.** Décisions, changements du suivi, refonte du serveur : aperçu
-   puis confirmation d'un administrateur. Le classeur de l'équipe n'est jamais modifié.
+   puis confirmation d'un administrateur. Le Google Sheet n'est jamais modifié ; la copie locale du
+   classeur ne l'est qu'avec `/suivi enregistrer` ou la ligne de commande, après confirmation.
+6. **Local d'abord** (1.15.0). Classeur et dépôt du jeu sont lus sur la machine de Samae ; aucune
+   synchronisation distante automatique, GitHub n'est plus une dépendance. Seule la connexion à
+   Discord demande Internet ; les outils en ligne de commande (`src.tracker.feat`, `src.tracker.verify`)
+   fonctionnent hors ligne.
 5. **Secrets hors du code et des journaux** (`.env`, `SECRET_ENV_VARS`, masquage dans les journaux),
    aucun intent privilégié, aucune mention qui notifie.
 
@@ -28,9 +33,10 @@ src/
 ├── database/               SQLite : connection.py (migrations v1 à v16) + un dépôt par domaine
 ├── services/               Métier sans discord.py (réunions, idées, suivi, projets, refonte, aide, IA…)
 ├── gitlab/                 Webhooks GitLab (serveur, sécurité, mise en forme, file), API en lecture
-├── github/                 Webhooks GitHub du jeu, lecture du dépôt pour la synchronisation (1.15.0)
+├── github/                 Webhooks GitHub (facultatifs), mise en forme des commits, lecture GitHub facultative
 ├── providers/              Réception commune des projets (/projet), GitHub App, OAuth GitLab
-├── tracker/                Classeur de suivi : lecture, analyse, vérification, Google Sheet, export
+├── tracker/                Classeur de suivi : lecture, vérification, écriture ciblée (xlsx_patch), fichier local
+│                           (local_file : verrou, conflit, sauvegarde), FEAT-xxx (feat_store, feat), dépôt Git local (game_repo)
 ├── ai/                     Fournisseurs d'IA (aucun, Anthropic, faux pour les tests)
 └── discord_bot/            bot.py (cycle de vie, intégrations), cogs/ (commandes), *_ui.py et embeds.py (affichage)
 ```
@@ -47,7 +53,7 @@ Taille : 116 fichiers Python dans `src/` (28 000 lignes environ, 1.14.0 et 1.15.
 **Démarrage** (`SaeBot.setup_hook`, `on_ready`) : base ouverte et migrée, cogs chargés, commandes
 synchronisées, serveurs HTTP des webhooks démarrés (chacun protégé), notifications non envoyées
 remises en file **avant** l'ouverture des ports, boucle de maintenance (tableau de bord, purge de
-l'historique, synchronisation GitHub facultative).
+l'historique, relecture facultative du dépôt Git local).
 
 **Notification** : webhook signé → vérification (secret, dépôt ou projet autorisé, taille) → mise en
 forme → enregistrement avec anti-doublon → réponse immédiate au fournisseur → envoi Discord par une
@@ -56,8 +62,14 @@ en cours peut finir.
 
 **Suivi du projet** : classeur importé (copie gardée telle quelle) → lignes en base → consultation et
 propositions → validation d'un admin → export dans une nouvelle copie. `/suivi verifier` contrôle le
-Google Sheet ou un fichier sans rien écrire. `/suivi synchroniser` relie les commits et PR GitHub aux
-lignes citées et propose des statuts.
+classeur (local, fichier ou Google Sheet) sans rien écrire. `/suivi synchroniser` lit le dépôt Git local
+du jeu, relie les commits aux lignes citées et propose des statuts ; une fois validés, `/suivi enregistrer`
+les écrit dans la copie locale du classeur.
+
+**Écriture dans le classeur local** : lecture (empreinte SHA-256) → préparation des cellules et du
+CHANGELOG (`Planner`) → modification ciblée du XML (`patch_workbook`, graphique et formules conservés)
+→ vérification du fichier produit → contrôle verrou et empreinte → sauvegarde → fichier temporaire →
+`os.replace` → réimport, pour que la base suive le fichier.
 
 ## 4. Cartographie des fonctionnalités (28/11/2026)
 
@@ -79,7 +91,8 @@ lignes citées et propose des statuts.
 | Idées, tier lists, débats | `/idee`, `/tierlist`, `/debat` (27) | À valider sur Discord (1.14.0, PR #26 ouverte) |
 | Suivi du projet | `/suivi` (19), `/samae` | À valider sur Discord ; import vérifié sur la structure réelle du classeur |
 | Vérification du classeur | `/suivi verifier`, `python -m src.tracker.verify` | Fonctionnel hors Discord (1.15.0), vérifié sur le vrai Google Sheet |
-| Synchronisation GitHub | `/suivi synchroniser`, `/suivi code` | À valider avec le vrai dépôt (1.15.0, testé avec un faux GitHub) |
+| Synchronisation avec le dépôt du jeu | `/suivi synchroniser`, `/suivi code` | Fonctionnel hors Discord sur un dépôt Git local de test ; le dépôt du jeu n'est pas encore sur le PC |
+| Écriture dans le classeur local | `/suivi enregistrer`, `python -m src.tracker.feat` | Fonctionnel hors Discord, essayé sur une copie du vrai classeur (graphique conservé) |
 | Musique | — | Retirée en 1.13.0 (il reste `LAVALINK_PASSWORD` dans la liste des secrets masqués, sans effet) |
 | Exploitation | sauvegardes, verrou d'instance, systemd, contrôle périodique, Docker | Fonctionnel |
 
@@ -94,7 +107,10 @@ lignes citées et propose des statuts.
 | `src/notifications.py` commun (1.15.0) | Les trois files recopiaient la même boucle et GitHub dépendait de GitLab |
 | `src/config/` en paquet (1.15.0) | Le fichier unique mêlait `.env` et TOML (1168 lignes) ; importations inchangées |
 | Google Sheet lu par son lien de partage | Aucune clé d'API, aucun droit d'écriture, rien à configurer côté Google |
-| Synchronisation GitHub = propositions | Le classeur reste sous le contrôle de l'équipe ; pas de doublon avec les webhooks |
+| Synchronisation = propositions | Le classeur reste sous le contrôle de l'équipe ; pas de doublon avec les webhooks |
+| Dépôt Git local lu par `git log` (sans fetch) | Fonctionne hors ligne, sans compte ; l'équipe garde la main sur les mises à jour du dépôt |
+| Écriture du classeur par modification du XML, pas par openpyxl | openpyxl réécrit tout et perd le graphique du DASHBOARD |
+| Empreinte du fichier + verrous Office/LibreOffice + `os.replace` | Fichier partagé par plusieurs personnes et parfois synchronisé (iCloud) : jamais d'écriture sur une version inconnue |
 | Pas de restructuration en `core/`, `integrations/` | Les paquets actuels suivent déjà la séparation métier / données / Discord ; déplacer une centaine de fichiers casserait l'historique Git et les PR ouvertes sans bénéfice |
 
 ## 6. Dépendances

@@ -11,6 +11,7 @@ from aiohttp.test_utils import TestServer
 from src.config import ConfigError, Settings
 from src.database.connection import MIGRATIONS
 from src.github.repo_sync import GitHubRepoClient, GitHubSyncError, commit_item, completed_ids, pull_item
+from src.tracker.game_repo import RepoSourceError
 from src.services.meetings import Actor
 from src.services.repo_sync import RepoSyncService, cursor_key
 from src.services.tracker import TrackerService
@@ -134,7 +135,7 @@ async def test_first_sync_proposes_statuses_and_never_applies_them(db, tracker, 
     result = await sync.sync()
     assert (result.branch, result.new_commits, result.new_pulls) == ("main", 3, 2)
     assert statuses(result.proposals) == {("FEAT-001", "EN COURS"), ("FEAT-003", "TERMINÉ"), ("GP-001", "EN COURS")}
-    assert all(c.status == "pending" and c.proposer == "Samae (synchronisation GitHub)" for c in result.proposals)
+    assert all(c.status == "pending" and c.proposer == "Samae (synchronisation du dépôt)" for c in result.proposals)
     assert result.unvalidated == ["FEAT-002"] and result.unknown == ["FEAT-099"]
     # Rien n'est appliqué : le classeur garde ses statuts tant qu'un administrateur n'a pas validé.
     assert {r.key: r.status for r in tracker.rows("FEATURES")} == {"FEAT-001": "VALIDÉ", "FEAT-002": "PROPOSÉ", "FEAT-003": "EN COURS"}
@@ -192,7 +193,7 @@ async def test_github_errors_are_explained(db, tracker, github, status, headers,
 async def test_disabled_without_repository(db, tracker):
     sync = RepoSyncService(db, tracker, "")
     assert not sync.enabled and sync.mentioning("FEAT-001") == [] and sync.last_run() is None
-    with pytest.raises(GitHubSyncError, match="GITHUB_SYNC_REPOSITORY"):
+    with pytest.raises(RepoSourceError, match="GAME_REPO_PATH"):
         await sync.sync()
 
 

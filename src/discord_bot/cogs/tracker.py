@@ -16,7 +16,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.database.tracker import TrackerChange
-from src.github.repo_sync import GitHubSyncError
+from src.tracker.game_repo import RepoSourceError
 from src.discord_bot.bot import SaeBot, require_team_space, send_error
 from src.discord_bot.cogs.admin import admin_only
 from src.discord_bot.embeds import add_field, make_embed, success_embed
@@ -28,7 +28,7 @@ from src.services.design import escape_markdown as _md
 from src.services.meetings import Actor, MeetingError
 from src.services.repo_sync import PROGRESS_SHEETS, SyncResult
 from src.services.tracker import DECISIONS, FEATURES, IDEAS, OPEN_QUESTIONS, RowView, TrackerError
-from src.tracker.checks import Level, Report, finding_line, sheets_from_xlsx, verify_workbook
+from src.tracker.checks import Level, Report, finding_line, recalc_pending, sheets_from_xlsx, verify_workbook
 from src.tracker.checks import report_markdown as verification_markdown
 from src.tracker.google import GoogleSheetError, download_xlsx
 from src.tracker.workbook import EXPECTED_SHEETS, MAX_WORKBOOK_BYTES, report_markdown
@@ -81,9 +81,9 @@ def _item_line(item) -> str:
 
 def sync_embed(result: SyncResult) -> discord.Embed:
     embed = make_embed(
-        f"Synchronisation GitHub · {result.repository}",
+        f"Synchronisation du dépôt · {result.repository}",
         f"Branche {result.branch} : {result.new_commits} nouveau(x) commit(s) sur {result.commits_read} lu(s), "
-        f"{result.new_pulls} nouvelle(s) PR, {result.newly_merged} PR fusionnée(s) depuis la dernière fois. Rien n'est écrit sur GitHub.",
+        f"{result.new_pulls} nouvelle(s) PR, {result.newly_merged} PR fusionnée(s) depuis la dernière fois. Rien n'est écrit dans le dépôt.",
     )
     if not result.tracker_loaded:
         add_field(embed, "Suivi", "Aucun classeur importé : importez-le (/suivi importer) pour relier le code aux fonctionnalités.")
@@ -167,10 +167,20 @@ class TrackerCog(commands.Cog):
 
     @suivi.command(name="importer", description="Admins : importer le classeur Excel (aperçu, sauvegarde, puis confirmation)",
                    extras={"admin": True})
-    @app_commands.describe(fichier="Le fichier « GAME DESIGN DATABASE — LUNASTEH.xlsx » (il ne sera jamais modifié)")
+    @app_commands.describe(fichier="Facultatif : un .xlsx (sinon la copie locale du classeur, TRACKER_WORKBOOK_PATH)")
     @admin_only()
-    async def import_workbook(self, interaction: discord.Interaction, fichier: discord.Attachment) -> None:
+    async def import_workbook(self, interaction: discord.Interaction, fichier: discord.Attachment | None = None) -> None:
         actor = self._actor(interaction)
+        if fichier is None:
+            await interaction.response.defer(ephemeral=True, thinking=True)
+            try:
+                data, name = await asyncio.to_thread(self.service.read_local)
+                info, _rows, diff = self.service.preview_import(data, name)  # SQLite : jamais dans un autre thread
+            except MeetingError as exc:
+                await interaction.followup.send(embed=make_embed("Import impossible", str(exc)), ephemeral=True)
+                return
+            await self._import_preview(interaction, actor, data, name, info, diff)
+            return
         if not fichier.filename.lower().endswith((".xlsx", ".xlsm")):
             await send_error(interaction, "Envoyez un fichier Excel .xlsx.", tone="warning")
             return
@@ -184,7 +194,10 @@ class TrackerCog(commands.Cog):
         except (MeetingError, discord.HTTPException) as exc:
             await interaction.followup.send(embed=make_embed("Import impossible", str(exc)), ephemeral=True)
             return
-        embed = make_embed(f"Aperçu de l'import · {fichier.filename}", "Rien n'est encore enregistré.")
+        await self._import_preview(interaction, actor, data, fichier.filename, info, diff)
+
+    async def _import_preview(self, interaction: discord.Interaction, actor: Actor, data: bytes, filename: str, info, diff) -> None:
+        embed = make_embed(f"Aperçu de l'import · {filename}", "Rien n'est encore enregistré.")
         sheets = [f"{s.name} : {s.data_rows} ligne(s), id « {s.id_column or '—'} », statut « {s.status_column or '—'} »"
                   for s in info.sheets if s.header_row]
         add_field(embed, "Onglets lus", "\n".join(sheets) or "aucun")
@@ -196,11 +209,11 @@ class TrackerCog(commands.Cog):
 
         async def confirmed(confirm_interaction: discord.Interaction) -> None:
             try:
-                result = self.service.apply_import(data, fichier.filename, actor)
+                result = self.service.apply_import(data, filename, actor)
             except MeetingError as exc:
                 await confirm_interaction.edit_original_response(content=str(exc), embeds=[], view=None)
                 return
-            self.bot.record_admin_action(confirm_interaction, "suivi importer", fichier.filename,
+            self.bot.record_admin_action(confirm_interaction, "suivi importer", filename,
                                          f"{result['new']} nouvelles, {result['changed']} modifiées")
             await confirm_interaction.edit_original_response(
                 content=f"Import terminé : {result['new']} nouvelle(s) ligne(s), {result['changed']} modifiée(s), "
@@ -243,13 +256,16 @@ class TrackerCog(commands.Cog):
     # --- Vérification -------------------------------------------------------------------
 
     async def _verification_source(self, fichier: discord.Attachment | None) -> tuple[bytes, str]:
-        """Fichier envoyé, sinon Google Sheet configuré (TRACKER_GOOGLE_SHEET), sinon dernier import."""
+        """Fichier envoyé, sinon copie locale (TRACKER_WORKBOOK_PATH), sinon Google Sheet (TRACKER_GOOGLE_SHEET), sinon dernier import."""
         if fichier is not None:
             if not fichier.filename.lower().endswith((".xlsx", ".xlsm")):
                 raise TrackerError("Envoyez un fichier Excel .xlsx.")
             if fichier.size > MAX_WORKBOOK_BYTES:
                 raise TrackerError(f"Fichier trop gros (maximum {MAX_WORKBOOK_BYTES // 1024 // 1024} Mio).")
             return await fichier.read(), fichier.filename
+        if self.service.local is not None:
+            data, name = await asyncio.to_thread(self.service.read_local)
+            return data, f"classeur local ({name})"
         sheet_id = self.bot.settings.tracker_google_sheet
         if sheet_id:
             return await download_xlsx(sheet_id), "Google Sheet de l'équipe"
@@ -266,7 +282,8 @@ class TrackerCog(commands.Cog):
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             data, label = await self._verification_source(fichier)
-            report = await asyncio.to_thread(lambda: verify_workbook(sheets_from_xlsx(data), source=label))
+            report = await asyncio.to_thread(
+                lambda: verify_workbook(sheets_from_xlsx(data), source=label, pending_recalc=recalc_pending(data)))
         except (TrackerError, GoogleSheetError, ValueError, discord.HTTPException) as exc:
             await interaction.followup.send(embed=make_embed("Vérification impossible", str(exc)), ephemeral=True)
             return
@@ -357,33 +374,73 @@ class TrackerCog(commands.Cog):
             add_field(embed, header, _md(str(value)) if value not in (None, "") else "—", inline=len(str(value or "")) < 40)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    # --- Synchronisation avec le dépôt GitHub ------------------------------------------------
+    # --- Écriture dans le classeur local ----------------------------------------------------
 
-    @suivi.command(name="synchroniser", description="Admins : relire le dépôt GitHub et proposer les statuts (EN COURS, TERMINÉ)",
+    @suivi.command(name="enregistrer", description="Admins : écrire les modifications validées dans le classeur local",
+                   extras={"admin": True})
+    @admin_only()
+    async def write_back(self, interaction: discord.Interaction) -> None:
+        actor = self._actor(interaction)
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            _snapshot, planner, changes = self.service.plan_write_back()  # SQLite : thread du bot
+        except MeetingError as exc:
+            await interaction.followup.send(embed=make_embed("Enregistrement impossible", str(exc)), ephemeral=True)
+            return
+        if not planner.edits:
+            await interaction.followup.send(embed=make_embed("Rien à enregistrer",
+                                            "Aucune modification validée depuis le dernier enregistrement."), ephemeral=True)
+            return
+        name = self.service.local.path.name if self.service.local else "classeur"
+        embed = make_embed(f"Enregistrer dans {name}", f"{len(changes)} modification(s) validée(s) à écrire. Rien n'est encore écrit.")
+        add_field(embed, "Lignes", "\n".join(f"• {_md(limits.truncate(line, 200))}" for line in planner.summary[:20]))
+        add_field(embed, "Sécurité", "Seules ces cellules et le CHANGELOG sont modifiés (graphiques, formules et mise en forme "
+                  "conservés) ; la version actuelle est sauvegardée ; rien n'est écrit si le fichier est ouvert ou a changé.")
+
+        async def confirmed(confirm_interaction: discord.Interaction) -> None:
+            try:
+                result = self.service.write_back(actor)
+            except MeetingError as exc:
+                await confirm_interaction.edit_original_response(content=str(exc), embeds=[], view=None)
+                return
+            self.bot.record_admin_action(confirm_interaction, "suivi enregistrer", name, f"{result['cells']} cellule(s)")
+            await confirm_interaction.edit_original_response(
+                content=f"Classeur mis à jour : {result['changes']} modification(s), {result['cells']} cellule(s). "
+                        f"Ancienne version sauvegardée ({result['backup'].name}). Le DASHBOARD se recalcule à la prochaine ouverture.",
+                embeds=[], view=None,
+            )
+
+        view = ConfirmView(interaction.user.id, confirmed, command="/suivi enregistrer")
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+        view.original = interaction
+
+    # --- Synchronisation avec le dépôt du jeu ------------------------------------------------
+
+    @suivi.command(name="synchroniser", description="Admins : relire le dépôt du jeu (local) et proposer les statuts (EN COURS, TERMINÉ)",
                    extras={"admin": True})
     @admin_only()
     async def synchronize(self, interaction: discord.Interaction) -> None:
         sync = self.bot.repo_sync
         if not sync.enabled:
-            await send_error(interaction, "Synchronisation non configurée : indiquez GITHUB_SYNC_REPOSITORY=propriétaire/dépôt "
-                             "dans .env (voir docs/synchronisation-github.md).", tone="warning")
+            await send_error(interaction, "Synchronisation non configurée : indiquez GAME_REPO_PATH (dossier du dépôt Git du jeu sur ce "
+                             "PC) dans .env (voir docs/synchronisation-depot.md).", tone="warning")
             return
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             result = await sync.sync()
-        except GitHubSyncError as exc:
+        except RepoSourceError as exc:
             await interaction.followup.send(embed=make_embed("Synchronisation impossible", str(exc)), ephemeral=True)
             return
         self.bot.record_admin_action(interaction, "suivi synchroniser", f"{len(result.proposals)} proposition(s)")
         await interaction.followup.send(embed=sync_embed(result), ephemeral=True)
 
-    @suivi.command(name="code", description="Commits et pull requests GitHub qui citent une ligne du suivi")
+    @suivi.command(name="code", description="Commits (et pull requests) qui citent une ligne du suivi")
     @app_commands.describe(cle="Identifiant cité dans les commits ou les PR, par exemple FEAT-002")
     @app_commands.autocomplete(cle=code_key_autocomplete)
     async def code(self, interaction: discord.Interaction, cle: str) -> None:
         sync = self.bot.repo_sync
         if not sync.enabled:
-            await send_error(interaction, "Synchronisation GitHub non configurée (GITHUB_SYNC_REPOSITORY).", tone="warning")
+            await send_error(interaction, "Synchronisation du dépôt non configurée (GAME_REPO_PATH).", tone="warning")
             return
         key = cle.strip().upper()
         items = sync.mentioning(key)

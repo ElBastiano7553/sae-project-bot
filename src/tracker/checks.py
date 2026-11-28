@@ -686,10 +686,32 @@ class _Checker:
                              f"« {row[c] or 'vide'} », recalculé : {want}.", cell=f"{column_letter(c)}{offset}")
 
 
-def verify_workbook(sheets: Sheets, *, source: str = "classeur", today: dt.date | None = None) -> Report:
-    """Vérifie le classeur (lecture seule) et renvoie le rapport."""
+def recalc_pending(data: bytes) -> bool:
+    """Vrai si le classeur demande un recalcul à l'ouverture (écrit par Samae, pas encore rouvert dans Excel)."""
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            return 'fullCalcOnLoad="1"' in zf.read("xl/workbook.xml").decode("utf-8", "replace")
+    except (zipfile.BadZipFile, KeyError):
+        return False
+
+
+def verify_workbook(sheets: Sheets, *, source: str = "classeur", today: dt.date | None = None, pending_recalc: bool = False) -> Report:
+    """Vérifie le classeur (lecture seule) et renvoie le rapport.
+
+    ``pending_recalc`` : le fichier a été modifié sans être rouvert dans Excel ; les valeurs du DASHBOARD
+    sont celles d'avant la modification, ses écarts deviennent de simples informations.
+    """
     checker = _Checker(sheets, today=today or dt.date.today())
     findings = checker.run()
+    if pending_recalc:
+        findings = [
+            Finding(Level.INFO, f.code, f.sheet, f.message + " Le classeur sera recalculé à sa prochaine ouverture dans Excel ou LibreOffice.",
+                    f.item, f.cell) if f.code == "dashboard" else f
+            for f in findings
+        ]
+        findings.sort(key=lambda f: LEVEL_ORDER[f.level])
     counts = {name: len(t.rows) for name, t in checker.tables.items() if t.spec is not None and t.header_row is not None}
     return Report(source, dt.datetime.now().strftime("%d/%m/%Y %H:%M"), findings, counts)
 

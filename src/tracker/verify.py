@@ -17,7 +17,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from src.tracker.checks import report_markdown, sheets_from_xlsx, verify_workbook
+from src.tracker.checks import recalc_pending, report_markdown, sheets_from_xlsx, verify_workbook
 from src.tracker.google import GoogleSheetError, download_xlsx, spreadsheet_id
 
 
@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Fichier introuvable : {args.classeur}", file=sys.stderr)
                 return 2
             data, label = args.classeur.read_bytes(), args.classeur.name
-        report = verify_workbook(sheets_from_xlsx(data), source=label)
+        report = verify_workbook(sheets_from_xlsx(data), source=label, pending_recalc=recalc_pending(data))
     except (GoogleSheetError, ValueError, OSError) as exc:
         print(f"Classeur illisible : {exc}", file=sys.stderr)
         return 2

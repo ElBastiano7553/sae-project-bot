@@ -246,7 +246,7 @@ async def test_tracker_sync_commands(env):
     assert not bot.repo_sync.enabled  # rien dans .env : la commande l'explique
     disabled = interaction(bot, ADMIN, channel)
     await cog.synchronize.callback(cog, disabled)
-    assert "GITHUB_SYNC_REPOSITORY" in text_of(disabled.response.sent[0]["embed"])
+    assert "GAME_REPO_PATH" in text_of(disabled.response.sent[0]["embed"])
 
     start = interaction(bot, ADMIN, channel)
     await cog.import_workbook.callback(cog, start, fichier=FakeAttachment(lunasteh_fixture.xlsx(), filename="lunasteh.xlsx"))
@@ -282,3 +282,35 @@ async def test_remaining_features_exclude_abandoned_ones_and_code_autocomplete(e
     i = interaction(bot, BOB, channel)
     choices = await code_key_autocomplete(i, "arbre")
     assert [c.value for c in choices] == ["FEAT-003"]
+
+
+async def test_local_workbook_import_and_write_back_commands(env, tmp_path):
+    from src.services.tracker import TrackerService
+    from tests import lunasteh_fixture
+
+    bot, channel = env
+    path = tmp_path / "LUNASTEH.xlsx"
+    path.write_bytes(lunasteh_fixture.xlsx())
+    bot.tracker = TrackerService(bot.database, tmp_path / "tracker", backup_dir=tmp_path / "backups", workbook_path=path)
+    cog = bot.get_cog("TrackerCog")
+    start = interaction(bot, ADMIN, channel)
+    await cog.import_workbook.callback(cog, start, fichier=None)  # sans pièce jointe : la copie locale
+    assert "LUNASTEH.xlsx" in text_of(start.followup.sent[0]["embed"])
+    await start.followup.sent[0]["view"]._on_confirm(start)
+    nothing = interaction(bot, ADMIN, channel)
+    await cog.write_back.callback(cog, nothing)
+    assert "Rien à enregistrer" in text_of(nothing.followup.sent[0]["embed"])
+    change = bot.tracker.propose_update("FEATURES", "FEAT-002", Actor(BOB.id, "Bob", False, GUILD_ID), "Statut", "VALIDÉ")
+    bot.tracker.approve(change.id, Actor(ADMIN.id, "Romain", True, GUILD_ID))
+    save = interaction(bot, ADMIN, channel)
+    await cog.write_back.callback(cog, save)
+    preview = save.followup.sent[0]
+    assert "FEAT-002" in text_of(preview["embed"])
+    await preview["view"]._on_confirm(save)
+    assert "Classeur mis à jour" in save.edits[-1]["content"]
+    from src.tracker.checks import sheets_from_xlsx
+
+    assert sheets_from_xlsx(path.read_bytes())["FEATURES"][3][8] == "VALIDÉ"
+    verify = interaction(bot, BOB, channel)
+    await cog.verify.callback(cog, verify, fichier=None)
+    assert "classeur local (LUNASTEH.xlsx)" in text_of(verify.followup.sent[0]["embed"])

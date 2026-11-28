@@ -47,9 +47,14 @@ protégé (`start_*` dans `bot.py`) et son erreur apparaît dans `/etat`.
 ## Règles de l'équipe (impératives)
 
 - Une **décision officielle** ou un changement du suivi n'est jamais appliqué sans validation humaine
-  (bouton de confirmation d'un admin). Les propositions automatiques (synchronisation GitHub) restent
+  (bouton de confirmation d'un admin). Les propositions automatiques (synchronisation du dépôt) restent
   en attente.
-- Le classeur Excel ou Google Sheet n'est **jamais** modifié : lecture, import, export dans un nouveau fichier.
+- Le Google Sheet n'est **jamais** modifié. La copie locale du classeur (`TRACKER_WORKBOOK_PATH`) ne l'est
+  que par `/suivi enregistrer` ou `python -m src.tracker.feat`, après confirmation, via
+  `src/tracker/local_file.py` (verrou, empreinte, sauvegarde) et `xlsx_patch.py` (jamais openpyxl : il
+  perd le graphique du DASHBOARD).
+- Samae fonctionne en local : classeur et dépôt du jeu (`GAME_REPO_PATH`) lus sur la machine ; aucune
+  synchronisation distante automatique, GitHub n'est pas une dépendance.
 - Jamais de secret dans Git, les journaux ou Discord ; tokens seulement dans `.env` sur le serveur.
 - Aucune opération destructive (suppression de données, reset de base, migration destructive).
 - Aucun service payant engagé : l'IA (`AI_PROVIDER`) est facultative, tout doit marcher sans.
@@ -61,4 +66,4 @@ protégé (`start_*` dans `bot.py`) et son erreur apparaît dans `/etat`.
 
 README (« État actuel »), `CHANGELOG.md`, `docs/commands.md`, `docs/test-manuel.md`, `.env.example`,
 `ARCHITECTURE.md` si une couche change, et le guide du domaine (`docs/suivi-excel.md`,
-`docs/synchronisation-github.md`, `docs/meeting-manager.md`…).
+`docs/synchronisation-depot.md`, `docs/meeting-manager.md`…).

@@ -39,7 +39,7 @@ from src.database.project_deliveries import ProjectDeliveryRepository
 from src.database.github_setup import GithubSetupRepository
 from src.database.gitlab_setup import GitlabSetupRepository
 from src.database.projects import ProjectRepository
-from src.github.repo_sync import GitHubSyncError
+from src.tracker.game_repo import LocalGitRepo, RepoSourceError
 from src.github.dispatcher import GitHubDispatcher
 from src.github.webhook import GitHubWebhookServer, create_github_app
 from src.gitlab.api import GitLabAPI
@@ -153,12 +153,15 @@ class SaeBot(commands.Bot):
         self.tierlists = TierListService(self.tierlists_repo, self.ideas_repo)
         self.debates = DebateService(self.debates_repo, self.ideas_repo, self.tierlists_repo, on_decided=self._record_debate_decision)
         # Suivi du projet (classeur Excel) : fichiers dans <dossier de la base>/tracker, sauvegardes dans backups/suivi.
-        self.tracker = TrackerService(database, settings.database_path.parent / "tracker", backup_dir=settings.backup_dir)
-        # Synchronisation du suivi avec le dépôt GitHub (1.15.0) : GITHUB_SYNC_REPOSITORY, sinon le dépôt des webhooks GitHub.
+        self.tracker = TrackerService(database, settings.database_path.parent / "tracker", backup_dir=settings.backup_dir,
+                                      workbook_path=settings.tracker_workbook_path or None)
+        # Synchronisation du suivi avec le dépôt du jeu (1.15.0) : le dépôt Git local (GAME_REPO_PATH, sans Internet) ;
+        # à défaut, et seulement à la demande, l'API GitHub (GITHUB_SYNC_REPOSITORY). Jamais de GitHub implicite.
         self.repo_sync = RepoSyncService(
             database, self.tracker,
-            settings.github_sync_repository or (settings.github_repository if settings.github_webhooks_enabled else ""),
+            "" if settings.game_repo_path else settings.github_sync_repository,
             token=settings.github_sync_token, guild_id=lambda: self.home_guild_id,
+            source=LocalGitRepo(settings.game_repo_path) if settings.game_repo_path else None,
         )
         # Samae 2.0 : réunions (règles et permissions dans services.meetings) ; le compte rendu reprend
         # les idées, tier lists et débats rattachés à la réunion.
@@ -686,7 +689,7 @@ class SaeBot(commands.Bot):
                 if elapsed >= PURGE_INTERVAL_SECONDS:
                     elapsed = 0
                     self.purge_history()
-                if sync_every and since_sync >= sync_every and self.repo_sync.enabled and not self.repo_sync.running:
+                if sync_every and since_sync >= sync_every and self.repo_sync.local and not self.repo_sync.running:
                     since_sync = 0
                     await self._periodic_sync()
                 await self.refresh_dashboard()
@@ -696,14 +699,15 @@ class SaeBot(commands.Bot):
                 log.exception("Erreur pendant la maintenance périodique")
 
     async def _periodic_sync(self) -> None:
-        """Synchronisation automatique (GITHUB_SYNC_INTERVAL_MINUTES) : silencieuse, les propositions attendent /suivi valider."""
+        """Synchronisation automatique du dépôt LOCAL (GITHUB_SYNC_INTERVAL_MINUTES) : silencieuse, jamais distante ;
+        les propositions attendent /suivi valider."""
         try:
             result = await self.repo_sync.sync()
-        except GitHubSyncError as exc:
-            log.warning("Synchronisation GitHub automatique impossible : %s", exc)
+        except RepoSourceError as exc:
+            log.warning("Synchronisation automatique du dépôt impossible : %s", exc)
             return
         if result.proposals:
-            log.info("Synchronisation GitHub : %d proposition(s) de statut à valider (/suivi en-attente)", len(result.proposals))
+            log.info("Synchronisation du dépôt : %d proposition(s) de statut à valider (/suivi en-attente)", len(result.proposals))
 
     def purge_history(self) -> dict[str, int]:
         """Oublie l'historique plus ancien que HISTORY_RETENTION_DAYS (jamais moins de 30 jours)."""
