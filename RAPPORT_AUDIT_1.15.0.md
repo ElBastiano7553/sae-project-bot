@@ -1,7 +1,8 @@
 # Rapport final : audit, restructuration et fondation de Samae (1.15.0)
 
 Mission du 28/11/2026, faite en autonomie sur le PC de Romain. Travail sur la branche
-**`claude/socle-1.15`**, poussée sur GitHub, **sans pull request ouverte** et **rien de déployé**.
+**`claude/socle-1.15`** du dépôt local, **non fusionnée** dans `main`, **rien de déployé**. (Elle a aussi été
+poussée sur GitHub avant que Romain précise qu'il ne s'en sert plus ; aucune PR n'a été ouverte.)
 
 ## En bref
 
@@ -12,8 +13,8 @@ Mission du 28/11/2026, faite en autonomie sur le PC de Romain. Travail sur la br
 | Outils demandés ensuite | Vérification du classeur (`/suivi verifier`) et synchronisation avec le dépôt GitHub (`/suivi synchroniser`, `/suivi code`) |
 | Skills | 4 skills Samae créés, 1 skill externe ajouté (`async-python-patterns`), 2 déjà présents conservés ; plugin Discord non installable ici (Bun et token absents) |
 | Documentation | `ARCHITECTURE.md`, `DEVELOPMENT.md`, `CHANGELOG.md`, `ROADMAP.md`, README complété |
-| Tests | **1213 réussis**, 4 ignorés, sur Python 3.13 (1096 sur `main` au départ, 1150 avec la PR #26) ; ruff propre |
-| Pas fait | Rien testé sur un vrai serveur Discord ni sur le VPS ; Python 3.11 et 3.12 seront testés par la CI à l'ouverture de la PR |
+| Tests | **1213 réussis**, 4 ignorés, sur Python 3.11, 3.12 et 3.13 (1096 sur `main` au départ, 1150 avec la 1.14.0) ; ruff propre |
+| Pas fait | Rien testé sur un vrai serveur Discord ni sur le VPS |
 
 ## A. État initial
 
@@ -123,7 +124,7 @@ bot sur le serveur à partir de GitHub, par exemple), le moteur de lecture du d�
 |---|---|
 | `main` (1.13.0) au départ | 1096 réussis, 4 ignorés |
 | Branche de la PR #26 (1.14.0) | 1150 réussis, 4 ignorés |
-| Branche `claude/socle-1.15`, après chaque étape et à la fin | **1213 réussis, 4 ignorés**, aucune régression |
+| Branche `claude/socle-1.15`, après chaque étape et à la fin (3.13), puis sur 3.11 et 3.12 (uv) | **1213 réussis, 4 ignorés** sur chaque version, aucune régression |
 | `ruff check src tests` | propre |
 | Import sans configuration (`src.main`, `src.discord_bot.bot`) | OK |
 | `pip-audit -r requirements.txt` | aucune vulnérabilité connue |
@@ -134,7 +135,7 @@ débit), `test_tracker_checks.py` (chaque contrôle, Google, ligne de commande, 
 commandes avec un faux Discord. Deux tests existants rendus indépendants du numéro de migration.
 
 **Reste à vérifier** : tout sur un vrai serveur Discord (`docs/test-manuel.md`, sections 1.14.0 et
-1.15.0) ; Python 3.11 et 3.12 (CI) ; la lecture du Google Sheet depuis le VPS ; la synchronisation avec
+1.15.0) ; la lecture du Google Sheet depuis le VPS ; la synchronisation avec
 le vrai dépôt du jeu.
 
 ## F. État final
@@ -168,9 +169,9 @@ code GitHub, messages permanents pour le tableau d'avancement, `NotificationQueu
 
 ## À faire par Romain
 
-1. Relire et fusionner la PR #26, puis ouvrir et fusionner la PR de `claude/socle-1.15`
-   (https://github.com/ElBastiano7553/sae-project-bot/pull/new/claude/socle-1.15).
-2. Sur le VPS : `bash deploy/update.sh` (migrations v15 puis v16, sauvegardes automatiques).
+1. Relire puis fusionner en local (la branche contient la 1.14.0 et la 1.15.0, `main` peut avancer
+   sans fusion) : dans `D:\Desktop\claude\samae`, `git switch main` puis `git merge --ff-only claude/socle-1.15`.
+2. Sur le VPS : `bash deploy/update.sh` (attention : ce script récupère le code depuis GitHub, `origin` ; à adapter au nouveau mode de travail) (migrations v15 puis v16, sauvegardes automatiques).
 3. Dans `.env` : `TRACKER_GOOGLE_SHEET`, `GITHUB_SYNC_REPOSITORY=ElBastiano7553/game-project`, et si besoin
    `GITHUB_SYNC_TOKEN` (lecture seule) et `GITHUB_SYNC_INTERVAL_MINUTES`.
 4. Dérouler `docs/test-manuel.md` (1.14.0 et 1.15.0) sur un serveur de test.

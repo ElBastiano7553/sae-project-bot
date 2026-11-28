@@ -12,7 +12,7 @@ commentaires, messages Discord, documentation, commits. Référence détaillée 
 
 ## Pile
 
-- Python 3.11 à 3.13 (CI sur les trois), **discord.py 2.7.1** (pas Pycord), aiohttp, SQLite (WAL),
+- Python 3.11 à 3.13 (à tester sur les trois avant une fusion), **discord.py 2.7.1** (pas Pycord), aiohttp, SQLite (WAL),
   openpyxl, SDK Anthropic facultatif. Versions épinglées dans `requirements.txt`.
 - Lancer : `python -m src.main`. Tests : `python -m pytest -q`. Lint : `python -m ruff check src tests`.
 - Hébergement : VPS Linux, service systemd (`deploy/`), mise à jour `bash deploy/update.sh`, retour
@@ -54,7 +54,8 @@ protégé (`start_*` dans `bot.py`) et son erreur apparaît dans `/etat`.
 - Aucune opération destructive (suppression de données, reset de base, migration destructive).
 - Aucun service payant engagé : l'IA (`AI_PROVIDER`) est facultative, tout doit marcher sans.
 - Aucun intent privilégié (sauf « membres » si `WELCOME_ON_JOIN`) ; `AllowedMentions.none()` partout.
-- Travail sur une branche dédiée, PR vers `main`.
+- Travail sur une branche dédiée du dépôt local de Romain (`D:\Desktop\claude\samae`) ; GitHub n'est plus
+  utilisé depuis le 28/11/2026 : pas de PR, Romain fusionne dans `main` en local.
 
 ## Documentation à tenir à jour
 

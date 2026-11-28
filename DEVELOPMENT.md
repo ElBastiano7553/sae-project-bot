@@ -5,9 +5,9 @@ Claude Code : skills `samae-*` dans `.claude/skills/` ([docs/skills.md](docs/ski
 
 ## Prérequis
 
-- Python 3.11, 3.12 ou 3.13 (3.12 recommandé ; la CI teste les trois).
+- Python 3.11, 3.12 ou 3.13 (3.12 recommandé). Tester les trois avant une fusion (voir plus bas).
 - Git. Un bot Discord **de test** et un serveur de test pour essayer sur Discord (jamais le bot de l'équipe).
-- Facultatif : Docker (l'image est vérifiée par la CI).
+- Facultatif : Docker (`docker build -t samae .`).
 
 ## Installer (Windows, PowerShell)
 
@@ -69,9 +69,20 @@ ajouté à `SECRET_ENV_VARS`), lecture et validation dans `from_env` (message d'
 
 ## Git
 
-- Une branche par sujet, partie de `main` (ou de la branche dont elle dépend, à dire dans la PR).
-- Messages de commit en français, à l'impératif ou au nominatif (« Synchronisation du suivi… »).
-- PR vers `main` ; la CI (ruff, pytest 3.11 à 3.13, Docker) doit être verte ; Romain fusionne.
+Depuis le 28/11/2026, la référence est **le dépôt Git du PC de Romain** (`D:\Desktop\claude\samae`) :
+GitHub n'est plus utilisé (pas de pull request, la CI GitHub Actions ne tourne plus).
+
+- Une branche par sujet, partie de `main` (ou de la branche dont elle dépend, à dire dans le compte rendu).
+- Messages de commit en français (« Synchronisation du suivi… »).
+- Avant de fusionner, faire à la main ce que faisait la CI : ruff, puis pytest sur 3.11, 3.12 et 3.13.
+  Avec `uv` (déjà installé sur le PC) :
+
+  ```powershell
+  python -m ruff check src tests
+  foreach ($v in "3.11", "3.12", "3.13") { uv run --python $v --with-requirements requirements-dev.txt python -m pytest -q }
+  ```
+- Fusion par Romain, en local : `git switch main` puis `git merge --ff-only <branche>` (ou `git merge <branche>`
+  si `main` a avancé).
 
 ## Déployer
 

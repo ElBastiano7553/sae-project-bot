@@ -1,6 +1,6 @@
 ---
 name: samae-quality-assurance
-description: Processus de validation de Samae avant tout commit ou pull request : tests pytest (faux Discord, faux GitHub/GitLab/Google), tests de régression, lint ruff, permissions, sécurité, gestion des erreurs, documentation. À suivre pour chaque modification importante du dépôt sae-project-bot.
+description: Processus de validation de Samae avant tout commit ou fusion : tests pytest (faux Discord, faux GitHub/GitLab/Google), tests de régression, lint ruff, permissions, sécurité, gestion des erreurs, documentation. À suivre pour chaque modification importante du dépôt sae-project-bot.
 ---
 
 # Samae : assurance qualité
@@ -35,8 +35,14 @@ python -m pytest -q
 python -c "import src.main, src.discord_bot.bot"
 ```
 
-La CI (`.github/workflows/tests.yml`) relance ruff et pytest sur Python 3.11, 3.12 et 3.13 et vérifie
-l'image Docker (sans root, sans `.env`, arrêt code 2 sans configuration).
+GitHub n'étant plus utilisé, la CI (`.github/workflows/tests.yml`) ne tourne plus : faire ses
+vérifications à la main avant une fusion, dont pytest sur Python 3.11, 3.12 et 3.13 :
+
+```powershell
+foreach ($v in "3.11", "3.12", "3.13") { uv run --python $v --with-requirements requirements-dev.txt python -m pytest -q }
+```
+
+Image Docker (si elle sert) : `docker build`, puis vérifier qu'elle tourne sans root et sans `.env`.
 
 ## 4. Revue
 

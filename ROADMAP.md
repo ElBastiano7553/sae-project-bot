@@ -5,7 +5,7 @@ un serveur de test. Ordre proposé, à valider par l'équipe.
 
 ## Étape 0 : mettre le socle en service (Romain, sans développement)
 
-1. Fusionner la PR #26 (1.14.0), puis la branche `claude/socle-1.15` (1.15.0) ; CI verte sur 3.11 à 3.13.
+1. Fusionner en local la branche `claude/socle-1.15` dans `main` (elle contient la 1.14.0 et la 1.15.0).
 2. `bash deploy/update.sh` sur le VPS (migrations v15 et v16, sauvegardes automatiques).
 3. Dérouler `docs/test-manuel.md` (sections 1.14.0 et 1.15.0) sur un serveur de test.
 4. Partager le Google Sheet par lien en lecture, remplir `TRACKER_GOOGLE_SHEET` et `GITHUB_SYNC_REPOSITORY`.
