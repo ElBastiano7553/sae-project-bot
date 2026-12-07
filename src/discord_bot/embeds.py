@@ -255,7 +255,7 @@ def config_embed(
     add_field(
         embed,
         "Salons",
-        f"{len(report.bindings)}/{len(report.channels)} utilisables" + ("" if report.is_complete else " — détails avec `/admin installer`"),
+        f"{len(report.bindings)}/{len(report.channels)} utilisables" + ("" if report.is_complete else " — détails avec `/admin action:installer`"),
     )
     if messages:
         lines = [f"• **{m.key}** : [voir le message]({_message_link(guild_id, m.channel_id, m.message_id)})" for m in messages]
@@ -263,7 +263,7 @@ def config_embed(
     else:
         value = "Aucun message publié pour l'instant."
     add_field(embed, "Messages permanents", value)
-    embed.set_footer(text=design.footer(f"dernier /admin installer confirmé : {setup_confirmed_at or 'jamais'}"))
+    embed.set_footer(text=design.footer(f"dernier /admin action:installer confirmé : {setup_confirmed_at or 'jamais'}"))
     return fit_embed(embed)
 
 
@@ -283,9 +283,9 @@ def messages_status_embed(statuses: list[MessageStatus], guild_id: int, catalog:
             when = f" · vérifié {design.relative_time(item.record.last_checked_at)}" if item.record.last_checked_at else ""
             line = f"{'❌' if item.error else '✅'} **{item.key}** → {where} · {state}{when}"
         elif item.channel_id is None:
-            line = f"⏭️ **{item.key}** : salon « {item.channel_key} » non associé (lancez /admin installer)"
+            line = f"⏭️ **{item.key}** : salon « {item.channel_key} » non associé (lancez /admin action:installer)"
         else:
-            line = f"🆕 **{item.key}** : pas encore publié dans <#{item.channel_id}> (lancez /admin actualiser)"
+            line = f"🆕 **{item.key}** : pas encore publié dans <#{item.channel_id}> (lancez /admin action:actualiser)"
         if item.missing_links:
             labels = ", ".join(catalog.label(k) + (" (obligatoire)" if catalog.is_required(k) else "") for k in item.missing_links)
             line += f"\n  ↳ liens à compléter : {labels}"
@@ -293,7 +293,7 @@ def messages_status_embed(statuses: list[MessageStatus], guild_id: int, catalog:
             line += f"\n  ↳ dernière erreur : {item.error}"
         lines.append(line)
     _add_lines(embed, lines)
-    embed.set_footer(text=design.footer("/admin actualiser met à jour sur place", "/admin reconstruire reconstruit"))
+    embed.set_footer(text=design.footer("/admin action:actualiser met à jour sur place", "/admin action:reconstruire reconstruit"))
     return fit_embed(embed)
 
 
@@ -310,7 +310,7 @@ def diagnostic_embed(results: list[ChannelDiagnostic]) -> discord.Embed:
             lines.append(f"⚠️ {target} ({uses}) : il manque {', '.join(r.missing)}")
         else:
             lines.append(f"✅ {target} ({uses})")
-    _add_lines(embed, lines or ["Aucun salon utilisé : lancez /admin installer."])
+    _add_lines(embed, lines or ["Aucun salon utilisé : lancez /admin action:installer."])
     embed.set_footer(text=design.footer("permissions calculées par Discord pour le rôle du bot"))
     return fit_embed(embed)
 

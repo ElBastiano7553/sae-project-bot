@@ -137,7 +137,7 @@ async def test_team_space_installed_elsewhere_is_a_conflict(db):
     bot = await make_bot(db)
     try:
         bot.set_home_guild(HOME)
-        bot.mark_setup_confirmed()  # /admin installer fait sur HOME
+        bot.mark_setup_confirmed()  # /admin action:installer fait sur HOME
         assert bot.team_space_conflict is None
         bot.set_home_guild(OTHER)  # le propriétaire choisit un autre serveur
         assert bot.team_space_conflict == HOME

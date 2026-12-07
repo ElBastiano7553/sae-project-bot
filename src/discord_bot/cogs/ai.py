@@ -1,7 +1,7 @@
-"""Groupe /ia (lot 3) : question, bilan, relecture.
+"""Commande /ia (lot 3) : option action Question, Bilan ou Relecture (une seule commande depuis 1.17.0).
 
 Ouvertes à tous les membres, réponses éphémères. Désactivées proprement si
-AI_PROVIDER=none ; /ia relecture demande en plus l'API GitLab en lecture seule.
+AI_PROVIDER=none ; /ia action:relecture demande en plus l'API GitLab en lecture seule.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from src.ai import AIError
 from src.config import load_link_catalog, load_planning
 from src.discord_bot.bot import SaeBot, require_team_space, send_error
 from src.discord_bot.embeds import ai_answer_embed
+from src.discord_bot.single_command import Action, action_choices, run
 from src.gitlab.api import GitLabAPIError
 from src.services.ai_assistant import AIAssistant, QuotaExceeded
 from src.services.content import load_message_templates
@@ -26,11 +27,15 @@ from src.services.knowledge import load_passages, search
 log = logging.getLogger(__name__)
 
 SUMMARY_PERIODS = [app_commands.Choice(name=PERIOD_LABELS[key], value=key) for key in ("24h", "7j", "30j")]
+ACTIONS = {
+    "question": Action("ask", "Poser une question sur le projet (réponse de l'IA à partir des documents de l'équipe)",
+                       ("question",), ("question",)),
+    "bilan": Action("summary", "Bilan de l'activité GitLab rédigé par l'IA (événements reçus par le bot)", ("periode",)),
+    "relecture": Action("review", "Relecture d'une merge request GitLab par l'IA (aide, pas une validation)", ("mr",), ("mr",)),
+}
 
 
 class AICog(commands.Cog):
-    ia = app_commands.Group(name="ia", description="Assistant IA : questions sur le projet, bilans, relectures", guild_only=True)
-
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Espace d'équipe : utilisable seulement sur le serveur principal (voir /setup serveur-principal)."""
         return require_team_space(interaction)
@@ -59,9 +64,29 @@ class AICog(commands.Cog):
     async def _reply_error(self, interaction: discord.Interaction, exc: Exception) -> None:
         await send_error(interaction, str(exc), title="L'IA n'a pas pu répondre", tone="warning")
 
-    @ia.command(name="question", description="Poser une question sur le projet (réponse de l'IA à partir des documents de l'équipe)")
-    @app_commands.describe(question="Votre question (500 caractères au plus)")
-    async def ask(self, interaction: discord.Interaction, question: app_commands.Range[str, 3, 500]) -> None:
+    @app_commands.command(
+        name="ia", description="Assistant IA : question sur le projet, bilan GitLab ou relecture d'une MR",
+        extras={"actions": ACTIONS},
+    )
+    @app_commands.guild_only()
+    @app_commands.describe(
+        action="question (documents de l'équipe), bilan (activité GitLab) ou relecture (merge request)",
+        question="[question] Votre question (500 caractères au plus)",
+        periode="[bilan] Période (7 jours par défaut)",
+        mr="[relecture] Numéro de la merge request (le n de !n)",
+    )
+    @app_commands.choices(action=action_choices(ACTIONS), periode=SUMMARY_PERIODS)
+    async def ia(
+        self,
+        interaction: discord.Interaction,
+        action: app_commands.Choice[str],
+        question: app_commands.Range[str, 3, 500] | None = None,
+        periode: app_commands.Choice[str] | None = None,
+        mr: app_commands.Range[int, 1, 1_000_000] | None = None,
+    ) -> None:
+        await run(self, interaction, action.value, {"question": question, "periode": periode, "mr": mr}, ACTIONS)
+
+    async def ask(self, interaction: discord.Interaction, question: str) -> None:
         assistant = await self._assistant(interaction)
         if assistant is None:
             return
@@ -76,9 +101,6 @@ class AICog(commands.Cog):
             return
         await interaction.followup.send(embed=ai_answer_embed(answer, title="Réponse", subject=question), ephemeral=True)
 
-    @ia.command(name="bilan", description="Bilan de l'activité GitLab rédigé par l'IA (événements reçus par le bot)")
-    @app_commands.describe(periode="Période (7 jours par défaut)")
-    @app_commands.choices(periode=SUMMARY_PERIODS)
     async def summary(self, interaction: discord.Interaction, periode: app_commands.Choice[str] | None = None) -> None:
         assistant = await self._assistant(interaction)
         if assistant is None:
@@ -95,13 +117,11 @@ class AICog(commands.Cog):
         embed = ai_answer_embed(answer, title=f"Bilan GitLab : {PERIOD_LABELS[period]}")
         await interaction.followup.send(embed=embed, ephemeral=True)
 
-    @ia.command(name="relecture", description="Relecture d'une merge request GitLab par l'IA (aide, pas une validation)")
-    @app_commands.describe(mr="Numéro de la merge request (le n de !n)")
-    async def review(self, interaction: discord.Interaction, mr: app_commands.Range[int, 1, 1_000_000]) -> None:
+    async def review(self, interaction: discord.Interaction, mr: int) -> None:
         if self.bot.gitlab_api is None:
             await send_error(
                 interaction,
-                "/ia relecture lit la merge request sur GitLab : il faut GITLAB_ACCESS_TOKEN (scope read_api) et "
+                "/ia action:relecture lit la merge request sur GitLab : il faut GITLAB_ACCESS_TOKEN (scope read_api) et "
                 "GITLAB_PROJECT_ID dans la configuration du bot (voir docs/ai.md).",
                 title="API GitLab non configurée",
                 tone="warning",

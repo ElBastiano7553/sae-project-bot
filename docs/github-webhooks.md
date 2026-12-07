@@ -68,7 +68,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
 Les notifications vont dans le salon de clé `gitlab_activite` (`config/server.toml`),
-associé par `/admin installer`. S'il n'est pas associé, la livraison est marquée `skipped` et un
+associé par `/admin action:installer`. S'il n'est pas associé, la livraison est marquée `skipped` et un
 avertissement apparaît dans `logs/bot.log`.
 
 ## 3. Vérifier que c'est actif
@@ -85,7 +85,7 @@ Sur Discord :
 - `/etat` affiche une ligne **GitHub** : ⏸️ désactivé, ❌ erreur (secret trop court,
   port occupé…), ou ✅ actif avec la date du dernier événement. « Accès depuis Internet
   non vérifié » : le bot sait seulement qu'il écoute localement.
-- `/admin config` (admins) affiche le dépôt autorisé et le port, jamais le secret.
+- `/admin action:config` (admins) affiche le dépôt autorisé et le port, jamais le secret.
 
 ## 4. Tester en local, sans GitHub
 

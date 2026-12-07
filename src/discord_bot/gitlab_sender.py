@@ -29,9 +29,9 @@ class DiscordNotificationSender:
             try:
                 channel = await self._client.fetch_channel(channel_id)
             except (discord.NotFound, discord.Forbidden) as exc:
-                raise SendRefused(f"salon {channel_id} inaccessible ({exc.status}) : relancez /admin installer") from exc
+                raise SendRefused(f"salon {channel_id} inaccessible ({exc.status}) : relancez /admin action:installer") from exc
             except discord.HTTPException as exc:
-                raise GatewayError(f"salon {channel_id} inaccessible ({exc.status}) : relancez /admin installer") from exc
+                raise GatewayError(f"salon {channel_id} inaccessible ({exc.status}) : relancez /admin action:installer") from exc
         if not isinstance(channel, discord.TextChannel):
             raise SendRefused(f"le salon {channel_id} n'est pas un salon textuel")
         try:

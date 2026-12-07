@@ -69,7 +69,7 @@ class SetupCog(commands.Cog):
             source = bot.home_guild_source
             team = f"✅ ce serveur est le serveur principal ({source})." if problem is None else f"⚠️ {problem}"
             if problem is None and not bot.setup_confirmed_at:
-                team += "\nÉtape suivante : `/admin installer` (associe les salons et publie les messages permanents)."
+                team += "\nÉtape suivante : `/admin action:installer` (associe les salons et publie les messages permanents)."
         else:
             team = "▫️ le serveur principal est un autre serveur : l'espace d'équipe n'est pas proposé ici."
         sections.append(("🏠 Espace d'équipe", team))
@@ -129,7 +129,7 @@ class SetupCog(commands.Cog):
             await send_error(
                 interaction,
                 f"L'espace d'équipe est installé sur un autre serveur ({conflict}). Relancez avec `reinitialiser:True` pour "
-                "l'oublier et l'installer ici ensuite (`/admin installer`). Rien n'est supprimé sur l'autre serveur, mais le bot "
+                "l'oublier et l'installer ici ensuite (`/admin action:installer`). Rien n'est supprimé sur l'autre serveur, mais le bot "
                 "n'y actualisera plus ses messages permanents.",
                 tone="warning",
             )
@@ -157,7 +157,7 @@ class SetupCog(commands.Cog):
             note = "" if synced is not None else "\n⚠️ Commandes non synchronisées avec Discord : nouvel essai au prochain démarrage."
             await confirm.edit_original_response(
                 content=None,
-                embed=success_embed(f"« {guild.name} » est maintenant le serveur principal. Étape suivante : `/admin installer`.{note}",
+                embed=success_embed(f"« {guild.name} » est maintenant le serveur principal. Étape suivante : `/admin action:installer`.{note}",
                                     "Serveur principal"),
                 view=None,
             )

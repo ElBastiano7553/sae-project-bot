@@ -12,11 +12,11 @@ Les lots 1 à 4 sont implémentés ; le déploiement réel sur le serveur reste 
         src/discord_bot/ (adaptateurs discord.py)        src/gitlab/ (aiohttp, sans discord.py)
         cogs/general.py  /aide /etat                               webhook.py   authentification, taille, JSON
         cogs/activity.py /activite vue:Résumé|Événements|Stats|Contributions
-        cogs/ai.py       /ia question /ia bilan /ia relecture
-        cogs/redesign.py /refonte lancer|retour|journal (snapshot.py, redesign.py, redesign_ui.py)
+        cogs/ai.py       /ia action:question /ia action:bilan /ia action:relecture
+        cogs/redesign.py /refonte action:lancer|retour|journal (snapshot.py, redesign.py, redesign_ui.py)
         cogs/meetings.py /reunion … · help_ui.py /aide
-        cogs/admin.py    /admin installer /admin actualiser /admin config         dispatcher.py dédup., file, historique
-                         /admin annonce /admin …              events.py    JSON → Notification
+        cogs/admin.py    /admin action:installer /admin action:actualiser /admin action:config         dispatcher.py dédup., file, historique
+                         /admin action:annonce /admin …              events.py    JSON → Notification
         embeds.py ◄── services/design.py (couleurs, icônes, horodatages, limites)
                        │                                          │
                        └──────────► src/services/ ◄───────────────┘
@@ -26,19 +26,19 @@ Les lots 1 à 4 sont implémentés ; le déploiement réel sur le serveur reste 
                                  src/database/ (SQLite, migrations versionnées)
                                          │
                        src/ai/ : fournisseurs interchangeables (Claude, faux fournisseur), désactivables
-                       src/gitlab/api.py : API GitLab en lecture seule (diffs pour /ia relecture)
+                       src/gitlab/api.py : API GitLab en lecture seule (diffs pour /ia action:relecture)
 ```
 
 | Lot | Contenu | État |
 |---|---|---|
 | 1 | Audit, design des embeds, messages permanents fiables, commandes de base | ✅ livré (version 0.3.0) |
 | 2 | Historique GitLab consultable, statistiques, leaderboard, tableau de bord permanent, alertes | ✅ livré (version 0.4.0) |
-| 3 | `src/ai/` multi-fournisseurs, `/ia question` (recherche documentaire simple), `/ia bilan`, `/ia relecture` | ✅ livré (version 0.5.0) |
+| 3 | `src/ai/` multi-fournisseurs, `/ia action:question` (recherche documentaire simple), `/ia action:bilan`, `/ia action:relecture` | ✅ livré (version 0.5.0) |
 | 4 | Fiabilité (arrêt propre, heartbeat), sauvegardes SQLite (`services/backup.py`), sécurité, Docker (`Dockerfile`, `docker-compose.yml`, `src/healthcheck.py`) et guide de déploiement Linux | ✅ livré (version 1.0.0) ; déploiement La Banquise à faire |
 | Samae 2.0 · 1 | Réunions : `database/meetings.py`, `services/meetings.py`, `cogs/meetings.py`, `meeting_ui.py` (boutons persistants), migration v7 | ✅ livré (version 1.1.0) |
 | 1.2.0 | Refonte du serveur (`services/server_redesign.py` pur, `discord_bot/redesign.py` exécuteur, `redesign_ui.py`, `cogs/redesign.py`), centre d'aide (`services/help.py`, `discord_bot/help_ui.py`), nouvelle palette ; pas de migration | ✅ livré, non déployé ([détails](refonte-et-aide.md)) |
 | 1.2.1 | Exploitation : `src/instance_lock.py` (instance unique), `src/systemd_notify.py` (chien de garde), `src/ops.py` (sauvegarde, test de restauration, restauration, surveillance), `deploy/` (service systemd, mise à jour, retour arrière) ; synchronisation des commandes seulement si elles changent, mesures de réactivité (`InteractionStats`) ; pas de migration | ✅ livré, non déployé ([guide](deployment-vps.md)) |
-| 1.3.0 | Refonte complète de `/refonte` : `services/redesign_target.py` (profils, styles, accès), `services/server_redesign.py` réécrit (inventaire, actions explicites, permissions, ordre, doublons, suppressions séparées), `services/redesign_rollback.py`, `discord_bot/snapshot.py` complet ; commandes `/refonte lancer`, `retour`, `journal` ; pas de migration | ✅ livré, non déployé ([détails](refonte.md)) |
+| 1.3.0 | Refonte complète de `/refonte` : `services/redesign_target.py` (profils, styles, accès), `services/server_redesign.py` réécrit (inventaire, actions explicites, permissions, ordre, doublons, suppressions séparées), `services/redesign_rollback.py`, `discord_bot/snapshot.py` complet ; commandes `/refonte action:lancer`, `retour`, `journal` ; pas de migration | ✅ livré, non déployé ([détails](refonte.md)) |
 | 1.4.0 | Commandes regroupées, choix des rôles (`/roles`), accueil des nouveaux membres, règlement dans `#règlement` ; pas de migration | ✅ livré, non déployé ([détails](accueil-et-roles.md)) |
 | 1.5.0 (multi-projets B1) | Socle multi-projets : `services/projects.py` (modèle commun GitHub/GitLab, projets historiques du `.env`), `database/projects.py` (isolation par serveur), `cogs/projects.py` (`/projet liste`, `/projet details`), migration v9 | ✅ livré, non déployé ([détails](projets.md)) |
 | 1.8.0 (multi-projets B3) | Réception commune : `providers/translate.py` (vocabulaire commun), `providers/dispatcher.py` (filtres, anti-doublons par projet, salon revérifié dans le serveur du projet), `providers/server.py` (127.0.0.1:8090), `database/project_deliveries.py`, liens dans `database/projects.py`, migration v10 | ✅ livré, non déployé ([détails](projets-reception.md)) |
@@ -72,7 +72,7 @@ Principes ajoutés au lot 1 :
 2. **Le contenu n'est pas du code.** Les textes des messages permanents sont dans
    `content/messages/*.toml`, la structure du serveur, les liens et le planning dans
    `config/*.toml`. Modifier un texte ne demande pas de toucher au Python.
-3. **Idempotence partout.** Relancer une opération (redémarrage, `/admin actualiser`, webhook
+3. **Idempotence partout.** Relancer une opération (redémarrage, `/admin action:actualiser`, webhook
    reçu deux fois) ne doit jamais produire de doublon. La base SQLite mémorise ce qui
    a déjà été fait.
 4. **Prudence par défaut.** Le bot ne crée, ne renomme et ne supprime aucun salon,
@@ -100,7 +100,7 @@ sae-project-bot/
 ├── data/                      Base SQLite (ignorée par Git)
 ├── logs/                      Journaux du bot (ignorés par Git)
 ├── docs/                      Architecture, guides (Windows, webhooks GitLab, historique, IA)
-├── knowledge/                 (lot 3) Notes de l'équipe consultées par /ia question
+├── knowledge/                 (lot 3) Notes de l'équipe consultées par /ia action:question
 ├── src/
 │   ├── main.py                Point d'entrée : charge .env, vérifie la config, lance le bot
 │   ├── config/                Lecture et validation : settings.py (.env), files.py (TOML), base.py (chemins)
@@ -122,7 +122,7 @@ sae-project-bot/
 │   │   ├── history.py            Statistiques et classement calculés sur l'historique (lot 2)
 │   │   ├── dashboard.py          Contenu du tableau de bord de #gitlab-activite (lot 2)
 │   │   ├── alerts.py             Regroupement des erreurs et décision d'alerte (lot 2)
-│   │   ├── knowledge.py          Recherche des passages utiles pour /ia question (lot 3)
+│   │   ├── knowledge.py          Recherche des passages utiles pour /ia action:question (lot 3)
 │   │   ├── ai_assistant.py       Consignes, quotas, masquage des secrets, journal des demandes (lot 3)
 │   │   ├── meetings.py           Réunions : règles, permissions, compte rendu, limites (Samae 2.0)
 │   │   ├── self_roles.py         Rôles que les membres peuvent choisir, garde-fous (1.4.0)
@@ -181,7 +181,7 @@ Le dossier `src/ai/` sera créé à son étape (lot 3) pour ne pas livrer de cod
 ### V1 : messages permanents
 
 ```
-/admin installer (admin)
+/admin action:installer (admin)
    │
    ▼
 snapshot du serveur ──► server_structure.resolve_structure ◄── config/server.toml
@@ -206,12 +206,12 @@ Pour chaque message, le service compare l'empreinte (SHA-256) du contenu attendu
 avec celle enregistrée : rien n'est envoyé si rien n'a changé, et un contenu modifié
 est **édité sur place** (même lien, réactions conservées). Un message supprimé à la
 main est recréé automatiquement quelques secondes plus tard (événement Discord de
-suppression), ou au prochain `/admin actualiser`. Si la base est perdue, le bot retrouve ses
+suppression), ou au prochain `/admin action:actualiser`. Si la base est perdue, le bot retrouve ses
 anciens messages grâce à la référence écrite dans leur pied de page et les reprend
 au lieu d'en publier de nouveaux.
 
-Toutes les opérations (`/admin installer`, `/admin actualiser`, actualisation au démarrage, recréation
-automatique, `/admin annonce`, `/admin reconstruire`) passent par **un seul verrou** : deux
+Toutes les opérations (`/admin action:installer`, `/admin action:actualiser`, actualisation au démarrage, recréation
+automatique, `/admin action:annonce`, `/admin action:reconstruire`) passent par **un seul verrou** : deux
 actualisations simultanées s'exécutent l'une après l'autre et la seconde trouve les
 messages à jour. Si le salon d'un message change, le nouveau message est publié et
 enregistré, puis l'ancien message du bot est supprimé (aucun doublon laissé
@@ -239,7 +239,7 @@ GitLab ──HTTPS──► tunnel (Cloudflare / ngrok) ──► aiohttp 127.0.
       la notification est enregistrée avec la clé, pour être republiée si le bot s'arrête avant l'envoi
                                                      │ réponse 200 immédiate à GitLab
                                                      ▼
-   tâche de fond ──► channel_bindings (salon associé au /admin installer) ──► Discord
+   tâche de fond ──► channel_bindings (salon associé au /admin action:installer) ──► Discord
                      3 essais (0, 2, 10 s) ; statut enregistré : sent / failed / skipped
                      refus définitif (salon supprimé, permission manquante) : failed dès le
                      1er essai (gitlab.dispatcher.send_with_retries, commun aux trois files)
@@ -274,7 +274,7 @@ dans les requêtes à l'IA, pour résister aux tentatives d'injection de consign
 | Retrouver des salons dont le nom contient emojis et accents | Normalisation (suppression des accents, emojis, séparateurs) ; un salon déjà associé est retrouvé par son identifiant même s'il est renommé. |
 | Deux salons avec le même nom | Préférence pour la catégorie attendue ; sinon le bot signale l'ambiguïté et ne choisit pas au hasard. |
 | Ne pas publier de doublon au redémarrage | Table `managed_messages` + empreinte du contenu + recherche par référence en pied de page si la base est perdue. |
-| `/admin installer confirm` n'est pas une syntaxe possible | Discord n'autorise pas une commande à la fois directe et avec sous-commandes. `/admin installer` affiche donc la prévisualisation avec un bouton « Confirmer » qui expire après 2 minutes et n'est utilisable que par son auteur. |
+| `/admin action:installer confirm` n'est pas une syntaxe possible | Discord n'autorise pas une commande à la fois directe et avec sous-commandes. `/admin action:installer` affiche donc la prévisualisation avec un bouton « Confirmer » qui expire après 2 minutes et n'est utilisable que par son auteur. |
 | Commandes slash lentes à apparaître | Depuis 1.12.0 : commandes générales **globales** (tous les serveurs, sans identifiant à configurer ; la toute première apparition peut prendre quelques minutes) et commandes de l'espace d'équipe synchronisées sur le seul serveur principal (immédiat). Chaque envoi n'a lieu que si l'empreinte a changé ; l'ancien serveur principal est vidé s'il change. |
 | Limites de taille de Discord (embed 6000 caractères, champ 1024…) | Module `text_limits` : troncature propre et découpage en plusieurs champs. |
 | Recevoir des webhooks depuis Internet sur un PC Windows (V2) | Le PC n'est pas joignable depuis gitlab.com : le serveur écoute sur 127.0.0.1 et un tunnel (Cloudflare Quick Tunnel, ngrok ou Cloudflare Tunnel nommé) fournit l'adresse HTTPS publique. Voir [gitlab-webhooks.md](gitlab-webhooks.md). |
@@ -293,7 +293,7 @@ Python **3.12** est recommandé ; les tests passent aussi sous 3.11 et 3.13.
 
 | Étape | Contenu | Critère de validation |
 |---|---|---|
-| **V1** (livrée) | Bot Discord, `/etat`, `/admin config`, `/admin installer` avec confirmation, `/admin actualiser`, messages permanents idempotents, SQLite, tests, guide Windows | `/admin installer` reconnaît les 19 salons ; deux `/admin actualiser` successifs ne créent aucun doublon |
+| **V1** (livrée) | Bot Discord, `/etat`, `/admin action:config`, `/admin action:installer` avec confirmation, `/admin action:actualiser`, messages permanents idempotents, SQLite, tests, guide Windows | `/admin action:installer` reconnaît les 19 salons ; deux `/admin action:actualiser` successifs ne créent aucun doublon |
 | **V2** (implémentée et testée automatiquement ; validation sur le vrai GitLab à faire) | Serveur de webhooks GitLab (push, MR, pipelines ; Issues et commentaires reportés), secret, idempotence, nouvelle table SQLite, redirection vers les salons, guide de configuration du webhook | Un « Test webhook » GitLab apparaît une seule fois dans le bon salon ; un mauvais secret est refusé |
 | **V3** | Client API GitLab en lecture seule ; `/avancement`, `/bugs`, `/merge-requests`, `/bilan` fondés sur les données brutes ; bilan hebdomadaire planifié sans répétition au redémarrage | Les chiffres affichés correspondent à GitLab ; aucun bilan en double |
 | **V4** | Interface `AIProvider` (fournisseur configurable, désactivable) ; `/resume-commit`, `/aide-projet`, synthèses ; journal IA volontaire avec export Markdown pour le SAE | Le bot fonctionne sans clé ; les réponses citent leurs liens et signalent les données manquantes |
@@ -311,8 +311,8 @@ liste et de nouveaux cogs.
 | Table | Rôle |
 |---|---|
 | `managed_messages` | clé du message, salon, identifiant du message, empreinte du contenu, date ; (v4) dernière action, dernière erreur, dernière vérification |
-| `channel_bindings` | fonction du bot → identifiant du salon (enregistré au `/admin installer` confirmé) |
-| `kv_store` | état divers : date du dernier `/admin installer` confirmé, annonce en cours (JSON), branche principale indiquée par GitLab |
+| `channel_bindings` | fonction du bot → identifiant du salon (enregistré au `/admin action:installer` confirmé) |
+| `kv_store` | état divers : date du dernier `/admin action:installer` confirmé, annonce en cours (JSON), branche principale indiquée par GitLab |
 | `gitlab_events` | (V2) clé de livraison GitLab, type, statut (`queued`, `sent`, `failed`, `skipped`), notification en JSON (migration 3), date ; (v4) empreinte anti-doublon `dedup_key` (index unique), action, branche, titre, lien, auteur, date de l'événement ; (v5) `source`, `event_at` (date UTC normalisée), identifiants GitLab du membre, de la MR / du pipeline / du déploiement et de l'auteur de la MR, nombre de commits, environnement, statut `recorded` ; conservée `HISTORY_RETENTION_DAYS` jours (365 par défaut) |
 | `admin_actions` | (v4) journal des actions d'administration : date, identifiant et nom du membre, action, cible, résultat |
 | `gitlab_users` | (v5) identifiant GitLab → dernier nom et pseudo reçus (affichage de `/activite vue:Contributions`) |

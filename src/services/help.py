@@ -103,9 +103,9 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
         "/projet diagnostic projet:1",
         admin=True,
     ),
-    HelpEntry("ia question", "ia", "Question sur le projet : l'IA répond à partir des documents de l'équipe et cite ses sources.", "/ia question question:Quand est la prochaine soutenance ?"),
-    HelpEntry("ia bilan", "ia", "Bilan de l'activité GitLab de la période, rédigé par l'IA à partir des événements reçus.", "/ia bilan periode:7 derniers jours"),
-    HelpEntry("ia relecture", "ia", "Relecture d'une merge request par l'IA : bugs probables, tests, sécurité (une aide, pas une validation).", "/ia relecture mr:12"),
+    HelpEntry("ia question", "ia", "Question sur le projet : l'IA répond à partir des documents de l'équipe et cite ses sources.", "/ia action:question question:Quand est la prochaine soutenance ?"),
+    HelpEntry("ia bilan", "ia", "Bilan de l'activité GitLab de la période, rédigé par l'IA à partir des événements reçus.", "/ia action:bilan periode:7 derniers jours"),
+    HelpEntry("ia relecture", "ia", "Relecture d'une merge request par l'IA : bugs probables, tests, sécurité (une aide, pas une validation).", "/ia action:relecture mr:12"),
     HelpEntry(
         "reunion creer",
         "reunions",
@@ -207,39 +207,39 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
         "admin installer",
         "administration",
         "Prévisualise la structure du serveur et les messages permanents, puis associe les salons et publie après confirmation.",
-        "/admin installer",
+        "/admin action:installer",
         True,
     ),
-    HelpEntry("admin actualiser", "administration", "Met à jour les messages permanents sur place (tous, ou un seul).", "/admin actualiser message:liens", True),
+    HelpEntry("admin actualiser", "administration", "Met à jour les messages permanents sur place (tous, ou un seul).", "/admin action:actualiser message:liens", True),
     HelpEntry(
         "admin reconstruire",
         "administration",
         "Reconstruit un message permanent (nouveau message puis suppression de l'ancien), après confirmation.",
-        "/admin reconstruire message:bienvenue",
+        "/admin action:reconstruire message:bienvenue",
         True,
     ),
-    HelpEntry("admin messages", "administration", "État de chaque message permanent : lien, dernière action, erreur, liens à compléter.", "/admin messages", True),
-    HelpEntry("admin annonce", "administration", "Rédige ou modifie l'annonce en cours du salon des annonces (prévisualisation puis confirmation).", "/admin annonce", True),
-    HelpEntry("admin config", "administration", "Réglages du bot (sans aucun secret), salons associés et rôles proposés au choix.", "/admin config", True),
-    HelpEntry("admin diagnostic", "administration", "Vérifie les permissions du bot dans chaque salon utilisé et pour les rôles à choisir.", "/admin diagnostic", True),
-    HelpEntry("admin historique", "administration", "Journal des dernières actions d'administration.", "/admin historique", True),
-    HelpEntry("admin sauvegarde", "administration", "Sauvegarde immédiate et vérifiée de la base de données (rotation automatique).", "/admin sauvegarde", True),
+    HelpEntry("admin messages", "administration", "État de chaque message permanent : lien, dernière action, erreur, liens à compléter.", "/admin action:messages", True),
+    HelpEntry("admin annonce", "administration", "Rédige ou modifie l'annonce en cours du salon des annonces (prévisualisation puis confirmation).", "/admin action:annonce", True),
+    HelpEntry("admin config", "administration", "Réglages du bot (sans aucun secret), salons associés et rôles proposés au choix.", "/admin action:config", True),
+    HelpEntry("admin diagnostic", "administration", "Vérifie les permissions du bot dans chaque salon utilisé et pour les rôles à choisir.", "/admin action:diagnostic", True),
+    HelpEntry("admin historique", "administration", "Journal des dernières actions d'administration.", "/admin action:historique", True),
+    HelpEntry("admin sauvegarde", "administration", "Sauvegarde immédiate et vérifiée de la base de données (rotation automatique).", "/admin action:sauvegarde", True),
     HelpEntry(
         "refonte lancer",
         "administration",
         "Réorganise le serveur selon la structure cible : rôles colorés, catégories, salons, permissions, ordre ; "
         "aperçu puis confirmation. Suppressions seulement sur demande, confirmées à part.",
-        "/refonte lancer profil:projet style:projet",
+        "/refonte action:lancer profil:projet style:projet",
         True,
     ),
     HelpEntry(
         "refonte retour",
         "administration",
         "Rétablit ce qu'une refonte a changé, d'après son journal (aperçu puis confirmation).",
-        "/refonte retour",
+        "/refonte action:retour",
         True,
     ),
-    HelpEntry("refonte journal", "administration", "Dernières refontes, suppressions et retours arrière.", "/refonte journal", True),
+    HelpEntry("refonte journal", "administration", "Dernières refontes, suppressions et retours arrière.", "/refonte action:journal", True),
 )
 
 # Qui peut utiliser chaque commande de réunion (règles appliquées par services.meetings).
@@ -278,7 +278,12 @@ class CommandInfo:
     name: str  # nom complet, ex. "reunion creer"
     description: str
     params: tuple[ParamInfo, ...] = ()
-    admin: bool = False  # masquée par défaut (« Gérer le serveur »)
+    admin: bool = False  # masquée par défaut (« Gérer le serveur ») ou action d'administration
+    display: str = ""  # forme à taper : « admin action:installer » pour une action de commande unique
+
+    @property
+    def usage(self) -> str:
+        return self.display or self.name
 
     @property
     def required(self) -> list[str]:
@@ -297,7 +302,7 @@ def command_lines(commands: Iterable[CommandInfo], *, include_admin: bool) -> li
         info = by_name.get(entry.command)
         if info is None or (entry.admin and not include_admin):
             continue
-        lines = [f"**`/{info.name}`** — {entry.description or info.description}"]
+        lines = [f"**`/{info.usage}`** — {entry.description or info.description}"]
         details = []
         if info.required:
             details.append("obligatoire : " + ", ".join(f"`{n}`" for n in info.required))
@@ -305,7 +310,7 @@ def command_lines(commands: Iterable[CommandInfo], *, include_admin: bool) -> li
             details.append("facultatif : " + ", ".join(f"`{n}`" for n in info.optional))
         details.append(f"accès : {permission_label(entry)}")
         lines.append("  " + " · ".join(details))
-        if entry.example and entry.example != f"/{entry.command}":
+        if entry.example and entry.example != f"/{info.usage}":
             lines.append(f"  ex. `{entry.example}`")
         grouped[entry.category].append("\n".join(lines))
     return [(CATEGORIES[key], items) for key, items in grouped.items() if items]
@@ -320,7 +325,7 @@ def check_example(example: str, commands: Iterable[CommandInfo]) -> list[str]:
     """Problèmes d'un exemple ``/commande option:valeur …`` (liste vide : exemple valide)."""
     if not example.startswith("/"):
         return [f"« {example} » ne commence pas par /"]
-    by_name = {c.name: c for c in commands}
+    by_name = {c.usage: c for c in commands}
     words = example[1:].split()
     info = None
     rest = ""
@@ -336,12 +341,16 @@ def check_example(example: str, commands: Iterable[CommandInfo]) -> list[str]:
     known = {p.name for p in info.params}
     problems = [f"« {example} » : option « {name} » inconnue" for name in used if name not in known]
     problems += [f"« {example} » : option obligatoire « {name} » absente" for name in info.required if name not in used]
+    if info.display and example[1:].split()[1:2] != info.display.split()[1:2]:
+        problems.append(f"« {example} » : forme attendue « /{info.display} »")
     return problems
 
 
 # Une commande citée dans un texte d'aide : « /etat », « /reunion creer », « /reunion ajouter point »
 # (pas « config/server.toml »).
-_MENTIONED = re.compile(r"(?:^|(?<=[\s`(«*]))/([a-z][a-z-]*)(?: ([a-z][a-z-]*))?(?: ([a-z][a-z-]*))?")
+_MENTIONED = re.compile(
+    r"(?:^|(?<=[\s`(«*]))/([a-z][a-z-]*)(?: action:([a-z][a-z-]*)| ([a-z][a-z-]*)(?: ([a-z][a-z-]*))?)?(?![a-z:-])"
+)
 
 
 def mentioned_commands(text: str, group_names: Iterable[str]) -> set[str]:
@@ -350,9 +359,11 @@ def mentioned_commands(text: str, group_names: Iterable[str]) -> set[str]:
     (« reunion ajouter »)."""
     groups = set(group_names)
     found = set()
-    for first, second, third in _MENTIONED.findall(text):
+    for first, action, second, third in _MENTIONED.findall(text):
         name = first
-        if first in groups and second:
+        if action:  # commande unique : « /admin action:installer » → « admin installer »
+            name = f"{first} {action}"
+        elif first in groups and second:
             name = f"{first} {second}"
             if name in groups and third:
                 name = f"{name} {third}"
@@ -400,7 +411,7 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
                 "• **Activité des dépôts** : notifications GitLab (pushs, merge requests, pipelines) et GitHub (pull "
                 "requests du jeu) si les webhooks sont configurés ; `/activite` : résumé, événements, statistiques, "
                 "contributions.\n"
-                "• **Assistant IA**, s'il est activé : `/ia question`, `/ia bilan`, `/ia relecture`.\n"
+                "• **Assistant IA**, s'il est activé : `/ia action:question`, `/ia action:bilan`, `/ia action:relecture`.\n"
                 "• **Rôles** : chacun choisit ses domaines de travail et ses notifications avec `/roles`.\n"
                 "• **Messages permanents** : bienvenue, règlement, annonces, rôles, planning, liens, tableau de bord.\n"
                 "• **État** : `/etat` pour le bot, `/activite vue:Résumé` pour les liens et l'activité récente.",
@@ -506,19 +517,19 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
             ),
             HelpSection(
                 "Commandes",
-                "• `/admin installer` : retrouve les salons existants et publie les messages permanents (ne crée rien).\n"
+                "• `/admin action:installer` : retrouve les salons existants et publie les messages permanents (ne crée rien).\n"
                 "• Rôles proposés aux membres : `self_assignable = true` dans `config/server.toml` ; vérification "
-                "avec `/admin diagnostic`. Message d'arrivée : `WELCOME_ON_JOIN` (voir la documentation).\n"
-                "• `/admin actualiser`, `/admin annonce` : messages permanents et annonce en cours.\n"
-                "• `/admin config`, `/admin diagnostic`, `/admin messages`, `/admin historique` : état, permissions, journal.\n"
-                "• `/admin sauvegarde` : sauvegarde immédiate de la base. `/admin reconstruire` : reconstruit un message.\n"
-                "• `/refonte lancer` : réorganise le serveur selon la structure cible ; `/refonte retour` l'annule ; "
-                "`/refonte journal` liste les refontes.",
+                "avec `/admin action:diagnostic`. Message d'arrivée : `WELCOME_ON_JOIN` (voir la documentation).\n"
+                "• `/admin action:actualiser`, `/admin action:annonce` : messages permanents et annonce en cours.\n"
+                "• `/admin action:config`, `/admin action:diagnostic`, `/admin action:messages`, `/admin action:historique` : état, permissions, journal.\n"
+                "• `/admin action:sauvegarde` : sauvegarde immédiate de la base. `/admin action:reconstruire` : reconstruit un message.\n"
+                "• `/refonte action:lancer` : réorganise le serveur selon la structure cible ; `/refonte action:retour` l'annule ; "
+                "`/refonte action:journal` liste les refontes.",
                 audience="admin",
             ),
             HelpSection(
                 "Refonte du serveur",
-                "1. `/refonte lancer` analyse le serveur sans rien modifier ; choisissez le profil et le style.\n"
+                "1. `/refonte action:lancer` analyse le serveur sans rien modifier ; choisissez le profil et le style.\n"
                 "2. **Prévisualiser** : structure cible, rôles et couleurs, créations, renommages, déplacements, "
                 "permissions, ordre, éléments personnalisés ou inconnus (conservés), doublons, risques.\n"
                 "3. **Appliquer les changements** puis **Confirmer** : Samae revérifie vos droits, les siens et "
@@ -530,11 +541,11 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
             ),
             HelpSection(
                 "Permissions nécessaires",
-                "• Vous : administrateur du bot, plus « Gérer les salons » pour `/refonte lancer` ; « Gérer les "
+                "• Vous : administrateur du bot, plus « Gérer les salons » pour `/refonte action:lancer` ; « Gérer les "
                 "rôles » pour les rôles et les permissions (sinon, ils sont listés comme impossibles).\n"
                 "• Le bot : « Gérer les salons » et « Gérer les rôles », son rôle placé au-dessus des rôles qu'il gère ; "
                 "« Voir les salons », « Envoyer des messages », « Intégrer des liens », « Voir les anciens messages » "
-                "et « Épingler » dans les salons qu'il utilise (`/admin diagnostic`).",
+                "et « Épingler » dans les salons qu'il utilise (`/admin action:diagnostic`).",
                 audience="admin",
             ),
             HelpSection(
@@ -542,7 +553,7 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
                 "La structure cible est dans `config/server.toml` : profils, styles, catégories, salons (emoji, type, "
                 "sujet, accès), rôles (couleur, permissions), niveaux d'accès. Samae retient les identifiants Discord : "
                 "un salon renommé à la main reste reconnu. Chaque refonte laisse une sauvegarde (`data/backups`) et un "
-                "journal (`data/refonte`), base de `/refonte retour`.",
+                "journal (`data/refonte`), base de `/refonte action:retour`.",
                 audience="admin",
             ),
         ),
@@ -590,7 +601,7 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
             ),
             HelpSection(
                 "Permission manquante",
-                "`/admin diagnostic` liste, salon par salon, les permissions qui manquent au bot. Corrigez-les dans "
+                "`/admin action:diagnostic` liste, salon par salon, les permissions qui manquent au bot. Corrigez-les dans "
                 "les paramètres du salon ou du rôle du bot.",
                 audience="admin",
             ),
@@ -598,7 +609,7 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
                 "Une refonte échoue",
                 "Lisez le rapport : chaque échec a sa raison. « Permission refusée » : rôle du bot trop bas ou "
                 "permission retirée. « Délai dépassé » : l'opération a pu aboutir. Dans tous les cas, relancez "
-                "`/refonte lancer` : elle ne refait que ce qui manque encore. `/refonte retour` rétablit l'état d'avant.",
+                "`/refonte action:lancer` : elle ne refait que ce qui manque encore. `/refonte action:retour` rétablit l'état d'avant.",
                 audience="admin",
             ),
         ),

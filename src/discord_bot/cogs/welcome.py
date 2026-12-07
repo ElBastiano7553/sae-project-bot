@@ -83,9 +83,9 @@ class WelcomeCog(commands.Cog):
         if catalog is None:
             return member, None, "Le serveur de l'équipe est momentanément inaccessible pour Samae. Réessayez dans un instant."
         if not catalog.bot_can_manage:
-            return member, catalog, "Samae n'a pas la permission « Gérer les rôles ». Prévenez un administrateur (`/admin diagnostic`)."
+            return member, catalog, "Samae n'a pas la permission « Gérer les rôles ». Prévenez un administrateur (`/admin action:diagnostic`)."
         if not catalog.roles:
-            return member, catalog, "Aucun rôle n'est proposé pour le moment. Un administrateur peut les créer avec `/refonte lancer`."
+            return member, catalog, "Aucun rôle n'est proposé pour le moment. Un administrateur peut les créer avec `/refonte action:lancer`."
         return member, catalog, ""
 
     async def open_picker(self, interaction: discord.Interaction) -> None:
@@ -125,7 +125,7 @@ class WelcomeCog(commands.Cog):
                 await send_problem(
                     interaction,
                     "Discord a refusé le changement : le rôle de Samae doit être placé au-dessus des rôles proposés. "
-                    "Prévenez un administrateur (`/admin diagnostic`).",
+                    "Prévenez un administrateur (`/admin action:diagnostic`).",
                 )
                 return
             except discord.HTTPException as exc:
@@ -158,7 +158,7 @@ class WelcomeCog(commands.Cog):
         template = personalize(load_welcome_template(), member.mention)
         channel_id = self.bot.channel_id_for(template.channel_key)
         if channel_id is None:
-            log.warning("Message d'accueil non publié : le salon « %s » n'est pas associé (/admin installer).", template.channel_key)
+            log.warning("Message d'accueil non publié : le salon « %s » n'est pas associé (/admin action:installer).", template.channel_key)
             return None
         channel = self.bot.get_channel(channel_id)
         if not isinstance(channel, discord.TextChannel):

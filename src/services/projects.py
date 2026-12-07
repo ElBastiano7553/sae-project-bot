@@ -330,7 +330,7 @@ def legacy_projects(
         routes: tuple[Route, ...] = ()
         note = "Réglages dans .env (GITLAB_*) et config/gitlab.toml ; port " + str(settings.webhook_port) + "."
         if gitlab_routes is None:
-            note += " config/gitlab.toml est invalide : voir /admin diagnostic."
+            note += " config/gitlab.toml est invalide : voir /admin action:diagnostic."
         else:
             seen: dict[str, Route] = {}
             for kind, category in GITLAB_KIND_CATEGORIES.items():

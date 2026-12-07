@@ -1,12 +1,14 @@
 """Commandes /refonte : réorganiser le serveur selon config/server.toml, et revenir en arrière.
 
-* ``/refonte lancer`` : analyse (lecture seule) → aperçu paginé → confirmation →
+Une seule commande ``/refonte`` depuis 1.17.0, option ``action`` :
+
+* ``/refonte action:Lancer`` : analyse (lecture seule) → aperçu paginé → confirmation →
   revérification (auteur, permissions, état du serveur) → sauvegarde de la base
   et relevé du serveur → application → enregistrement des associations →
   vérification → rapport. Les suppressions, seulement avec ``suppressions:True``,
   se font ensuite à part : examen, puis confirmation distincte.
-* ``/refonte retour`` : rétablit ce qu'une refonte a changé, d'après son journal.
-* ``/refonte journal`` : les dernières refontes et retours arrière.
+* ``/refonte action:Retour`` : rétablit ce qu'une refonte a changé, d'après son journal.
+* ``/refonte action:Journal`` : les dernières refontes et retours arrière.
 
 Sécurité : les commandes sont masquées par défaut (« Gérer le serveur »),
 revérifiées côté bot (administrateur du bot), et exigent en plus que la personne
@@ -33,6 +35,7 @@ from src.discord_bot.bot import SaeBot, require_team_space, send_error
 from src.discord_bot.cogs.admin import admin_only
 from src.discord_bot.embeds import diagnostic_embed, error_embed
 from src.discord_bot.permissions import is_bot_admin
+from src.discord_bot.single_command import Action, action_choices, run
 from src.discord_bot.redesign import RedesignExecutor
 from src.discord_bot.redesign_ui import (
     ANALYSIS,
@@ -115,13 +118,15 @@ def _serialize_result(result: OperationResult) -> dict:
     }
 
 
+ACTIONS = {
+    "lancer": Action("lancer", "Analyser le serveur, prévisualiser puis appliquer la structure cible",
+                     ("profil", "style", "facultatifs", "roles", "permissions", "suppressions"), admin=True),
+    "retour": Action("retour", "Rétablir ce qu'une refonte a changé, d'après son journal", ("journal",), admin=True),
+    "journal": Action("journal", "Dernières refontes, suppressions et retours arrière", admin=True),
+}
+
+
 class RedesignCog(commands.Cog):
-    refonte = app_commands.Group(
-        name="refonte",
-        description="Réorganiser le serveur selon la structure cible, ou revenir en arrière",
-        guild_only=True,
-        default_permissions=discord.Permissions(manage_guild=True),
-    )
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Espace d'équipe : utilisable seulement sur le serveur principal (voir /setup serveur-principal)."""
@@ -136,16 +141,40 @@ class RedesignCog(commands.Cog):
 
     # --- Commandes -------------------------------------------------------------------------
 
-    @refonte.command(name="lancer", description="Analyser le serveur, prévisualiser puis appliquer la structure cible")
-    @app_commands.describe(
-        profil="Profil du serveur (par défaut : celui de config/server.toml)",
-        style="Style d'affichage des noms : emojis, séparateurs (par défaut : celui du profil)",
-        facultatifs="Créer aussi les salons et rôles facultatifs absents (non par défaut)",
-        roles="Créer, compléter et ordonner les rôles (oui par défaut)",
-        permissions="Corriger les permissions des catégories et salons (oui par défaut)",
-        suppressions="Proposer les suppressions justifiées, sur confirmation séparée (non par défaut)",
+    @app_commands.command(
+        name="refonte", description="Réorganiser le serveur selon la structure cible, ou revenir en arrière",
+        extras={"actions": ACTIONS},
     )
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.describe(
+        action="lancer (analyse, aperçu puis confirmation), retour (annuler une refonte) ou journal",
+        profil="[lancer] Profil du serveur (par défaut : celui de config/server.toml)",
+        style="[lancer] Style des noms : emojis, séparateurs (par défaut : celui du profil)",
+        facultatifs="[lancer] Créer aussi les salons et rôles facultatifs absents (non par défaut)",
+        roles="[lancer] Créer, compléter et ordonner les rôles (oui par défaut)",
+        permissions="[lancer] Corriger les permissions des catégories et salons (oui par défaut)",
+        suppressions="[lancer] Proposer les suppressions justifiées, confirmation séparée (non par défaut)",
+        journal="[retour] Journal de la refonte à annuler (par défaut : le plus récent)",
+    )
+    @app_commands.choices(action=action_choices(ACTIONS))
     @admin_only()
+    async def refonte(
+        self,
+        interaction: discord.Interaction,
+        action: app_commands.Choice[str],
+        profil: str | None = None,
+        style: str | None = None,
+        facultatifs: bool | None = None,
+        roles: bool | None = None,
+        permissions: bool | None = None,
+        suppressions: bool | None = None,
+        journal: str | None = None,
+    ) -> None:
+        values = {"profil": profil, "style": style, "facultatifs": facultatifs, "roles": roles,
+                  "permissions": permissions, "suppressions": suppressions, "journal": journal}
+        await run(self, interaction, action.value, values, ACTIONS)
+
     async def lancer(
         self,
         interaction: discord.Interaction,
@@ -175,11 +204,11 @@ class RedesignCog(commands.Cog):
         view.original = interaction
         await interaction.followup.send(embed=view.current_embed(), view=view, ephemeral=True)
 
-    @lancer.autocomplete("profil")
+    @refonte.autocomplete("profil")
     async def _profile_choices(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return self._choices("profile", current)
 
-    @lancer.autocomplete("style")
+    @refonte.autocomplete("style")
     async def _style_choices(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return self._choices("style", current)
 
@@ -191,9 +220,6 @@ class RedesignCog(commands.Cog):
         wanted = current.casefold()
         return [app_commands.Choice(name=label[:100], value=value) for value, label in pairs if wanted in label.casefold() or wanted in value][:25]
 
-    @refonte.command(name="retour", description="Rétablir ce qu'une refonte a changé, d'après son journal")
-    @app_commands.describe(journal="Journal de la refonte à annuler (par défaut : le plus récent)")
-    @admin_only()
     async def retour(self, interaction: discord.Interaction, journal: str | None = None) -> None:
         problem = self.authorization_problem(interaction.user)
         if problem:
@@ -213,12 +239,10 @@ class RedesignCog(commands.Cog):
         view.original = interaction
         await interaction.followup.send(embed=view.current_embed(), view=view, ephemeral=True)
 
-    @retour.autocomplete("journal")
+    @refonte.autocomplete("journal")
     async def _journal_choices(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return [app_commands.Choice(name=name, value=name) for name in self.journal_names() if current in name][:25]
 
-    @refonte.command(name="journal", description="Dernières refontes, suppressions et retours arrière")
-    @admin_only()
     async def journal(self, interaction: discord.Interaction) -> None:
         lines = []
         for name in self.journal_names()[:JOURNAL_LIST]:
@@ -277,7 +301,7 @@ class RedesignCog(commands.Cog):
         setup = self.bot.setup_confirmed_at
         return [
             f"{len(bindings)} salon(s) et {len(self.bot.role_bindings)} rôle(s) associés · {len(messages)} message(s) permanent(s)"
-            + (f" · /admin installer confirmé le {setup}" if setup else " · /admin installer jamais confirmé"),
+            + (f" · /admin action:installer confirmé le {setup}" if setup else " · /admin action:installer jamais confirmé"),
             f"Réunions : {open_count} prévue(s) ou en cours, {finished} terminée(s). Panneaux et comptes rendus sont "
             "retrouvés par identifiant : un renommage ou un déplacement ne les casse pas.",
         ]

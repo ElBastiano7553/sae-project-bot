@@ -37,7 +37,7 @@ requêtes vers le bot, sans ouvrir de port sur votre box ni dans le pare-feu Win
 
 ## 2. Prérequis
 
-- La V1 fonctionne : le bot démarre, `/admin installer` a été **confirmé** (c'est lui qui
+- La V1 fonctionne : le bot démarre, `/admin action:installer` a été **confirmé** (c'est lui qui
   associe `#gitlab-activite` et `#builds-et-tests`). Sans cela, les notifications
   sont ignorées et un avertissement apparaît dans `logs/bot.log`.
 - Le bot peut **voir**, **envoyer des messages** et **intégrer des liens** dans
@@ -318,14 +318,14 @@ automatiquement un webhook qui échoue trop souvent.
 | GitLab : `HTTP 401` | secret différent dans GitLab et `.env` | Recollez le même secret des deux côtés, sans espace. |
 | GitLab : `HTTP 403` | mauvais `GITLAB_PROJECT_ID` | Vérifiez l'identifiant numérique du projet. |
 | GitLab : erreur de connexion, `HTTP 502` ou `530` | tunnel arrêté, URL périmée (option A) ou bot arrêté | Relancez le tunnel et le bot, mettez à jour l'URL du webhook. |
-| GitLab répond 200 mais rien dans Discord | `/admin installer` jamais confirmé, salon renommé ou permissions manquantes | Lisez `logs/bot.log`, relancez `/admin installer`, vérifiez les permissions du bot dans le salon. |
+| GitLab répond 200 mais rien dans Discord | `/admin action:installer` jamais confirmé, salon renommé ou permissions manquantes | Lisez `logs/bot.log`, relancez `/admin action:installer`, vérifiez les permissions du bot dans le salon. |
 | GitLab affiche le webhook comme « désactivé » ou « temporairement désactivé » | trop d'échecs consécutifs (tunnel ou bot arrêtés longtemps) | Relancez bot et tunnel, puis **Edit** > **Save changes** ou **Test** sur le webhook pour le réactiver. |
 | `Invalid url given` dans GitLab | GitLab refuse certaines adresses (réseau local) | Utilisez l'adresse `https://` du tunnel, jamais `127.0.0.1`. |
 | GitLab de l'école (instance interne) n'arrive pas à joindre le tunnel | l'instance peut bloquer les appels vers Internet | Testez avec le bouton **Test** ; si l'échec persiste, demandez aux administrateurs ou passez par un hébergement (V5). |
 
 ## 9. Sécurité
 
-- Le secret n'est jamais affiché (ni dans les journaux, ni dans `/admin config`, ni dans
+- Le secret n'est jamais affiché (ni dans les journaux, ni dans `/admin action:config`, ni dans
   les réponses HTTP). En cas de fuite : générez-en un nouveau, mettez-le dans
   `.env` et dans GitLab, relancez le bot.
 - Le secret est vérifié **avant** de lire le corps de la requête, avec une

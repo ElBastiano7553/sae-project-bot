@@ -9,7 +9,7 @@ utilisent un faux serveur en mémoire.
 
 Depuis la version 1.3.0, `/refonte` a été entièrement revue (emojis et styles, rôles
 colorés, permissions, ordre, doublons, suppressions séparées, retour arrière) et devient
-un groupe de commandes : `/refonte lancer`, `/refonte retour`, `/refonte journal`.
+un groupe de commandes : `/refonte action:lancer`, `/refonte action:retour`, `/refonte action:journal`.
 Tout ce qui la concerne (audit, architecture, configuration, permissions, sauvegarde,
 retour arrière, tests et limites) est dans **[refonte.md](refonte.md)**.
 
@@ -57,5 +57,5 @@ python -m src.main
 ```
 
 Au démarrage, le bot synchronise ses commandes sur le serveur `DISCORD_GUILD_ID` (depuis 1.2.1, seulement si elles ont changé) :
-`/refonte lancer`, `/aide section:` et `/reunion aide` apparaissent tout de suite. Si une
+`/refonte action:lancer`, `/aide section:` et `/reunion aide` apparaissent tout de suite. Si une
 commande n'apparaît pas, redémarrez Discord (Ctrl+R).

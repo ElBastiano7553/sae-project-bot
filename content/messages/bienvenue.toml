@@ -1,7 +1,7 @@
 # Message permanent du salon #bienvenue.
 # Les textes {{nom_du_lien}} sont remplacés par les liens de config/links.toml,
 # et {{#cle}} par un lien vers le salon associé à cette fonction (config/server.toml).
-# Après modification : /admin actualiser sur Discord.
+# Après modification : /admin action:actualiser sur Discord.
 # Le bouton « Choisir mes rôles » ([[actions]]) ouvre le choix des rôles de chaque membre.
 
 channel = "bienvenue"

@@ -23,7 +23,7 @@ class ConfirmView(discord.ui.View):
         on_confirm: ConfirmCallback,
         *,
         timeout: float = 120,
-        command: str = "/admin installer",
+        command: str = "/admin action:installer",
     ) -> None:
         super().__init__(timeout=timeout)
         self._author_id = author_id
@@ -63,7 +63,7 @@ class ConfirmView(discord.ui.View):
                 interaction,
                 f"**Échec** : {self._command} s'est arrêté sur une erreur inattendue. "
                 "Une partie des changements a pu être appliquée : vérifiez l'état avec `/etat` "
-                "(et `/admin messages` pour les messages permanents). Le détail est dans les journaux du bot.",
+                "(et `/admin action:messages` pour les messages permanents). Le détail est dans les journaux du bot.",
             )
 
     async def _show_failure(self, interaction: discord.Interaction, text: str) -> None:
@@ -93,7 +93,7 @@ SubmitCallback = Callable[[discord.Interaction, str, str], Awaitable[None]]
 
 
 class AnnouncementModal(discord.ui.Modal, title="Annonce en cours"):
-    """Formulaire de /admin annonce : le texte est prévisualisé avant toute publication."""
+    """Formulaire de /admin action:annonce : le texte est prévisualisé avant toute publication."""
 
     def __init__(
         self,

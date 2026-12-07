@@ -41,6 +41,8 @@ def collect_commands(tree: app_commands.CommandTree, guild_id: int | None = None
         if isinstance(command, app_commands.Group):  # groupe ou sous-groupe (« reunion ajouter »)
             for sub in command.commands:
                 visit(sub, admin)
+        elif isinstance(command, app_commands.Command) and command.extras.get("actions"):
+            result.extend(_action_infos(command, admin))  # commande unique : une entrée par action
         elif isinstance(command, app_commands.Command):
             result.append(_info(command, admin))
 
@@ -61,6 +63,19 @@ def _is_admin(command) -> bool:
 def _info(command: app_commands.Command, admin: bool) -> CommandInfo:
     params = tuple(ParamInfo(p.name, p.description, p.required) for p in command.parameters)
     return CommandInfo(command.qualified_name, command.description, params, admin)
+
+
+def _action_infos(command: app_commands.Command, admin: bool) -> list[CommandInfo]:
+    """Une entrée par action d'une commande unique (« admin installer »), avec les seules options de l'action."""
+    descriptions = {p.name: p.description for p in command.parameters}
+    infos = []
+    for key, spec in command.extras["actions"].items():
+        params = tuple(ParamInfo(name, descriptions[name], name in spec.required) for name in spec.options)
+        infos.append(CommandInfo(
+            f"{command.qualified_name} {key}", spec.description, params, admin or spec.admin,
+            display=f"{command.qualified_name} action:{key}",
+        ))
+    return infos
 
 
 @dataclass(frozen=True)

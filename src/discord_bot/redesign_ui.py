@@ -3,7 +3,7 @@
 Étapes : analyse (profil et style au choix) → aperçu paginé → confirmation →
 application → résultat ; puis, seulement avec suppressions:True, examen des
 suppressions → confirmation distincte → résultat. Le retour arrière
-(/refonte retour) suit les mêmes étapes.
+(/refonte action:retour) suit les mêmes étapes.
 
 La vue n'est qu'une télécommande : chaque bouton appelle le cog, qui revérifie
 l'auteur, ses permissions, celles de Samae et l'état du serveur avant toute
@@ -176,7 +176,7 @@ def confirm_embed(session: RedesignSession) -> discord.Embed:
     add_field(
         embed,
         "Retour arrière",
-        "`/refonte retour` rétablit les noms, sujets, déplacements, permissions, rôles et positions encore dans l'état "
+        "`/refonte action:retour` rétablit les noms, sujets, déplacements, permissions, rôles et positions encore dans l'état "
         "laissé par la refonte, et propose (séparément) de supprimer ce qu'elle a créé et qui est resté vide.",
     )
     embed.set_footer(text=design.footer(session.kind, f"plan {plan.fingerprint}"))
@@ -209,7 +209,7 @@ def delete_confirm_embed(session: RedesignSession) -> discord.Embed:
         "Confirmer les suppressions ?",
         f"**{len(plan.deletions)} élément(s) seront supprimés définitivement** : {counts[OpKind.DELETE_CHANNEL]} salon(s), "
         f"{counts[OpKind.DELETE_CATEGORY]} catégorie(s), {counts[OpKind.DELETE_ROLE]} rôle(s). Une sauvegarde de la base et "
-        "un relevé complet de ces éléments sont faits avant ; `/refonte retour` peut les recréer **vides**, sans leurs messages "
+        "un relevé complet de ces éléments sont faits avant ; `/refonte action:retour` peut les recréer **vides**, sans leurs messages "
         "ni leurs membres.",
         tone=Tone.FAILURE,
     )
@@ -240,7 +240,7 @@ def outcome_embeds(session: RedesignSession) -> list[discord.Embed]:
         intro = "Toutes les opérations prévues ont réussi."
     notes = [f"Sauvegarde de la base : `{outcome.backup}`" if outcome.backup else "Sauvegarde de la base : non applicable (base en mémoire)"]
     if outcome.journal:
-        notes.append(f"Journal : `{outcome.journal}` (dossier de la base, sous-dossier refonte) · annulation : `/refonte retour`")
+        notes.append(f"Journal : `{outcome.journal}` (dossier de la base, sous-dossier refonte) · annulation : `/refonte action:retour`")
     pages = _pages_from_sections(outcome_sections(outcome))
     embeds = []
     for number, text in enumerate(pages, start=1):
@@ -388,7 +388,7 @@ class RedesignView(discord.ui.View):
 
     async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
         log.error("Erreur dans l'interface de /refonte", exc_info=error)
-        message = "Une erreur inattendue est survenue. Rien d'autre ne sera fait ; consultez /admin historique et les journaux du bot."
+        message = "Une erreur inattendue est survenue. Rien d'autre ne sera fait ; consultez /admin action:historique et les journaux du bot."
         try:
             if interaction.response.is_done():
                 await interaction.followup.send(message, ephemeral=True)

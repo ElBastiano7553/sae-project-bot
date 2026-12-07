@@ -130,7 +130,7 @@ async def env(db, monkeypatch, tmp_path):
 
 async def open_refonte(bot, cog, guild, user=ADMIN, **options):
     interaction = FakeInteraction(bot, guild, user)
-    await cog.lancer.callback(cog, interaction, **options)
+    await cog.lancer(interaction, **options)
     return interaction
 
 
@@ -447,7 +447,7 @@ async def test_rollback_from_the_journal(env):
     assert general.name == "💬・général"
 
     interaction = FakeInteraction(bot, guild, ADMIN)
-    await cog.retour.callback(cog, interaction)
+    await cog.retour(interaction)
     view = view_of(interaction)
     assert view.session.kind == RETOUR
     whole = text(view.current_embed())
@@ -472,7 +472,7 @@ async def test_rollback_keeps_what_changed_since_and_says_so(env):
     guild.by_name("🐛・bugs-et-problèmes").name = "bugs"
     guild.by_name("🗓️・réunions").last_message_id = 77
     interaction = FakeInteraction(bot, guild, ADMIN)
-    await cog.retour.callback(cog, interaction)
+    await cog.retour(interaction)
     view = view_of(interaction)
     await click(bot, cog, guild, view, "preview")
     whole = " ".join(text(p) for p in view.pages())
@@ -483,7 +483,7 @@ async def test_rollback_keeps_what_changed_since_and_says_so(env):
 async def test_rollback_without_journal_is_explained(env):
     bot, cog, guild = env
     interaction = FakeInteraction(bot, guild, ADMIN)
-    await cog.retour.callback(cog, interaction)
+    await cog.retour(interaction)
     assert "Aucun journal" in interaction.response.sent[0]["embed"].description
 
 

@@ -114,9 +114,9 @@ serveur, le lance, puis attend la connexion à Discord. Il se termine par
 « Samae tourne en service ».
 
 **7. Vérifier sur Discord** (voir aussi le plan de test, docs/test-manuel.md) :
-`/etat` (tout en ✅ ou ⏸️, ligne « Réactivité »), `/aide`, puis `/admin installer` **sans
+`/etat` (tout en ✅ ou ⏸️, ligne « Réactivité »), `/aide`, puis `/admin action:installer` **sans
 confirmer** pour voir ce que la mise à jour des messages changerait. Quand le résultat
-vous convient : `/admin actualiser` (modifie les messages sur place, ne supprime rien), puis
+vous convient : `/admin action:actualiser` (modifie les messages sur place, ne supprime rien), puis
 remettez `AUTO_REFRESH_ON_STARTUP=true` dans `.env` et `sudo systemctl restart samae`.
 
 **8. Tester le redémarrage automatique** (facultatif, recommandé) :
@@ -229,7 +229,7 @@ La mise à jour suivante (`bash deploy/update.sh`) revient automatiquement sur `
 | Avant chaque mise à jour (`update.sh`) ou `python -m src.ops backup` | `data/backups/deploiements/` | 10 |
 | Avant une migration du schéma | `data/backups/` (`…-avantvN`) | 30 |
 | Avant une `/refonte` | `data/backups/` (`…-avantrefonte`) | avec les automatiques |
-| À la demande sur Discord | `/admin sauvegarde` | avec les automatiques |
+| À la demande sur Discord | `/admin action:sauvegarde` | avec les automatiques |
 
 Chaque copie est faite avec l'API de sauvegarde de SQLite (cohérente même si le bot
 écrit) puis rouverte et vérifiée (`PRAGMA integrity_check`).

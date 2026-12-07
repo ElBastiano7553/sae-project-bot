@@ -72,7 +72,7 @@ reçoit environ 500 :
 
 Ce sont des plafonds : le quota `AI_DAILY_LIMIT` bloque au-delà, et en pratique une équipe de 5 pose
 bien moins de 50 questions libres par jour. Pour un usage étudiant, **Haiku 5.5 suffit** pour ce type de
-réponses courtes ; Opus 5.5 n'est utile que pour `/ia relecture`. Les demandes reconnues (bilan,
+réponses courtes ; Opus 5.5 n'est utile que pour `/ia action:relecture`. Les demandes reconnues (bilan,
 fonctionnalités, décisions…) ne coûtent rien quel que soit le modèle.
 
 Limites et performances : une question libre prend en général 2 à 10 secondes (Samae affiche

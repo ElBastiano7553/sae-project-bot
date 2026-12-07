@@ -229,7 +229,7 @@ class MeetingsCog(commands.Cog):
         channel_id = next((bindings[key] for key in REPORT_CHANNEL_KEYS if key in bindings), None) or m.channel_id
         channel = await self._channel(channel_id) if channel_id else None
         if channel is None:
-            return None, "aucun salon disponible (associez #comptes-rendus avec /admin installer ou /refonte)"
+            return None, "aucun salon disponible (associez #comptes-rendus avec /admin action:installer ou /refonte)"
         pages = report_embeds(self.service.report(m.id))
         ids: list[int] = []
         try:

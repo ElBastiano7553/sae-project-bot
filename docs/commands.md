@@ -46,9 +46,9 @@ dépendent pas des noms de commandes et continuent de fonctionner.
 | `/status`, `/health` | `/etat` |
 | `/project` | `/activite vue:Résumé` |
 | `/events` · `/stats` · `/leaderboard` | `/activite vue:Événements` · `/activite vue:Stats` · `/activite vue:Contributions` |
-| `/ask` · `/summary` · `/review` | `/ia question` · `/ia bilan` · `/ia relecture` |
-| `/setup` · `/refresh` · `/config` · `/announce` | `/admin installer` · `/admin actualiser` · `/admin config` · `/admin annonce` |
-| `/admin rebuild` · `/admin history` · `/admin backup` | `/admin reconstruire` · `/admin historique` · `/admin sauvegarde` |
+| `/ask` · `/summary` · `/review` | `/ia action:question` · `/ia action:bilan` · `/ia action:relecture` |
+| `/setup` · `/refresh` · `/config` · `/announce` | `/admin action:installer` · `/admin action:actualiser` · `/admin action:config` · `/admin action:annonce` |
+| `/admin rebuild` · `/admin history` · `/admin backup` | `/admin action:reconstruire` · `/admin action:historique` · `/admin action:sauvegarde` |
 | `/reunion help` | `/reunion aide` |
 | `/reunion demarrer` · `suivante` · `precedente` | `/reunion animer etape:Démarrer` · `Étape suivante` · `Étape précédente` |
 | `/reunion point` · `decision` · `reserve` · `action` | `/reunion ajouter point` · `decision` · `reserve` · `action` |
@@ -98,9 +98,9 @@ Configuration, coûts et sécurité : [ai.md](ai.md).
 
 | Commande | Effet |
 |---|---|
-| `/ia question question` | Réponse de l'IA à partir des documents de l'équipe (`knowledge/`, planning, liens, messages permanents, docs), avec les sources citées. |
-| `/ia bilan [periode]` | Bilan de l'activité GitLab (24 h, 7 jours, 30 jours) rédigé à partir des événements reçus. |
-| `/ia relecture mr` | Relecture d'une merge request lue sur GitLab en lecture seule (nécessite `GITLAB_ACCESS_TOKEN`). |
+| `/ia action:question question` | Réponse de l'IA à partir des documents de l'équipe (`knowledge/`, planning, liens, messages permanents, docs), avec les sources citées. |
+| `/ia action:bilan [periode]` | Bilan de l'activité GitLab (24 h, 7 jours, 30 jours) rédigé à partir des événements reçus. |
+| `/ia action:relecture mr` | Relecture d'une merge request lue sur GitLab en lecture seule (nécessite `GITLAB_ACCESS_TOKEN`). |
 
 Quotas : `AI_DAILY_LIMIT` demandes par jour pour l'équipe, `AI_COOLDOWN_SECONDS` entre
 deux demandes d'un membre, une demande en cours par membre.
@@ -178,18 +178,18 @@ qu'au serveur principal ; le bot les refuse aussi ailleurs. Toutes les autres so
 
 | Commande | Effet | Confirmation |
 |---|---|---|
-| `/refonte lancer [profil] [style] [facultatifs] [roles] [permissions] [suppressions]` | Compare le serveur à `config/server.toml` et le transforme : renomme au style choisi (emojis), déplace, corrige sujets, permissions et ordre, crée les catégories, salons et rôles colorés manquants, garde les éléments personnalisés et inconnus. Sauvegarde la base avant, journal détaillé, vérification finale. Les suppressions (doublons vides, catégories vidées, éléments déclarés obsolètes) ne sont proposées qu'avec `suppressions:True`, dans une liste séparée. Exige que l'admin ait lui-même « Gérer les salons » (et « Gérer les rôles » pour les rôles et permissions). Guide : [refonte.md](refonte.md). | Analyse → aperçu → **Appliquer les changements** → **Confirmer l'application** (10 min) ; suppressions : **Examiner** → **Supprimer ces éléments** → **Confirmer les suppressions** |
-| `/refonte retour [journal]` | Rétablit ce qu'une refonte a changé, d'après son journal : noms, catégories, permissions, rôles, positions, associations. Ce qui a changé depuis est laissé tel quel ; les éléments créés sont proposés à la suppression séparément ; les messages supprimés ne reviennent jamais. | Aperçu + **Confirmer l'application** |
-| `/refonte journal` | Dernières refontes, suppressions et retours (état, réussites, échecs, auteur). | — |
-| `/admin installer` | Compare `config/server.toml` au serveur, puis enregistre les salons reconnus et publie ou met à jour les messages permanents. Ne crée ni ne supprime aucun salon. | Prévisualisation + bouton **Confirmer** (2 min) |
-| `/admin actualiser [message]` | Met à jour les messages permanents **sur place** (même lien, réactions conservées) et recrée ceux qui ont été supprimés. `message` limite l'actualisation à un seul message. | Non (aucune perte possible) |
-| `/admin config` | Réglages (sans aucun secret), salons associés, liens vers les messages gérés. | — |
-| `/admin annonce` | Formulaire pour rédiger l'annonce en cours. Le message « Annonce en cours » du salon des annonces est **modifié**, jamais republié. | Prévisualisation + **Confirmer** |
-| `/admin messages` | État de chaque message permanent : lien, dernière action, dernière vérification, dernière erreur, liens à compléter. | — |
-| `/admin reconstruire message` | Publie un nouveau message puis supprime l'ancien (le lien et les réactions sont perdus). À réserver aux messages qui ne peuvent plus être modifiés. | Avertissement + **Confirmer** |
-| `/admin diagnostic` | Permissions du bot dans chaque salon utilisé (messages permanents, notifications GitLab et GitHub), rôles proposés dans `/roles` (et pourquoi un rôle est écarté), accueil des nouveaux membres, état des intégrations. | — |
-| `/admin historique` | 15 dernières actions d'administration (qui, quoi, quand, résultat). | — |
-| `/admin sauvegarde` | Sauvegarde vérifiée de la base, tout de suite (nom, taille, nombre de sauvegardes conservées). Rien n'est supprimé hors des anciennes sauvegardes du bot. | — |
+| `/refonte action:lancer [profil] [style] [facultatifs] [roles] [permissions] [suppressions]` | Compare le serveur à `config/server.toml` et le transforme : renomme au style choisi (emojis), déplace, corrige sujets, permissions et ordre, crée les catégories, salons et rôles colorés manquants, garde les éléments personnalisés et inconnus. Sauvegarde la base avant, journal détaillé, vérification finale. Les suppressions (doublons vides, catégories vidées, éléments déclarés obsolètes) ne sont proposées qu'avec `suppressions:True`, dans une liste séparée. Exige que l'admin ait lui-même « Gérer les salons » (et « Gérer les rôles » pour les rôles et permissions). Guide : [refonte.md](refonte.md). | Analyse → aperçu → **Appliquer les changements** → **Confirmer l'application** (10 min) ; suppressions : **Examiner** → **Supprimer ces éléments** → **Confirmer les suppressions** |
+| `/refonte action:retour [journal]` | Rétablit ce qu'une refonte a changé, d'après son journal : noms, catégories, permissions, rôles, positions, associations. Ce qui a changé depuis est laissé tel quel ; les éléments créés sont proposés à la suppression séparément ; les messages supprimés ne reviennent jamais. | Aperçu + **Confirmer l'application** |
+| `/refonte action:journal` | Dernières refontes, suppressions et retours (état, réussites, échecs, auteur). | — |
+| `/admin action:installer` | Compare `config/server.toml` au serveur, puis enregistre les salons reconnus et publie ou met à jour les messages permanents. Ne crée ni ne supprime aucun salon. | Prévisualisation + bouton **Confirmer** (2 min) |
+| `/admin action:actualiser [message]` | Met à jour les messages permanents **sur place** (même lien, réactions conservées) et recrée ceux qui ont été supprimés. `message` limite l'actualisation à un seul message. | Non (aucune perte possible) |
+| `/admin action:config` | Réglages (sans aucun secret), salons associés, liens vers les messages gérés. | — |
+| `/admin action:annonce` | Formulaire pour rédiger l'annonce en cours. Le message « Annonce en cours » du salon des annonces est **modifié**, jamais republié. | Prévisualisation + **Confirmer** |
+| `/admin action:messages` | État de chaque message permanent : lien, dernière action, dernière vérification, dernière erreur, liens à compléter. | — |
+| `/admin action:reconstruire message` | Publie un nouveau message puis supprime l'ancien (le lien et les réactions sont perdus). À réserver aux messages qui ne peuvent plus être modifiés. | Avertissement + **Confirmer** |
+| `/admin action:diagnostic` | Permissions du bot dans chaque salon utilisé (messages permanents, notifications GitLab et GitHub), rôles proposés dans `/roles` (et pourquoi un rôle est écarté), accueil des nouveaux membres, état des intégrations. | — |
+| `/admin action:historique` | 15 dernières actions d'administration (qui, quoi, quand, résultat). | — |
+| `/admin action:sauvegarde` | Sauvegarde vérifiée de la base, tout de suite (nom, taille, nombre de sauvegardes conservées). Rien n'est supprimé hors des anciennes sauvegardes du bot. | — |
 
 ## Permissions Discord nécessaires au bot
 
@@ -212,4 +212,4 @@ pose sur un salon (voir le détail dans [refonte.md](refonte.md#7-permissions-n�
 | Salon des alertes (`ALERTS_CHANNEL`, facultatif) | Voir le salon, Envoyer des messages, Intégrer des liens |
 | Salons où sont créées les réunions, et `#comptes-rendus` (ou, avant la refonte, `#decisions-et-comptes-rendus`) pour les comptes rendus | Voir le salon, Envoyer des messages, Intégrer des liens, Voir les anciens messages (pour modifier le panneau) |
 
-`/admin diagnostic` indique, salon par salon, les permissions qui manquent.
+`/admin action:diagnostic` indique, salon par salon, les permissions qui manquent.

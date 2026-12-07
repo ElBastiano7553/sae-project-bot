@@ -110,7 +110,7 @@ async def test_help_hides_admin_commands_from_members(bot):
     assert sent["ephemeral"]
     text = embed_text(sent["embed"])
     assert "/etat" in text and "/activite vue:Résumé" in text
-    assert "/admin installer" not in text and "Administrer" not in text
+    assert "/admin action:installer" not in text and "Administrer" not in text
 
 
 async def test_status_works_without_discord_connection_or_ai(bot):
@@ -183,18 +183,18 @@ async def test_activite_notes_ignored_options(bot):
 async def test_refresh_before_setup_is_refused(bot):
     interaction = FakeInteraction(bot)
     admin = cog(bot, "AdminCog")
-    await admin.refresh.callback(admin, interaction, None)
-    assert "/admin installer" in interaction.response.sent[0]["content"]
+    await admin.refresh(interaction, None)
+    assert "/admin action:installer" in interaction.response.sent[0]["content"]
 
 
 async def test_admin_messages_and_history(bot):
     admin = cog(bot, "AdminCog")
     interaction = FakeInteraction(bot)
-    await admin.admin_messages.callback(admin, interaction)
+    await admin.admin_messages(interaction)
     assert "liens à compléter" in embed_text(interaction.response.sent[0]["embed"])
     bot.admin_log.record(1, "alice", "setup", "", "ok")
     interaction = FakeInteraction(bot)
-    await admin.admin_history.callback(admin, interaction)
+    await admin.admin_history(interaction)
     assert "alice" in embed_text(interaction.response.sent[0]["embed"])
 
 
@@ -202,7 +202,7 @@ async def test_announce_previews_then_saves_only_after_confirmation(bot):
     bot.mark_setup_confirmed()
     admin = cog(bot, "AdminCog")
     interaction = FakeInteraction(bot)
-    await admin.announce.callback(admin, interaction)
+    await admin.announce(interaction)
     modal = interaction.response.modal
     assert modal is not None
 
@@ -234,7 +234,7 @@ async def test_deleted_permanent_message_is_scheduled_for_recreation(bot, monkey
     bot.messages_repo.upsert("bienvenue", 1, 99, "h")
     assert bot.handle_deleted_messages([12345]) == []  # message d'un membre : rien à faire
     assert bot.handle_deleted_messages([99]) == ["bienvenue"]
-    assert calls == []  # pas de /admin installer confirmé : le bot ne republie rien de lui-même
+    assert calls == []  # pas de /admin action:installer confirmé : le bot ne republie rien de lui-même
     bot.mark_setup_confirmed()
     bot.handle_deleted_messages([99])
     await asyncio.sleep(0)
@@ -432,7 +432,7 @@ async def ai_bot(db):
 async def test_ai_commands_explain_when_ai_is_disabled(bot):
     ai = cog(bot, "AICog")
     interaction = FakeInteraction(bot)
-    await ai.ask.callback(ai, interaction, question="Quand est la démo ?")
+    await ai.ask(interaction, question="Quand est la démo ?")
     text = embed_text(interaction.response.sent[0]["embed"])
     assert "IA est désactivée" in text and "AI_PROVIDER=none" in text
 
@@ -440,7 +440,7 @@ async def test_ai_commands_explain_when_ai_is_disabled(bot):
 async def test_ask_with_fake_provider_cites_sources(ai_bot):
     ai = cog(ai_bot, "AICog")
     interaction = FakeInteraction(ai_bot)
-    await ai.ask.callback(ai, interaction, question="Comment configurer les webhooks GitLab ?")
+    await ai.ask(interaction, question="Comment configurer les webhooks GitLab ?")
     embed = interaction.followup.sent[0]["embed"]
     text = embed_text(embed)
     assert "Réponse de test" in text and "Sources transmises" in text
@@ -451,7 +451,7 @@ async def test_ask_with_fake_provider_cites_sources(ai_bot):
 async def test_summary_without_events_does_not_call_the_ai(ai_bot):
     ai = cog(ai_bot, "AICog")
     interaction = FakeInteraction(ai_bot)
-    await ai.summary.callback(ai, interaction)
+    await ai.summary(interaction)
     embed = interaction.followup.sent[0]["embed"]
     assert "rien à résumer" in embed_text(embed) and "aucune IA appelée" in embed.footer.text
     assert ai_bot.ai_provider.calls == []
@@ -460,7 +460,7 @@ async def test_summary_without_events_does_not_call_the_ai(ai_bot):
 async def test_review_requires_gitlab_api(ai_bot):
     ai = cog(ai_bot, "AICog")
     interaction = FakeInteraction(ai_bot)
-    await ai.review.callback(ai, interaction, mr=12)
+    await ai.review(interaction, mr=12)
     assert "GITLAB_ACCESS_TOKEN" in embed_text(interaction.response.sent[0]["embed"])
 
 
@@ -481,7 +481,7 @@ async def test_review_with_fake_gitlab_and_fake_ai(ai_bot):
     ai_bot.ai_provider.replies = ["Verdict : prête à fusionner"]
     ai = cog(ai_bot, "AICog")
     interaction = FakeInteraction(ai_bot)
-    await ai.review.callback(ai, interaction, mr=12)
+    await ai.review(interaction, mr=12)
     embed = interaction.followup.sent[0]["embed"]
     assert "Relecture de !12" in embed.title and "Verdict" in embed.description
     assert "src/score.py" in ai_bot.ai_provider.calls[0][1]
@@ -492,7 +492,7 @@ async def test_status_shows_ai_usage(ai_bot):
     interaction = FakeInteraction(ai_bot)
     await general.status.callback(general, interaction)
     text = embed_text(interaction.response.sent[0]["embed"])
-    assert "faux fournisseur de test" in text and "0/50 demandes" in text and "/ia relecture indisponible" in text
+    assert "faux fournisseur de test" in text and "0/50 demandes" in text and "/ia action:relecture indisponible" in text
 
 
 # --- Lot 4 : sauvegardes et fichier de vie ---------------------------------------------------
@@ -516,7 +516,7 @@ async def file_bot(tmp_path):
 async def test_admin_backup_creates_a_verified_copy(file_bot):
     admin = cog(file_bot, "AdminCog")
     interaction = FakeInteraction(file_bot)
-    await admin.admin_backup.callback(admin, interaction)
+    await admin.admin_backup(interaction)
     # Réponse différée d'abord (la copie peut dépasser 3 s), résultat ensuite.
     assert interaction.response.is_done() and not interaction.response.sent
     embed = interaction.followup.sent[0]["embed"]

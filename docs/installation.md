@@ -121,7 +121,7 @@ webhooks GitLab/GitHub du `.env`) n'existe que sur **un** serveur : le **serveur
   **propriétaire du bot** (le compte qui a créé l'application à l'étape 2) peut le faire :
   l'administrateur d'un autre serveur ne peut jamais s'approprier l'espace d'équipe.
 
-Ensuite : `/admin installer` sur ce serveur. Sur les autres serveurs, ces commandes
+Ensuite : `/admin action:installer` sur ce serveur. Sur les autres serveurs, ces commandes
 n'apparaissent pas ; les réunions et `/projet` y fonctionnent normalement, avec
 des données séparées par serveur.
 

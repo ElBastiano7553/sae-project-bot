@@ -163,7 +163,7 @@ def test_completing_links_removes_the_section_and_changes_the_hash():
     after = render_message(t, filled, EMPTY_PLANNING, TODAY)
     assert not after.provisional
     assert MISSING_FIELD_NAME not in {f.name for f in after.fields}
-    assert after.content_hash() != before.content_hash()  # /admin actualiser modifiera donc le même message
+    assert after.content_hash() != before.content_hash()  # /admin action:actualiser modifiera donc le même message
 
 
 def test_only_optional_links_missing_is_not_called_provisional_text():

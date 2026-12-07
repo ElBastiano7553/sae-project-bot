@@ -85,7 +85,7 @@ COMMANDS_SYNC_HOME_KEY = "commands_sync_hash:home"
 COMMANDS_HOME_GUILD_KEY = "commands_home_guild"
 # Serveur principal choisi depuis Discord (/setup serveur-principal) quand DISCORD_GUILD_ID est vide.
 HOME_GUILD_KEY = "home_guild_id"
-# Serveur sur lequel l'espace d'équipe (/admin installer, /refonte) a été installé.
+# Serveur sur lequel l'espace d'équipe (/admin action:installer, /refonte) a été installé.
 TEAM_SPACE_GUILD_KEY = "team_space_guild_id"
 # Commandes de l'espace d'équipe : elles lisent ou modifient des données d'UN seul serveur (messages
 # permanents, structure, projet GitLab du .env, documents de l'équipe). Elles ne sont envoyées à Discord
@@ -189,7 +189,7 @@ class SaeBot(commands.Bot):
             meetings=self.meetings.repo, ideas=self.ideas_repo, tierlists=self.tierlists_repo, debates=self.debates_repo,
             tracker=self.tracker, ai=self.assistant, passages=_knowledge_passages,
         )
-        # API GitLab en lecture seule (/ia relecture) : None sans GITLAB_ACCESS_TOKEN et GITLAB_PROJECT_ID.
+        # API GitLab en lecture seule (/ia action:relecture) : None sans GITLAB_ACCESS_TOKEN et GITLAB_PROJECT_ID.
         self.gitlab_api = (
             GitLabAPI(settings.gitlab_base_url, settings.gitlab_access_token, settings.gitlab_project_id)
             if settings.gitlab_api_enabled
@@ -579,7 +579,7 @@ class SaeBot(commands.Bot):
             await self._refresh_on_startup(report)
         if self.settings.alerts_channel and self.settings.alerts_channel not in report.bindings:
             log.warning(
-                "Alertes désactivées : le salon ALERTS_CHANNEL=%s n'est pas associé (clé de config/server.toml, puis /admin installer).",
+                "Alertes désactivées : le salon ALERTS_CHANNEL=%s n'est pas associé (clé de config/server.toml, puis /admin action:installer).",
                 self.settings.alerts_channel,
             )
 
@@ -611,7 +611,7 @@ class SaeBot(commands.Bot):
                 continue
             keys.append(managed.key)
             if not (self.settings.auto_recreate_deleted and self.setup_confirmed_at):
-                log.warning("Le message permanent « %s » a été supprimé. Utilisez /admin actualiser pour le recréer.", managed.key)
+                log.warning("Le message permanent « %s » a été supprimé. Utilisez /admin action:actualiser pour le recréer.", managed.key)
                 continue
             if managed.key in self._recreate_tasks and not self._recreate_tasks[managed.key].done():
                 continue
@@ -954,7 +954,7 @@ class SaeBot(commands.Bot):
             return {}
 
     def build_message_service(self) -> PermanentMessageService:
-        """Relit les fichiers de contenu à chaque appel : /admin actualiser prend en compte les modifications."""
+        """Relit les fichiers de contenu à chaque appel : /admin action:actualiser prend en compte les modifications."""
         templates = load_message_templates()
         catalog = load_link_catalog()
         planning = load_planning()
@@ -1020,7 +1020,7 @@ class SaeBot(commands.Bot):
             mentions[key] = f"<#{channel_id}>" if channel_id else f"#{spec.name}"
         return mentions
 
-    # --- Annonce en cours (/admin annonce) ------------------------------------------
+    # --- Annonce en cours (/admin action:annonce) ------------------------------------------
 
     @property
     def announcement(self) -> Announcement | None:
@@ -1108,7 +1108,7 @@ def install_error_handler(tree: app_commands.CommandTree) -> None:
             await send_error(interaction, str(original), title="Problème de configuration", tone="warning")
         elif isinstance(original, discord.Forbidden):
             log.error("Permission Discord manquante pendant /%s : %s", name, original.text)
-            await send_error(interaction, "Le bot n'a pas la permission nécessaire. Un administrateur peut lancer `/admin diagnostic`.")
+            await send_error(interaction, "Le bot n'a pas la permission nécessaire. Un administrateur peut lancer `/admin action:diagnostic`.")
         else:
             log.error("Erreur pendant /%s : %s", name, type(original).__name__, exc_info=original)
             await send_error(interaction, "Une erreur inattendue est survenue. Les administrateurs en trouveront le détail dans les journaux du bot.")

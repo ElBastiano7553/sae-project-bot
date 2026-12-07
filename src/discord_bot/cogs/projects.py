@@ -619,7 +619,7 @@ class ProjectsCog(commands.Cog):
         ref = projet.strip()
         record = self.bot.projects_repo.get(guild.id, int(ref)) if ref.isdigit() else None
         if record is None:
-            legacy = " Les projets historiques du `.env` se vérifient avec `/admin diagnostic` et `/etat`." if not ref.isdigit() else ""
+            legacy = " Les projets historiques du `.env` se vérifient avec `/admin action:diagnostic` et `/etat`." if not ref.isdigit() else ""
             await send_error(interaction, f"Projet enregistré introuvable sur ce serveur.{legacy}", title="Projet introuvable")
             return
         diagnosis = diagnose(self._project_facts(guild, record), self._reception_facts(), self._delivery_facts(record.id))

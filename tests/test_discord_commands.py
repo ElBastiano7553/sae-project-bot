@@ -6,6 +6,7 @@ from discord import app_commands
 
 from src.config import Settings
 from src.discord_bot.bot import EXTENSIONS, HOME_ONLY_COMMANDS, SaeBot
+from src.discord_bot.help_ui import collect_commands
 from src.services.help import HELP_ENTRIES
 
 ADMIN_COMMANDS = {"admin", "refonte", "setup"}
@@ -28,7 +29,13 @@ async def bot(db):
 
 
 def all_commands(bot):
-    """Commandes finales (« admin diagnostic », « reunion ajouter point » pour un sous-groupe)."""
+    """Commandes finales : « admin diagnostic » pour une action de commande unique (/admin action:diagnostic),
+    « setup etat » pour une sous-commande, « aide » sinon."""
+    return {info.name: info for info in collect_commands(bot.tree)}
+
+
+def leaf_commands(bot):
+    """Commandes discord.py réellement enregistrées (sous-commandes comprises)."""
     result = {}
 
     def visit(command):
@@ -67,7 +74,7 @@ async def test_admin_commands_require_manage_guild_by_default(bot):
     commands = {command.name: command for command in bot.tree.get_commands()}
     for name in ADMIN_COMMANDS:
         assert commands[name].default_permissions.manage_guild, f"/{name} doit être masquée par défaut"
-    for name, command in all_commands(bot).items():
+    for name, command in leaf_commands(bot).items():
         if name.split()[0] in ADMIN_COMMANDS:
             assert command.checks, f"/{name} doit avoir une vérification côté bot"
     for name in PUBLIC_COMMANDS:
@@ -86,11 +93,17 @@ ADMIN_SUBCOMMANDS = {
 
 
 async def test_admin_subcommands_of_public_groups_are_checked_by_the_bot(bot):
-    commands = all_commands(bot)
-    marked = {name for name, command in commands.items() if command.extras.get("admin")}
+    """Actions d'administration des commandes ouvertes à tous : marquées, donc refusées par le bot à l'exécution
+    (``single_command.prepare``) ; les sous-commandes restantes gardent leur vérification ``admin_only``."""
+    marked = set()
+    for name, command in leaf_commands(bot).items():
+        if name.split()[0] in ADMIN_COMMANDS:
+            continue
+        if command.extras.get("admin"):
+            assert command.checks, f"/{name} doit avoir une vérification côté bot"
+            marked.add(name)
+        marked |= {f"{name} {key}" for key, spec in command.extras.get("actions", {}).items() if spec.admin}
     assert marked == ADMIN_SUBCOMMANDS
-    for name in marked:
-        assert commands[name].checks, f"/{name} doit avoir une vérification côté bot"
 
 
 async def test_help_lists_exactly_the_registered_commands(bot):

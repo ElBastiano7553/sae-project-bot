@@ -162,7 +162,7 @@ class NotificationDispatcher(NotificationQueue[_Job]):
         channel_id = self._bindings().get(route)
         if channel_id is None:
             log.warning(
-                "Notification GitLab « %s » non publiée : le salon « %s » n'est pas associé (lancez /admin installer).",
+                "Notification GitLab « %s » non publiée : le salon « %s » n'est pas associé (lancez /admin action:installer).",
                 notification.kind,
                 route,
             )

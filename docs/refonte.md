@@ -19,7 +19,7 @@ manque, garde les éléments personnalisés et ne supprime rien sans confirmatio
 | Pas de vraie réorganisation | Le plan partait bien d'une cible complète, mais n'agissait que sur les éléments reconnus : permissions, sujets et positions existants n'étaient jamais touchés ; les catégories existantes n'étaient pas réordonnées. |
 | Éléments inconnus | Simplement listés, sans distinguer personnalisés, doublons et inconnus. |
 | Retour arrière | Aucune commande : procédure manuelle d'après le journal. |
-| `/admin installer` | Lit la même configuration (noms et alias) : il ne crée, ne renomme et ne supprime rien. Ce n'a pas changé. |
+| `/admin action:installer` | Lit la même configuration (noms et alias) : il ne crée, ne renomme et ne supprime rien. Ce n'a pas changé. |
 
 Limites Discord prises en compte : 100 caractères par nom (vérifié au chargement de la
 configuration), 500 salons et 250 rôles (point bloquant), 50 salons par catégorie (signalé dans les risques),
@@ -38,7 +38,7 @@ annonces, forum, médias et conférence réservés aux serveurs **Communauté**.
 | `src/discord_bot/snapshot.py` | Lecture seule du serveur (identifiants, types, positions, sujets, permissions, couleurs, hiérarchie). |
 | `src/discord_bot/redesign.py` | Exécuteur : une opération à la fois, revérification avant chaque suppression, état d'avant noté pour le retour arrière. |
 | `src/discord_bot/redesign_ui.py` | Aperçu paginé, boutons, menus de profil et de style. |
-| `src/discord_bot/cogs/redesign.py` | Commandes `/refonte lancer`, `/refonte retour`, `/refonte journal` ; sauvegarde, journal, vérification finale. |
+| `src/discord_bot/cogs/redesign.py` | Commandes `/refonte action:lancer`, `/refonte action:retour`, `/refonte action:journal` ; sauvegarde, journal, vérification finale. |
 
 Aucune migration de base : les associations de catégories et de rôles sont stockées
 dans la table clé/valeur existante (`category_bindings`, `role_bindings`).
@@ -47,11 +47,11 @@ dans la table clé/valeur existante (`category_bindings`, `role_bindings`).
 
 | Commande | Effet |
 |---|---|
-| `/refonte lancer [profil] [style] [facultatifs] [roles] [permissions] [suppressions]` | Analyse, aperçu, application sur confirmation. Par défaut : profil et style de `[refonte]`, rôles et permissions gérés, facultatifs et suppressions désactivés. |
-| `/refonte retour [journal]` | Prépare le retour arrière d'une refonte (la plus récente par défaut), avec aperçu et confirmation. |
-| `/refonte journal` | Dernières refontes, suppressions et retours : état, réussites, échecs, auteur. |
+| `/refonte action:lancer [profil] [style] [facultatifs] [roles] [permissions] [suppressions]` | Analyse, aperçu, application sur confirmation. Par défaut : profil et style de `[refonte]`, rôles et permissions gérés, facultatifs et suppressions désactivés. |
+| `/refonte action:retour [journal]` | Prépare le retour arrière d'une refonte (la plus récente par défaut), avec aperçu et confirmation. |
+| `/refonte action:journal` | Dernières refontes, suppressions et retours : état, réussites, échecs, auteur. |
 
-Déroulé de `/refonte lancer` :
+Déroulé de `/refonte action:lancer` :
 
 1. **Analyse** (aucune modification) : inventaire du serveur, profil et style
    choisissables dans deux menus, résumé du plan.
@@ -200,7 +200,7 @@ dans Discord et rien n'est appliqué.
   permissions) et les associations de Samae. Pour chaque opération, il garde son
   résultat et l'état relu juste avant de la faire. Son état final vaut `terminee`,
   `partielle` ou `interrompue`. Aucun secret n'y figure.
-- **`/refonte retour`** lit le journal et propose, avec aperçu et confirmation :
+- **`/refonte action:retour`** lit le journal et propose, avec aperçu et confirmation :
   - de rétablir noms, sujets et types ;
   - de remettre les salons dans leur ancienne catégorie ;
   - de rétablir les permissions des cibles modifiées ;
@@ -223,11 +223,11 @@ Le retour arrière n'est donc **pas** une restauration complète. Pour la config
 du bot seule, vous pouvez aussi arrêter Samae et remplacer `data/sae_bot.sqlite3` par
 la sauvegarde `avantrefonte`.
 
-Chaque refonte, suppression ou retour apparaît dans `/admin historique`.
+Chaque refonte, suppression ou retour apparaît dans `/admin action:historique`.
 
 ## 9. Après une refonte
 
-- Lancez `/admin actualiser` pour que les messages permanents citent les nouveaux noms.
+- Lancez `/admin action:actualiser` pour que les messages permanents citent les nouveaux noms.
 - Mettez `ALERTS_CHANNEL=logs` dans `.env` pour envoyer les alertes dans `#bot-logs`,
   puis redémarrez Samae.
 - Annonces, forums, médias et conférences demandent la fonction Communauté

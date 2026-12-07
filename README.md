@@ -13,18 +13,18 @@ Guide : [docs/installation.md](docs/installation.md).
 
 | Fonction | État |
 |---|---|
-| Reconnaissance des catégories et salons existants (`/admin installer`, sans jamais en créer) | ✅ V1 |
-| Refonte du serveur (`/refonte lancer`) : profils et styles (emojis), rôles colorés et hiérarchie, permissions, ordre, doublons et éléments personnalisés, aperçu paginé, suppressions séparées sur double confirmation, sauvegarde, journal, retour arrière (`/refonte retour`) | ✅ 1.3.0 |
+| Reconnaissance des catégories et salons existants (`/admin action:installer`, sans jamais en créer) | ✅ V1 |
+| Refonte du serveur (`/refonte action:lancer`) : profils et styles (emojis), rôles colorés et hiérarchie, permissions, ordre, doublons et éléments personnalisés, aperçu paginé, suppressions séparées sur double confirmation, sauvegarde, journal, retour arrière (`/refonte action:retour`) | ✅ 1.3.0 |
 | Centre d'aide interactif : `/aide` (6 pages, menu, navigation) et `/reunion aide` | ✅ 1.2.0 |
 | Messages permanents idempotents : mise à jour sur place, recréation automatique s'ils sont supprimés, déplacement sans doublon, verrou contre les actualisations simultanées | ✅ V1 + lot 1 |
 | Liens non configurés : version provisoire « À compléter » (obligatoire / facultatif), sans URL inventée | ✅ lot 1 |
-| Annonce en cours modifiable depuis Discord (`/admin annonce`, prévisualisation + confirmation) | ✅ lot 1 |
+| Annonce en cours modifiable depuis Discord (`/admin action:annonce`, prévisualisation + confirmation) | ✅ lot 1 |
 | Identité visuelle sobre (palette gris-bleu, très peu d'emojis, libellés de boutons explicites, horodatages Discord, limites respectées) | ✅ lot 1, revue en 1.2.0 |
 | Notifications GitLab par webhooks : push (fichiers, hash, compare), merge requests (relecteurs, statut), pipelines (commit, durée, origine) ; doublons écartés même sous un autre identifiant | ✅ V2 + lot 1 |
-| `/aide`, `/etat`, `/activite vue:Résumé`, `/admin messages`, `/admin reconstruire`, `/admin diagnostic`, `/admin historique` | ✅ lot 1 |
+| `/aide`, `/etat`, `/activite vue:Résumé`, `/admin action:messages`, `/admin action:reconstruire`, `/admin action:diagnostic`, `/admin action:historique` | ✅ lot 1 |
 | Historique GitLab consultable (`/activite vue:Événements`), statistiques (`/activite vue:Stats`), contributions (`/activite vue:Contributions`), déploiements GitLab, tableau de bord permanent, alertes d'erreurs répétées | ✅ lot 2 |
-| IA (désactivée par défaut) : `/ia question` (questions sur les documents de l'équipe, sources citées), `/ia bilan` (bilan GitLab), `/ia relecture` (relecture d'une MR, API GitLab en lecture seule), quotas, secrets masqués | ✅ lot 3 |
-| Sauvegardes SQLite vérifiées (automatiques, avant migration, `/admin sauvegarde`), arrêt propre, contrôle de santé, image Docker non root et guide de déploiement Linux | ✅ lot 4 (déploiement réel à faire) |
+| IA (désactivée par défaut) : `/ia action:question` (questions sur les documents de l'équipe, sources citées), `/ia action:bilan` (bilan GitLab), `/ia action:relecture` (relecture d'une MR, API GitLab en lecture seule), quotas, secrets masqués | ✅ lot 3 |
+| Sauvegardes SQLite vérifiées (automatiques, avant migration, `/admin action:sauvegarde`), arrêt propre, contrôle de santé, image Docker non root et guide de déploiement Linux | ✅ lot 4 (déploiement réel à faire) |
 | Réunions (`/reunion`) : ordre du jour, participants, étapes, décisions, réserves, actions, panneau mis à jour sur place avec boutons persistants, compte rendu figé et paginé | ✅ Samae 2.0 lot 1 |
 | Hébergement VPS en service systemd : démarrage au boot, redémarrage après crash ou blocage, instance unique, sauvegarde et test de restauration avant chaque mise à jour, retour arrière, surveillance avec alerte Discord | ✅ 1.2.1 (installation sur le VPS à faire, [guide](docs/deployment-vps.md)) |
 | Réactivité : commandes resynchronisées seulement si elles changent, mesure des commandes lentes dans `/etat`, confirmations et boutons qui signalent toujours un échec | ✅ 1.2.1 |
@@ -107,13 +107,13 @@ Les commandes sont regroupées par système : tapez `/` puis le nom du groupe, D
 | `/activite [vue] [periode] [type] [recherche] [details]` (vue : Résumé, Événements, Stats, Contributions) | tout le monde (type « erreurs » : admins) | liens et activité récente, historique GitLab, statistiques, contributions |
 | `/projet liste` · `details` | tout le monde (détails complets : admins) | projets GitHub et GitLab suivis sur ce serveur, état et salons des notifications |
 | `/projet ajouter` · `modifier` | admins | enregistrer un projet (adresse du dépôt, confirmation), puis choisir le salon et les filtres de chaque catégorie |
-| `/ia question` · `bilan` · `relecture` | tout le monde, si l'IA est activée | réponses de l'IA, éphémères, avec leurs sources |
+| `/ia action:question` · `bilan` · `relecture` | tout le monde, si l'IA est activée | réponses de l'IA, éphémères, avec leurs sources |
 | `/reunion aide` · `creer` · `voir` · `liste` · `rejoindre` · `quitter` · `progression` · `compte-rendu` | tout le monde | réunions, panneau public mis à jour sur place ([guide](docs/meetings.md)) |
 | `/reunion ajouter point` · `reserve` · `action` | participants | ce qu'on note pendant la réunion |
 | `/reunion animer` · `ajouter decision` · `inviter` · `terminer` · `annuler` | responsable de la réunion ou admins | démarrer, changer d'étape, décisions officielles, clôture avec compte rendu |
-| `/admin installer` · `actualiser` · `reconstruire` · `messages` · `annonce` | admins | associer les salons, publier et tenir à jour les messages permanents, annonce en cours |
-| `/admin config` · `diagnostic` · `historique` · `sauvegarde` | admins | réglages sans secret, permissions par salon et rôles proposés, journal, sauvegarde |
-| `/refonte lancer` · `retour` · `journal` | admins | réorganise le serveur selon `config/server.toml` : aperçu, confirmation, suppressions séparées, retour arrière ([guide](docs/refonte.md)) |
+| `/admin action:installer` · `actualiser` · `reconstruire` · `messages` · `annonce` | admins | associer les salons, publier et tenir à jour les messages permanents, annonce en cours |
+| `/admin action:config` · `diagnostic` · `historique` · `sauvegarde` | admins | réglages sans secret, permissions par salon et rôles proposés, journal, sauvegarde |
+| `/refonte action:lancer` · `retour` · `journal` | admins | réorganise le serveur selon `config/server.toml` : aperçu, confirmation, suppressions séparées, retour arrière ([guide](docs/refonte.md)) |
 | `/setup etat` · `serveur-principal` | admins (serveur principal : propriétaire du bot) | configurer Samae sur ce serveur depuis Discord |
 
 `/admin`, `/refonte`, `/ia`, `/activite` et `/roles` forment l'**espace d'équipe** : ils n'existent que sur le
@@ -131,15 +131,15 @@ permissions nécessaires : [docs/commands.md](docs/commands.md).
 
 | Je veux… | Fichier | Puis |
 |---|---|---|
-| changer le texte d'un message permanent | `content/messages/<nom>.toml` | `/admin actualiser` |
+| changer le texte d'un message permanent | `content/messages/<nom>.toml` | `/admin action:actualiser` |
 | changer le message d'accueil des nouveaux membres | `content/accueil.toml` | (immédiat, à la prochaine arrivée) |
-| proposer un rôle de plus dans `/roles` | `config/server.toml` : `self_assignable = true` | `/admin actualiser` (panneau des rôles) |
-| ajouter un lien (README, GitLab, journal IA…) ou le rendre obligatoire | `config/links.toml` | `/admin actualiser` |
-| publier ou modifier l'annonce en cours | Discord : `/admin annonce` | (immédiat après confirmation) |
-| ajouter une échéance ou une prochaine étape | `config/planning.toml` | `/admin actualiser` |
-| adapter le nom d'un salon, un emoji, une couleur de rôle, un style | `config/server.toml` | `/refonte lancer` (ou `/admin installer` si le salon a déjà ce nom) |
+| proposer un rôle de plus dans `/roles` | `config/server.toml` : `self_assignable = true` | `/admin action:actualiser` (panneau des rôles) |
+| ajouter un lien (README, GitLab, journal IA…) ou le rendre obligatoire | `config/links.toml` | `/admin action:actualiser` |
+| publier ou modifier l'annonce en cours | Discord : `/admin action:annonce` | (immédiat après confirmation) |
+| ajouter une échéance ou une prochaine étape | `config/planning.toml` | `/admin action:actualiser` |
+| adapter le nom d'un salon, un emoji, une couleur de rôle, un style | `config/server.toml` | `/refonte action:lancer` (ou `/admin action:installer` si le salon a déjà ce nom) |
 | choisir les salons, branches et événements GitLab notifiés | `config/gitlab.toml` | redémarrer le bot |
-| donner des informations sur le projet à `/ia question` | `knowledge/*.md` | (immédiat) |
+| donner des informations sur le projet à `/ia action:question` | `knowledge/*.md` | (immédiat) |
 
 ## Sécurité
 

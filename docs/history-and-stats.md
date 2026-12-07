@@ -74,7 +74,7 @@ GitLab n'indique pas l'auteur est signalée « non attribuée ».
 ## 4. Tableau de bord permanent (`#gitlab-activite`)
 
 Le message « 📊 Tableau de bord du projet » (fichier
-`content/messages/tableau-de-bord.toml`) est publié par `/admin installer` comme les autres
+`content/messages/tableau-de-bord.toml`) est publié par `/admin action:installer` comme les autres
 messages permanents. Il affiche :
 
 - la branche principale et le statut de son dernier pipeline ;
@@ -86,7 +86,7 @@ messages permanents. Il affiche :
 
 Il est **modifié sur place** 15 secondes après un nouvel événement (une rafale
 d'événements ne produit qu'une modification), et vérifié toutes les 30 minutes.
-Il n'est modifié que si son contenu change. `/admin actualiser message:tableau-de-bord`
+Il n'est modifié que si son contenu change. `/admin action:actualiser message:tableau-de-bord`
 force une vérification.
 
 ## 5. Alertes d'erreurs répétées
@@ -101,7 +101,7 @@ erreur survient 3 fois en 10 minutes**, avec au plus **une alerte par erreur et 
 heure** et **5 alertes par heure** au total. Une alerte ne mentionne personne.
 
 `ALERTS_CHANNEL` est une **clé** de `config/server.toml` (par exemple `bilan_ia` ou
-`bugs`), pas un nom de salon : le salon doit avoir été reconnu par `/admin installer`.
+`bugs`), pas un nom de salon : le salon doit avoir été reconnu par `/admin action:installer`.
 `/etat` indique si les alertes sont actives.
 
 Le bot a besoin, dans ce salon, des permissions Voir le salon, Envoyer des messages

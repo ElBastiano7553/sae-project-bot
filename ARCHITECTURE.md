@@ -80,14 +80,14 @@ CHANGELOG (`Planner`) → modification ciblée du XML (`patch_workbook`, graphiq
 |---|---|---|
 | Consultation | `/aide`, `/etat` | Fonctionnel |
 | Installation et administration | `/setup`, `/admin` (11 sous-commandes) | Fonctionnel |
-| Messages permanents | `/admin installer`, `actualiser`, `reconstruire`, `messages` | Fonctionnel |
-| Refonte du serveur | `/refonte lancer`, `retour`, `journal` | Fonctionnel (aperçu, retour arrière) |
+| Messages permanents | `/admin action:installer`, `actualiser`, `reconstruire`, `messages` | Fonctionnel |
+| Refonte du serveur | `/refonte action:lancer`, `retour`, `journal` | Fonctionnel (aperçu, retour arrière) |
 | Accueil et rôles | `/roles`, message d'arrivée | Fonctionnel ; l'accueil demande l'intent « membres » |
 | Réunions | `/reunion` (16 sous-commandes) | Fonctionnel |
 | Notifications GitLab et GitHub (webhooks) | automatique | Fonctionnel ; GitLab encore à valider avec le vrai GitLab de l'école selon la doc |
 | Activité des dépôts | `/activite` (option `vue` : Résumé, Événements, Stats, Contributions) | Fonctionnel (données GitLab) |
 | Projets suivis | `/projet` (6 sous-commandes), GitHub App, OAuth GitLab | Partiellement : demande la GitHub App et l'application GitLab configurées sur le serveur |
-| IA | `/ia question`, `bilan`, `relecture` | Partiellement : facultatif (clé), `bilan` et `relecture` ne couvrent que GitLab |
+| IA | `/ia action:question`, `bilan`, `relecture` | Partiellement : facultatif (clé), `bilan` et `relecture` ne couvrent que GitLab |
 | Idées, tier lists, débats | `/idee`, `/tierlist`, `/debat` (27) | À valider sur Discord (1.14.0, PR #26 ouverte) |
 | Suivi du projet | `/suivi` (19), `/samae` | À valider sur Discord ; import vérifié sur la structure réelle du classeur |
 | Vérification du classeur | `/suivi verifier`, `python -m src.tracker.verify` | Fonctionnel hors Discord (1.15.0), vérifié sur le vrai Google Sheet |

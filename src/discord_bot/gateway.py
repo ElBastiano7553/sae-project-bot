@@ -106,7 +106,7 @@ class DiscordMessageGateway:
             try:
                 channel = await self._client.fetch_channel(channel_id)
             except discord.NotFound as exc:
-                raise _ChannelNotFound(f"le salon {channel_id} n'existe plus : relancez /admin installer") from exc
+                raise _ChannelNotFound(f"le salon {channel_id} n'existe plus : relancez /admin action:installer") from exc
             except discord.HTTPException as exc:
                 raise GatewayError(f"salon {channel_id} inaccessible ({exc.status})") from exc
         if not isinstance(channel, discord.TextChannel):

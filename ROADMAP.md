@@ -15,7 +15,7 @@ un serveur de test. Ordre proposé, à valider par l'équipe.
 
 ### 1. Résumé des modifications du code par l'IA
 
-- **Objectif** : `/ia bilan` et `/ia relecture` ne couvrent que GitLab. Résumer la semaine de code du
+- **Objectif** : `/ia action:bilan` et `/ia action:relecture` ne couvrent que GitLab. Résumer la semaine de code du
   dépôt local (commits, branches fusionnées) et relire un commit ou une branche.
 - **Fonctionnement** : réutiliser les éléments enregistrés par la synchronisation (`repo_sync_items`)
   et `git diff` sur le dépôt local (lecture seule) ; même garde-fous que l'IA actuelle (quota, masquage des

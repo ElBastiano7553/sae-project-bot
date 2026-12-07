@@ -1,7 +1,8 @@
-"""Groupe /admin : installation, messages permanents, annonce, configuration, diagnostic, journal, sauvegarde.
+"""Commande /admin (option action) : installation, messages permanents, annonce, configuration, diagnostic,
+journal, sauvegarde. Une seule commande depuis 1.17.0 (sous-commandes avant).
 
-Chaque commande est protégée deux fois : la permission par défaut « Gérer le serveur »
-masque le groupe dans Discord, et ``admin_only`` revérifie côté bot à chaque appel
+Elle est protégée deux fois : la permission par défaut « Gérer le serveur »
+masque la commande dans Discord, et ``admin_only`` revérifie côté bot à chaque appel
 (un administrateur du serveur peut modifier la visibilité des commandes).
 """
 
@@ -30,6 +31,7 @@ from src.discord_bot.embeds import (
     sync_embed,
 )
 from src.discord_bot.permissions import is_bot_admin
+from src.discord_bot.single_command import Action, action_choices, run
 from src.discord_bot.views import AnnouncementModal, ConfirmView
 from src.github.dispatcher import CHANNEL_KEY as GITHUB_CHANNEL_KEY
 from src.gitlab.rules import load_gitlab_rules
@@ -43,6 +45,19 @@ log = logging.getLogger(__name__)
 
 ANNOUNCEMENT_MESSAGE_KEY = "annonce-en-cours"
 HISTORY_LIMIT = 15
+ACTIONS = {
+    "installer": Action("setup", "Associer les salons et publier les messages permanents (aperçu puis confirmation)", admin=True),
+    "actualiser": Action("refresh", "Mettre à jour les messages permanents sur place (recrée ceux qui ont été supprimés)",
+                         ("message",), admin=True),
+    "config": Action("config", "Réglages du bot (sans aucun secret) et salons associés", admin=True),
+    "annonce": Action("announce", "Rédiger ou modifier l'annonce en cours du salon des annonces", admin=True),
+    "messages": Action("admin_messages", "État de chaque message permanent (lien, dernière action, erreurs)", admin=True),
+    "reconstruire": Action("admin_rebuild", "Reconstruire un message permanent (nouveau message, ancien supprimé)",
+                           ("message",), ("message",), admin=True),
+    "diagnostic": Action("admin_diagnostic", "Vérifier les permissions du bot dans chaque salon utilisé", admin=True),
+    "historique": Action("admin_history", "Dernières actions d'administration (qui, quoi, quand)", admin=True),
+    "sauvegarde": Action("admin_backup", "Sauvegarder la base de données maintenant (copie vérifiée)", admin=True),
+}
 CHECKED_PERMISSIONS = (
     "view_channel", "send_messages", "embed_links", "read_message_history", "pin_messages", "manage_messages",
 )
@@ -69,13 +84,6 @@ async def message_key_autocomplete(interaction: discord.Interaction, current: st
 
 
 class AdminCog(commands.Cog):
-    admin = app_commands.Group(
-        name="admin",
-        description="Administration de Samae : installation, messages permanents, annonce, diagnostic",
-        guild_only=True,
-        default_permissions=discord.Permissions(manage_guild=True),
-    )
-
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Espace d'équipe : utilisable seulement sur le serveur principal (voir /setup serveur-principal)."""
         return require_team_space(interaction)
@@ -83,8 +91,22 @@ class AdminCog(commands.Cog):
     def __init__(self, bot: SaeBot) -> None:
         self.bot = bot
 
-    @admin.command(name="installer", description="Associer les salons et publier les messages permanents (aperçu puis confirmation)")
+    @app_commands.command(
+        name="admin", description="Administration de Samae : installation, messages permanents, annonce, diagnostic",
+        extras={"actions": ACTIONS},
+    )
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)
+    @app_commands.describe(
+        action="Ce qu'il faut faire : installer, actualiser, annonce, diagnostic, sauvegarde…",
+        message="[actualiser] un seul message (vide = tous) · [reconstruire] message à reconstruire",
+    )
+    @app_commands.choices(action=action_choices(ACTIONS))
+    @app_commands.autocomplete(message=message_key_autocomplete)
     @admin_only()
+    async def admin(self, interaction: discord.Interaction, action: app_commands.Choice[str], message: str | None = None) -> None:
+        await run(self, interaction, action.value, {"message": message}, ACTIONS)
+
     async def setup(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
         guild = self._guild(interaction)
@@ -114,21 +136,17 @@ class AdminCog(commands.Cog):
         except ConfigError as exc:
             await interaction.edit_original_response(content=f"Problème de configuration :\n{exc}", embeds=[])
             return
-        log.info("/admin installer confirmé par %s", interaction.user)
+        log.info("/admin action:installer confirmé par %s", interaction.user)
         self.bot.record_admin_action(interaction, "admin installer", "", f"{len(report.bindings)} salons associés")
         await interaction.edit_original_response(
             content="Configuration appliquée.",
             embeds=[structure_embed(report, "Salons enregistrés"), sync_embed(results, "Messages permanents")],
         )
 
-    @admin.command(name="actualiser", description="Mettre à jour les messages permanents sur place (recrée ceux qui ont été supprimés)")
-    @app_commands.describe(message="Un seul message à actualiser (laisser vide pour tous)")
-    @app_commands.autocomplete(message=message_key_autocomplete)
-    @admin_only()
     async def refresh(self, interaction: discord.Interaction, message: str | None = None) -> None:
         if not self.bot.setup_confirmed_at:
             await interaction.response.send_message(
-                "Le serveur n'a pas encore été configuré : lancez d'abord `/admin installer` et confirmez.", ephemeral=True
+                "Le serveur n'a pas encore été configuré : lancez d'abord `/admin action:installer` et confirmez.", ephemeral=True
             )
             return
         await interaction.response.defer(ephemeral=True, thinking=True)
@@ -143,8 +161,6 @@ class AdminCog(commands.Cog):
             ephemeral=True,
         )
 
-    @admin.command(name="config", description="Réglages du bot (sans aucun secret) et salons associés")
-    @admin_only()
     async def config(self, interaction: discord.Interaction) -> None:
         settings = self.bot.settings
         report = self.bot.resolve_structure(self._guild(interaction))
@@ -178,12 +194,10 @@ class AdminCog(commands.Cog):
 
     # --- Annonce en cours ---------------------------------------------------------
 
-    @admin.command(name="annonce", description="Rédiger ou modifier l'annonce en cours du salon des annonces")
-    @admin_only()
     async def announce(self, interaction: discord.Interaction) -> None:
         if not self.bot.setup_confirmed_at:
             await interaction.response.send_message(
-                "Le serveur n'a pas encore été configuré : lancez d'abord `/admin installer` et confirmez.", ephemeral=True
+                "Le serveur n'a pas encore été configuré : lancez d'abord `/admin action:installer` et confirmez.", ephemeral=True
             )
             return
         current = self.bot.announcement
@@ -214,7 +228,7 @@ class AdminCog(commands.Cog):
                 content="Annonce enregistrée.", embeds=[sync_embed(results, "📣 Annonce en cours")]
             )
 
-        view = ConfirmView(interaction.user.id, confirm, command="/admin annonce")
+        view = ConfirmView(interaction.user.id, confirm, command="/admin action:annonce")
         view.original = interaction
         await interaction.response.send_message(
             content=(
@@ -226,21 +240,15 @@ class AdminCog(commands.Cog):
             ephemeral=True,
         )
 
-    @admin.command(name="messages", description="État de chaque message permanent (lien, dernière action, erreurs)")
-    @admin_only()
     async def admin_messages(self, interaction: discord.Interaction) -> None:
         statuses = self.bot.build_message_service().status(self.bot.bindings_repo.get_all())
         embed = messages_status_embed(statuses, self.bot.home_guild_id, load_link_catalog())
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    @admin.command(name="reconstruire", description="Reconstruire un message permanent (nouveau message, ancien supprimé)")
-    @app_commands.describe(message="Message permanent à reconstruire")
-    @app_commands.autocomplete(message=message_key_autocomplete)
-    @admin_only()
     async def admin_rebuild(self, interaction: discord.Interaction, message: str) -> None:
         if not self.bot.setup_confirmed_at:
             await interaction.response.send_message(
-                "Le serveur n'a pas encore été configuré : lancez d'abord `/admin installer` et confirmez.", ephemeral=True
+                "Le serveur n'a pas encore été configuré : lancez d'abord `/admin action:installer` et confirmez.", ephemeral=True
             )
             return
         report = self.bot.resolve_structure(self._guild(interaction))
@@ -255,19 +263,17 @@ class AdminCog(commands.Cog):
             self.bot.record_admin_action(confirm_interaction, "admin reconstruire", message, result.action)
             await confirm_interaction.edit_original_response(content=None, embeds=[sync_embed([result], "Reconstruction")])
 
-        view = ConfirmView(interaction.user.id, confirm, command="/admin reconstruire")
+        view = ConfirmView(interaction.user.id, confirm, command="/admin action:reconstruire")
         view.original = interaction
         warning = make_embed(
             f"Reconstruire « {message} » ?",
             "Un **nouveau** message sera publié, puis l'ancien message du bot sera **supprimé** : "
             "son lien Discord et ses réactions seront perdus.\n\n"
-            "Pour une simple mise à jour du texte, utilisez plutôt `/admin actualiser`, qui modifie le message sur place.",
+            "Pour une simple mise à jour du texte, utilisez plutôt `/admin action:actualiser`, qui modifie le message sur place.",
             tone=Tone.WARNING,
         )
         await interaction.response.send_message(embed=warning, view=view, ephemeral=True)
 
-    @admin.command(name="diagnostic", description="Vérifier les permissions du bot dans chaque salon utilisé")
-    @admin_only()
     async def admin_diagnostic(self, interaction: discord.Interaction) -> None:
         guild = self._guild(interaction)
         report = self.bot.resolve_structure(guild)
@@ -280,13 +286,9 @@ class AdminCog(commands.Cog):
         )
         await interaction.response.send_message(embeds=[diagnostic_embed(results), roles, status], ephemeral=True)
 
-    @admin.command(name="historique", description="Dernières actions d'administration (qui, quoi, quand)")
-    @admin_only()
     async def admin_history(self, interaction: discord.Interaction) -> None:
         await interaction.response.send_message(embed=history_embed(self.bot.admin_log.recent(HISTORY_LIMIT)), ephemeral=True)
 
-    @admin.command(name="sauvegarde", description="Sauvegarder la base de données maintenant (copie vérifiée)")
-    @admin_only()
     async def admin_backup(self, interaction: discord.Interaction) -> None:
         # La copie et sa vérification grandissent avec la base : réponse différée pour rester sous les 3 s de Discord.
         await interaction.response.defer(ephemeral=True, thinking=True)
@@ -322,7 +324,7 @@ class AdminCog(commands.Cog):
             channel_id = bindings.get(key)
             channel = guild.get_channel(channel_id) if channel_id else None
             if channel is None or me is None:
-                results.append(ChannelDiagnostic(key, channel_id, uses, problem="salon non associé : lancez /admin installer"))
+                results.append(ChannelDiagnostic(key, channel_id, uses, problem="salon non associé : lancez /admin action:installer"))
                 continue
             perms = channel.permissions_for(me)
             granted = {name: bool(getattr(perms, name, False)) for name in CHECKED_PERMISSIONS}

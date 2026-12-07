@@ -108,7 +108,9 @@ async def test_every_example_matches_a_real_command_and_its_options(bot):
     # Exemples cités dans les pages de guide : `\/commande option:valeur …`
     for page in (*GUIDE_PAGES, *MEETING_PAGES):
         for example in re.findall(r"`(/[a-z][^`]*:[^`]*)`", page_text(page)):
-            if "…" in example or "<" in example:
+            if "…" in example or "<" in example or ":" not in re.sub(r" action:[a-z-]+", "", example):
+                continue  # gabarit, ou simple citation d'une action (« /admin action:installer »)
+            if False:
                 continue  # gabarit (« titre:… », « reunion:<numéro> »), pas un exemple complet
             problems += check_example(example, commands)
     assert problems == []
@@ -196,7 +198,7 @@ async def test_commands_page_lists_every_command_for_admins_and_hides_admin_ones
         rendered = render_pages(GUIDE_PAGES, commands=commands, admin=admin, heading="Aide")
         text = " ".join(embed_text(p.embed) for p in rendered if p.key == "commandes")
         for command in commands:
-            assert (f"`/{command.name}`" in text) == (admin or not command.admin), command.name
+            assert (f"`/{command.usage}`" in text) == (admin or not command.admin), command.name
 
 
 async def test_help_command_opens_requested_section(bot):

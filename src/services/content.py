@@ -93,7 +93,7 @@ class ActionButton:
 
 @dataclass(frozen=True)
 class Announcement:
-    """Annonce publiée depuis Discord avec /admin annonce (stockée en base, jamais inventée)."""
+    """Annonce publiée depuis Discord avec /admin action:annonce (stockée en base, jamais inventée)."""
 
     title: str
     body: str
@@ -323,8 +323,8 @@ def role_fields(catalog: SelfRoleCatalog | None) -> list[EmbedField]:
         return [
             EmbedField(
                 "🎭 Rôles à choisir",
-                "*Aucun rôle n'est proposé pour le moment.* Un administrateur peut les créer avec `/refonte lancer`, "
-                "puis lancer `/admin actualiser`.",
+                "*Aucun rôle n'est proposé pour le moment.* Un administrateur peut les créer avec `/refonte action:lancer`, "
+                "puis lancer `/admin action:actualiser`.",
             )
         ]
     fields = []
@@ -340,7 +340,7 @@ def missing_links_field(catalog: LinkCatalog, missing: tuple[str, ...] | list[st
         f"• {catalog.label(key)} — {'**obligatoire**' if catalog.is_required(key) else 'facultatif'}" for key in ordered
     ]
     if any(catalog.is_required(key) for key in ordered):
-        lines.append("*Version provisoire : renseignez `config/links.toml`, puis `/admin actualiser` met à jour ce message.*")
+        lines.append("*Version provisoire : renseignez `config/links.toml`, puis `/admin action:actualiser` met à jour ce message.*")
     else:
         lines.append("*Liens facultatifs : à ajouter dans `config/links.toml` quand ils existeront.*")
     return EmbedField(MISSING_FIELD_NAME, limits.truncate("\n".join(lines), limits.FIELD_VALUE))
@@ -391,7 +391,7 @@ def planning_fields(planning: Planning, today: dt.date) -> list[EmbedField]:
         fields.append(
             EmbedField(
                 "📌 Prochaines échéances",
-                "Aucune échéance à venir n'est renseignée.\nAjoutez-les dans `config/planning.toml`, puis lancez `/admin actualiser`.",
+                "Aucune échéance à venir n'est renseignée.\nAjoutez-les dans `config/planning.toml`, puis lancez `/admin action:actualiser`.",
             )
         )
     if past:

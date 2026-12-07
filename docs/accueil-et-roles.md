@@ -49,13 +49,13 @@ Garde-fous (vérifiés à l'ouverture du menu **et** au moment d'appliquer le ch
 * seuls les rôles proposés peuvent être ajoutés **ou retirés** : les rôles donnés par
   l'administration ne bougent jamais, même si la requête est trafiquée.
 
-`/admin diagnostic` liste les rôles proposés et, pour chaque rôle écarté, la raison exacte.
+`/admin action:diagnostic` liste les rôles proposés et, pour chaque rôle écarté, la raison exacte.
 
 **Rôles qui pourraient manquer** (proposition, rien n'est créé) : l'équipe a des salons de
 livrables (`#documentation-et-preuves`, `#préparation-revues`) et d'audio (`#assets-et-audio`) sans
 rôle de domaine dédié. Si c'est utile, ajoutez par exemple dans `config/server.toml` un rôle
 `Documentation & livrables` (ou `Son & musique`) avec `kind = "fonction"` et `self_assignable = true`,
-puis `/refonte lancer` le créera et `/admin actualiser` l'ajoutera au panneau.
+puis `/refonte action:lancer` le créera et `/admin action:actualiser` l'ajoutera au panneau.
 
 ## 3. Manipulations dans Discord
 
@@ -63,14 +63,14 @@ puis `/refonte lancer` le créera et `/admin actualiser` l'ajoutera au panneau.
 
 1. Paramètres du serveur > **Rôles** : faites glisser le rôle de **Samae au-dessus** des rôles
    Développement, Game Design, Art & Design, Testeur et Notif · … (Discord interdit à un bot de
-   donner un rôle placé au-dessus du sien). `/refonte lancer` place normalement les rôles dans le bon
+   donner un rôle placé au-dessus du sien). `/refonte action:lancer` place normalement les rôles dans le bon
    ordre ; vérifiez seulement que le rôle de Samae est le plus haut des deux.
 2. Samae doit avoir la permission **Gérer les rôles** (elle lui est déjà nécessaire pour `/refonte`).
-3. Facultatif : créez le salon `#rôles` avec `/refonte lancer facultatifs:True` (ou à la main dans la
+3. Facultatif : créez le salon `#rôles` avec `/refonte action:lancer facultatifs:True` (ou à la main dans la
    catégorie Accueil). Sans lui, le panneau des rôles est publié dans `#bienvenue`.
-4. `/admin installer` puis **Confirmer** (ou `/admin actualiser`) : publie le panneau des rôles et le
+4. `/admin action:installer` puis **Confirmer** (ou `/admin action:actualiser`) : publie le panneau des rôles et le
    nouveau bouton du message de bienvenue.
-5. `/admin diagnostic` : la section « Choix des rôles et accueil » doit montrer ✅ pour chaque rôle.
+5. `/admin action:diagnostic` : la section « Choix des rôles et accueil » doit montrer ✅ pour chaque rôle.
 
 ### Pour le message d'arrivée (facultatif)
 
@@ -117,7 +117,7 @@ Le message de bienvenue renvoyait d'ailleurs vers les règles « dans #annonces 
 | `liens` | `#bienvenue` | liens utiles (générés depuis `config/links.toml`) |
 | `roles` *(nouveau)* | `#rôles`, repli `#bienvenue` | rôles proposés et leur rôle, bouton |
 | `reglement` *(était `annonces`)* | `#règlement`, repli `#annonces` | règles de l'équipe |
-| `annonce-en-cours` | `#annonces` | annonce modifiée avec `/admin annonce` |
+| `annonce-en-cours` | `#annonces` | annonce modifiée avec `/admin action:annonce` |
 | `planning` | `#planning` | échéances de `config/planning.toml` |
 | `guide-reunions` *(nouveau)* | `#réunions` | mode d'emploi court de `/reunion` |
 | `decisions` | `#décisions` | comment documenter une décision |
@@ -128,8 +128,8 @@ Tous les pieds de page disent maintenant « Message géré par Samae ». Les mes
 l'ancien pied de page (« SAE Project Bot ») restent reconnus : ils sont modifiés sur place, jamais
 dupliqués.
 
-**Nouvelle installation** : `/admin installer` publie chaque message une fois. **Mise à jour d'un
-serveur existant** : au premier `/admin actualiser` (ou au démarrage si `AUTO_REFRESH_ON_STARTUP=true`),
+**Nouvelle installation** : `/admin action:installer` publie chaque message une fois. **Mise à jour d'un
+serveur existant** : au premier `/admin action:actualiser` (ou au démarrage si `AUTO_REFRESH_ON_STARTUP=true`),
 les messages existants sont modifiés sur place ; le règlement reste dans `#annonces` tant que
 `#règlement` n'est pas associé, puis il y est déplacé ; les deux nouveaux panneaux (rôles, réunions)
 sont publiés. Aucune table de la base n'est modifiée : seule la clé du message des règles est

@@ -46,13 +46,13 @@ Cochez chaque case et notez l'heure de tout résultat inattendu (le journal
 
 ## 3. Configuration et messages permanents
 
-- [ ] `/admin installer` : aperçu « rien n'a encore été modifié » ; **Annuler** : « rien n'a été modifié ».
-- [ ] `/admin installer` puis **Confirmer** : messages permanents publiés et épinglés ; deux clics rapides sur Confirmer n'appliquent qu'une fois.
-- [ ] `/admin installer` sans cliquer pendant 2 minutes : « Délai de confirmation expiré ».
-- [ ] Compte membre : `/admin installer`, `/admin actualiser`, `/refonte` invisibles ou refusés (« Accès refusé »).
+- [ ] `/admin action:installer` : aperçu « rien n'a encore été modifié » ; **Annuler** : « rien n'a été modifié ».
+- [ ] `/admin action:installer` puis **Confirmer** : messages permanents publiés et épinglés ; deux clics rapides sur Confirmer n'appliquent qu'une fois.
+- [ ] `/admin action:installer` sans cliquer pendant 2 minutes : « Délai de confirmation expiré ».
+- [ ] Compte membre : `/admin action:installer`, `/admin action:actualiser`, `/refonte` invisibles ou refusés (« Accès refusé »).
 - [ ] Supprimer à la main un message permanent : il est recréé au bout de quelques secondes.
-- [ ] `/admin actualiser` : « N message(s) modifié(s) » ; un second `/admin actualiser` : 0 modifié.
-- [ ] `/admin sauvegarde` : « Sauvegarde créée … vérifiée » (la réponse peut d'abord afficher « réfléchit… »).
+- [ ] `/admin action:actualiser` : « N message(s) modifié(s) » ; un second `/admin action:actualiser` : 0 modifié.
+- [ ] `/admin action:sauvegarde` : « Sauvegarde créée … vérifiée » (la réponse peut d'abord afficher « réfléchit… »).
 
 ## 4. Réunions
 
@@ -68,7 +68,7 @@ Cochez chaque case et notez l'heure de tout résultat inattendu (le journal
 - [ ] `/reunion compte-rendu` : même contenu, paginé si long.
 - [ ] Retirer au bot la permission d'écrire dans `#comptes-rendus`, terminer une autre réunion : message « Attention, compte rendu : … », la réunion est bien terminée, rien n'est présenté comme publié.
 
-## 5. Refonte (`/refonte lancer`, `/refonte retour`) — le plus important
+## 5. Refonte (`/refonte action:lancer`, `/refonte action:retour`) — le plus important
 
 À faire **uniquement sur un serveur de test** qui ressemble au vrai (anciennes catégories
 numérotées, quelques salons personnels, quelques rôles, des messages écrits à la main).
@@ -76,9 +76,9 @@ Avant : notez les catégories, salons, rôles et quelques messages.
 
 Accès et aperçu :
 
-- [ ] Compte membre : `/refonte lancer` refusé.
+- [ ] Compte membre : `/refonte action:lancer` refusé.
 - [ ] Admin **sans** « Gérer les salons » : refusé avec explication.
-- [ ] `/refonte lancer` : analyse, menus « Profil du serveur » et « Style d'affichage » ; changer de style recalcule le plan ; rien n'a changé sur le serveur.
+- [ ] `/refonte action:lancer` : analyse, menus « Profil du serveur » et « Style d'affichage » ; changer de style recalcule le plan ; rien n'a changé sur le serveur.
 - [ ] « Prévisualiser » : structure cible avec emojis, rôles avec couleurs, renommages, déplacements, permissions, ordre, éléments inconnus conservés, risques ; aucune suppression parmi les actions.
 - [ ] Un autre compte admin clique sur les boutons : refusé.
 - [ ] « Annuler » : rien n'a changé. Ne rien cliquer pendant 10 minutes : vue expirée, rien n'a changé.
@@ -94,21 +94,21 @@ Application :
 - [ ] Rôles créés avec leurs couleurs, dans le bon ordre sous le rôle de Samae ; aucun rôle n'a Administrateur.
 - [ ] Compte membre : ne peut pas écrire dans `#📢・annonces`, `#👋・bienvenue`, `#✅・décisions` ; ne voit pas « 🛡️ ADMINISTRATION ».
 - [ ] Une permission posée à la main pour un autre rôle sur un salon : toujours là.
-- [ ] Samae peut toujours écrire dans `#🧾・bot-logs` et les salons en lecture seule (`/admin diagnostic`).
-- [ ] `data/backups/` contient une sauvegarde `…avantrefonte…` et `data/refonte/` un journal JSON ; `/refonte journal` l'affiche.
-- [ ] `/admin actualiser` : les messages permanents citent les salons avec leurs nouveaux noms ; panneau d'une réunion ouverte avant la refonte toujours fonctionnel ; notifications GitLab/GitHub toujours reçues.
-- [ ] Deuxième `/refonte lancer` : aucune action proposée (hors associations).
+- [ ] Samae peut toujours écrire dans `#🧾・bot-logs` et les salons en lecture seule (`/admin action:diagnostic`).
+- [ ] `data/backups/` contient une sauvegarde `…avantrefonte…` et `data/refonte/` un journal JSON ; `/refonte action:journal` l'affiche.
+- [ ] `/admin action:actualiser` : les messages permanents citent les salons avec leurs nouveaux noms ; panneau d'une réunion ouverte avant la refonte toujours fonctionnel ; notifications GitLab/GitHub toujours reçues.
+- [ ] Deuxième `/refonte action:lancer` : aucune action proposée (hors associations).
 - [ ] Serveur Communauté : `#📢・annonces` devient un vrai salon d'annonces ; avec `facultatifs:True`, forum et conférence créés.
 
 Suppressions :
 
-- [ ] `/refonte lancer suppressions:True` : la catégorie « 04 · GITLAB AUTOMATISÉ » vidée est proposée **à part** ; un salon personnel avec messages n'est **pas** proposé.
+- [ ] `/refonte action:lancer suppressions:True` : la catégorie « 04 · GITLAB AUTOMATISÉ » vidée est proposée **à part** ; un salon personnel avec messages n'est **pas** proposé.
 - [ ] « Examiner les suppressions » puis « Annuler » : rien n'est supprimé.
 - [ ] Recommencer jusqu'à « Confirmer les suppressions » : seuls les éléments listés disparaissent.
 
 Retour arrière :
 
-- [ ] Renommer un salon à la main, écrire dans un salon créé par la refonte, puis `/refonte retour` : l'aperçu les signale comme laissés tels quels et affiche les limites.
+- [ ] Renommer un salon à la main, écrire dans un salon créé par la refonte, puis `/refonte action:retour` : l'aperçu les signale comme laissés tels quels et affiche les limites.
 - [ ] Confirmer : noms, catégories, permissions, couleurs et ordre d'avant rétablis (au mieux pour l'ordre).
 - [ ] « Examiner les suppressions » du retour : seuls les éléments créés **vides** sont proposés ; confirmer ; le serveur ressemble à celui d'avant.
 - [ ] Sur téléphone : aperçu et rapport lisibles.
@@ -117,7 +117,7 @@ Retour arrière :
 
 Notez les cases non cochées et les heures des anomalies. Le test d'un serveur de test ne
 garantit pas le résultat sur le vrai serveur (salons, rôles et permissions différents) :
-sur le vrai serveur, lisez attentivement l'aperçu de `/refonte lancer` avant de confirmer.
+sur le vrai serveur, lisez attentivement l'aperçu de `/refonte action:lancer` avant de confirmer.
 
 
 ## 1.4.0 : commandes regroupées, choix des rôles, accueil
@@ -127,13 +127,13 @@ sur le vrai serveur, lisez attentivement l'aperçu de `/refonte lancer` avant de
 - [ ] Après redémarrage, taper `/` : seules `/aide`, `/etat`, `/roles`, `/activite`, `/ia`, `/reunion`, `/admin`, `/refonte` apparaissent (Ctrl+R si d'anciens noms restent).
 - [ ] `/reunion animer etape:Démarrer` puis `etape:Étape suivante` : même effet que les boutons du panneau.
 - [ ] `/reunion ajouter decision texte:Test` (responsable) ; un membre non responsable est refusé.
-- [ ] `/admin actualiser` : le règlement est **modifié** dans `#annonces` (pas de second message) ; pied de page « Message géré par Samae ».
-- [ ] Créer `#règlement` (`/refonte lancer facultatifs:True`), puis `/admin installer` : le règlement apparaît dans `#règlement` et disparaît de `#annonces`.
-- [ ] Le panneau « Choisir mes rôles » est publié (dans `#rôles` ou `#bienvenue`) ; relancer `/admin actualiser` ne crée aucun doublon.
+- [ ] `/admin action:actualiser` : le règlement est **modifié** dans `#annonces` (pas de second message) ; pied de page « Message géré par Samae ».
+- [ ] Créer `#règlement` (`/refonte action:lancer facultatifs:True`), puis `/admin action:installer` : le règlement apparaît dans `#règlement` et disparaît de `#annonces`.
+- [ ] Le panneau « Choisir mes rôles » est publié (dans `#rôles` ou `#bienvenue`) ; relancer `/admin action:actualiser` ne crée aucun doublon.
 - [ ] Compte membre : bouton **Choisir mes rôles** → menu privé coché avec ses rôles ; cocher Développement et Art & Design : les deux rôles sont ajoutés ; décocher l'un : il est retiré.
 - [ ] Le menu ne propose jamais Responsable projet ni Modérateur ; le rôle de staff d'un membre n'est jamais retiré.
-- [ ] Donner « Mentionner @everyone » au rôle Testeur : il disparaît du menu et `/admin diagnostic` explique pourquoi. Retirer la permission.
-- [ ] Placer le rôle de Samae sous Développement : `/admin diagnostic` le signale ; remettre l'ordre.
+- [ ] Donner « Mentionner @everyone » au rôle Testeur : il disparaît du menu et `/admin action:diagnostic` explique pourquoi. Retirer la permission.
+- [ ] Placer le rôle de Samae sous Développement : `/admin action:diagnostic` le signale ; remettre l'ordre.
 - [ ] Redémarrer le bot : le bouton **Choisir mes rôles** d'un ancien message fonctionne toujours.
 - [ ] (Si `WELCOME_ON_JOIN=true` et l'intent activé) un compte de test rejoint : message « Bienvenue @… » dans `#bienvenue`, avec le bouton ; il quitte : le message disparaît. Avec `WELCOME_DELETE_AFTER_HOURS=1`, le message disparaît après une heure (vérification toutes les 10 minutes) et aucun autre message du salon n'est touché.
 
@@ -158,14 +158,14 @@ Ajouter d'abord un projet avec `/projet ajouter` (section 1.7.0 ci-dessous).
 - [ ] `/projet modifier projet:<n> categorie:Code (commits) salon:#activité-git` puis `branches:main, develop` : la réponse montre « Avant » / « Maintenant » ; `/projet details` affiche le filtre.
 - [ ] Un salon où Samae ne peut pas écrire est refusé avec la permission manquante ; un salon vocal est refusé.
 - [ ] `filtre:explose` : message listant les valeurs possibles, rien n'est modifié.
-- [ ] `retirer:True` : la catégorie disparaît de `/projet details` ; `/admin historique` montre chaque modification.
+- [ ] `retirer:True` : la catégorie disparaît de `/projet details` ; `/admin action:historique` montre chaque modification.
 
 ## 1.7.0 : ajouter un projet (`/projet ajouter`)
 
 - [ ] Compte membre : `/projet ajouter` est refusé.
 - [ ] `/projet ajouter url:https://github.com/<equipe>/<depot>` : récapitulatif privé (GitHub, nom, nom du serveur, « Surveillance : pas encore ») ; rien dans `/projet liste` avant confirmation.
 - [ ] « Annuler » ou attendre 2 minutes : rien n'est enregistré ; un autre compte qui clique est refusé.
-- [ ] « Confirmer » : le projet apparaît dans `/projet liste` avec « pas encore connecté : aucune notification » ; `/admin historique` montre l'ajout.
+- [ ] « Confirmer » : le projet apparaît dans `/projet liste` avec « pas encore connecté : aucune notification » ; `/admin action:historique` montre l'ajout.
 - [ ] Relancer avec la même adresse en majuscules : « Projet déjà suivi ».
 - [ ] Adresse du dépôt du `.env` (`GITHUB_WEBHOOK_REPOSITORY`) : refusée (projet historique).
 - [ ] `url:http://…`, `url:https://bitbucket.org/a/b`, `url:https://nom:motdepasse@github.com/a/b` : message clair, l'adresse fautive n'est pas répétée.
@@ -227,7 +227,7 @@ Avec la GitHub App de test (après accord du propriétaire du VPS : DNS, certifi
 - [ ] Projet connecté qui n'a encore rien reçu : quatre lignes, la dernière en ⚠️, piste « Recent deliveries ».
 - [ ] Retirer à Samae « Envoyer des messages » dans le salon Code : ligne « Salons » en ❌ qui nomme la permission.
 - [ ] Après un push : « 1 publiée(s) ». Avec un filtre de branche qui l'écarte : « écartée(s) par les filtres ».
-- [ ] `/projet diagnostic projet:env-github` : « introuvable », renvoi vers `/admin diagnostic`. Aucun secret affiché nulle part.
+- [ ] `/projet diagnostic projet:env-github` : « introuvable », renvoi vers `/admin action:diagnostic`. Aucun secret affiché nulle part.
 
 ## 1.10.0 : connexion des projets GitLab (`/projet configurer projet:`, étape B5)
 
@@ -278,7 +278,7 @@ variables `MUSIC_*` / `LAVALINK_*` (elles doivent être ignorées).
 - [ ] Le bot démarre sans Lavalink ; journal : aucune ligne « Musique » ni « Lavalink » ; aucun secret.
 - [ ] Commandes : `/play`, `/search`, `/join`, `/audiocheck`, `/skip`, `/queue`… ont disparu (redémarrer Discord si besoin) ; `/setup` ne propose plus que `etat` et `serveur-principal`.
 - [ ] `/aide` : plus de catégorie « Musique » ; `/etat` et `/setup etat` : plus de ligne « Musique ».
-- [ ] `/reunion`, `/projet liste`, `/admin config`, `/etat` fonctionnent comme avant.
+- [ ] `/reunion`, `/projet liste`, `/admin action:config`, `/etat` fonctionnent comme avant.
 
 
 ## 1.14.0 : idées, tier lists, débats, suivi Excel, `/samae`
@@ -325,4 +325,4 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] `/activite vue:Stats periode:30 derniers jours` et `/activite vue:Contributions details:True` : mêmes chiffres qu'avant.
 - [ ] `/activite vue:Stats recherche:main` : statistiques affichées, avec la note « l'option `recherche` ne s'applique qu'à la vue Événements ».
 - [ ] Membre non admin : `/activite vue:Événements type:Erreurs du bot` refusé.
-- [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin actualiser` si besoin).
+- [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).

@@ -52,7 +52,7 @@ dépôt) et `nom` (facultatif, par défaut le nom du dépôt).
    **à ce stade**. Boutons Confirmer / Annuler, réservés à l'auteur, expiration 2 minutes ; rien n'est
    enregistré avant la confirmation (le doublon est revérifié à ce moment-là).
 4. Après confirmation, le projet apparaît dans `/projet liste` avec l'état « enregistré, pas encore
-   connecté : aucune notification ». L'ajout est noté dans `/admin historique`.
+   connecté : aucune notification ». L'ajout est noté dans `/admin action:historique`.
 
 L'ajout, puis les salons et filtres (`/projet modifier`), restent deux opérations distinctes.
 **Aucune surveillance n'a lieu** tant que la connexion (GitHub App en B4, OAuth GitLab en B5) n'existe
@@ -90,7 +90,7 @@ Ce vocabulaire est commun à GitHub et GitLab : chaque fournisseur le traduit à
 * le projet appartient à ce serveur (sinon « Projet introuvable ») ;
 * les valeurs sont validées ; en cas d'erreur, rien n'est modifié.
 
-Chaque modification est notée dans le journal d'administration (`/admin historique`) et la réponse
+Chaque modification est notée dans le journal d'administration (`/admin action:historique`) et la réponse
 montre la catégorie avant et après. Les filtres sont appliqués par la réception commune (B3) dès
 qu'un projet est relié à son fournisseur (B4, B5). Les webhooks historiques
 du `.env` gardent leurs propres réglages (`config/gitlab.toml`), inchangés.

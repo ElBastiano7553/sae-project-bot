@@ -1,4 +1,4 @@
-"""Vérification des permissions du bot dans les salons qu'il utilise (pour /admin diagnostic).
+"""Vérification des permissions du bot dans les salons qu'il utilise (pour /admin action:diagnostic).
 
 La logique est indépendante de Discord : elle reçoit, pour chaque salon, les
 permissions accordées au bot sous forme de dictionnaire.

@@ -22,7 +22,7 @@ from src.config.base import CONFIG_DIR, ConfigError, load_toml
 
 # --- Structure du serveur (config/server.toml) -------------------------------------------
 #
-# /admin installer n'en lit que les catégories et salons (noms et anciens noms). /refonte lit
+# /admin action:installer n'en lit que les catégories et salons (noms et anciens noms). /refonte lit
 # tout : profils, styles d'affichage, emojis, sujets, types de salons, niveaux
 # d'accès (permissions), rôles avec couleurs et politique de réorganisation.
 

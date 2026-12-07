@@ -1,4 +1,4 @@
-"""Retour arrière d'une refonte (/refonte retour), à partir de son journal, sans discord.py.
+"""Retour arrière d'une refonte (/refonte action:retour), à partir de son journal, sans discord.py.
 
 Le journal d'une refonte garde, pour chaque opération réussie, l'état relu sur
 Discord juste avant la modification (``undo``). Le retour arrière en déduit un

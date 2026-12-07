@@ -1,7 +1,7 @@
 # Message permanent « Règlement » : règles de fonctionnement de l'équipe.
 # Publié dans #règlement (clé « regles » de config/server.toml). Tant que ce salon facultatif
 # n'existe pas, il est publié dans #annonces (salon de repli), puis déplacé automatiquement
-# dès que #règlement est associé (/admin installer) : jamais de doublon.
+# dès que #règlement est associé (/admin action:installer) : jamais de doublon.
 # Ce fichier s'appelait annonces.toml : « previous_keys » permet de reprendre le message déjà publié.
 
 channel = "regles"

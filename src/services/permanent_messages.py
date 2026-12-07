@@ -27,7 +27,7 @@ Garanties :
 
 * une deuxième exécution ne crée jamais de doublon ;
 * toutes les opérations passent par un même verrou : deux actualisations
-  simultanées (``/admin actualiser`` pendant l'actualisation du démarrage, par exemple)
+  simultanées (``/admin action:actualiser`` pendant l'actualisation du démarrage, par exemple)
   s'exécutent l'une après l'autre au lieu de publier deux fois ;
 * la base n'est modifiée qu'après un succès côté Discord : en cas d'erreur, elle
   désigne toujours le dernier message publié avec succès ;
@@ -216,7 +216,7 @@ class PermanentMessageService:
             raise ConfigError(f"Message permanent inconnu : « {key} ».")
         channel_id = self.channel_for(template, bindings)
         if channel_id is None:
-            return self._result(template, SyncAction.SKIP, detail="salon introuvable : lancez /admin installer")
+            return self._result(template, SyncAction.SKIP, detail="salon introuvable : lancez /admin action:installer")
         async with self._lock:
             record = self._record(template, apply=apply)
             try:
@@ -228,7 +228,7 @@ class PermanentMessageService:
                 return self._error(template, channel_id, exc)
 
     def status(self, bindings: dict[str, int]) -> list[MessageStatus]:
-        """Vue d'ensemble pour /admin messages et /etat : publication, liens manquants, dernière erreur."""
+        """Vue d'ensemble pour /admin action:messages et /etat : publication, liens manquants, dernière erreur."""
         statuses = []
         for template in self._templates:
             record = self._record(template, apply=False)
@@ -259,7 +259,7 @@ class PermanentMessageService:
     async def _process(self, template: MessageTemplate, bindings: dict[str, int], *, apply: bool) -> SyncResult:
         channel_id = self.channel_for(template, bindings)
         if channel_id is None:
-            return self._result(template, SyncAction.SKIP, detail="salon introuvable : lancez /admin installer pour vérifier la structure")
+            return self._result(template, SyncAction.SKIP, detail="salon introuvable : lancez /admin action:installer pour vérifier la structure")
         try:
             payload = self._render(template)
             return await self._reconcile(template, channel_id, payload, apply=apply)

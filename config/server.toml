@@ -1,5 +1,5 @@
 # =====================================================================
-#  Structure cible du serveur Discord (lue par /admin installer et /refonte).
+#  Structure cible du serveur Discord (lue par /admin action:installer et /refonte).
 #
 #  Ce fichier décrit le serveur COMPLET tel qu'il doit être : catégories,
 #  salons, rôles, couleurs, permissions, ordre d'affichage. /refonte compare
@@ -13,7 +13,7 @@
 #  anciens noms (« aliases »). Les emojis, accents, majuscules et séparateurs
 #  sont ignorés lors de la comparaison : « 📢・annonces » = « annonces ».
 #
-#  /admin installer ne crée, ne renomme et ne supprime rien.
+#  /admin action:installer ne crée, ne renomme et ne supprime rien.
 #  /refonte ne supprime jamais rien sans le mode suppressions:True ET une
 #  confirmation séparée ; un élément absent de ce fichier est conservé.
 #
@@ -28,7 +28,7 @@ style = "projet"            # style par défaut (voir [styles])
 permissions = true          # corriger les permissions des catégories et salons reconnus
 positions = true            # ordonner catégories, salons et rôles comme dans ce fichier
 edit_roles = true           # compléter les rôles existants (couleur, permissions manquantes ; jamais de retrait)
-deletions_allowed = true    # autoriser /refonte lancer suppressions:True (toujours sur confirmation séparée)
+deletions_allowed = true    # autoriser /refonte action:lancer suppressions:True (toujours sur confirmation séparée)
 # Éléments personnalisés à garder tels quels (noms de salons, catégories ou rôles) :
 keep = []
 # Éléments déclarés obsolètes : leur suppression est PROPOSÉE (jamais automatique).
@@ -190,7 +190,7 @@ aliases = ["règles-et-fonctionnement", "regles", "reglement"]
 optional = true
 fallback = "annonces"
 
-# Annonces officielles (message permanent « annonce-en-cours », modifié avec /admin annonce).
+# Annonces officielles (message permanent « annonce-en-cours », modifié avec /admin action:annonce).
 [channels.annonces]
 name = "annonces"
 category = "accueil"

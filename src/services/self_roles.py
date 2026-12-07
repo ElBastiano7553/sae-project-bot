@@ -63,7 +63,7 @@ class SelfRoleCatalog:
 
 
 def build_catalog(layout: ServerLayout, snapshot: GuildSnapshot, saved: dict[str, int] | None = None) -> SelfRoleCatalog:
-    """Rôles réellement proposés aux membres, et ceux écartés avec leur raison (pour /admin diagnostic)."""
+    """Rôles réellement proposés aux membres, et ceux écartés avec leur raison (pour /admin action:diagnostic)."""
     wanted = [spec for spec in layout.roles.values() if spec.self_assignable]
     if not wanted:
         return SelfRoleCatalog(bot_can_manage="manage_roles" in snapshot.bot_permissions)
