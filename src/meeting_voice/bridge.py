@@ -30,7 +30,9 @@ from aiohttp import WSMsgType, web
 
 log = logging.getLogger(__name__)
 
-PROTOCOL_VERSION = 1
+# 2 (1.19.0) : « recording_done » (moteur → Samae) et « done_ack » (Samae → moteur) annoncent la fin de la
+# transcription d'un enregistrement ; Samae envoie alors le texte en message privé.
+PROTOCOL_VERSION = 2
 PATH = "/voice-bridge"
 HELLO_TIMEOUT_S = 5
 MAX_MESSAGE_BYTES = 256 * 1024

@@ -328,6 +328,21 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
 
 
+## 1.19.0 : moteur vocal sur le serveur, transcription en message privé
+
+Préparation : moteur installé et lancé sur le serveur (`bash deploy/voice-engine.sh installer` puis `demarrer`,
+voir [reunion-enregistrement.md](reunion-enregistrement.md)), `MEETING_VOICE_*` dans le `.env` de Samae.
+
+- [ ] `bash deploy/voice-engine.sh etat` : « transcription locale prête » puis « pont connecté ».
+- [ ] Moteur arrêté, bouton **Enregistrer** : « Le moteur vocal n'est pas connecté : un administrateur… ».
+- [ ] Enregistrer une courte réunion à deux, l'arrêter : quelques secondes ou minutes après, la personne qui a
+  lancé et le responsable reçoivent en message privé le fichier .txt ; une seule fois chacun.
+- [ ] Le texte du message privé est le même que celui du bouton **Transcription**.
+- [ ] Messages privés fermés pour l'un des deux : l'autre reçoit quand même le fichier, Samae ne plante pas.
+- [ ] Arrêter le moteur juste après la fin d'un enregistrement : le message privé arrive 30 min après la fin.
+- [ ] Transcription supprimée avant l'envoi : aucun message privé.
+- [ ] Aucun fichier dans `voice-engine/` à part `models/` et `stt/.venv` ; `logs/voice-engine.log` sans jeton ni phrase transcrite.
+
 ## 1.18.0 : enregistrement et transcription des réunions
 
 Préparation : `MEETING_VOICE_*` dans le `.env` de Samae, `voice-engine.env` sur le PC, moteur lancé
@@ -337,7 +352,7 @@ Préparation : `MEETING_VOICE_*` dans le `.env` de Samae, `voice-engine.env` sur
 - [ ] Le panneau de la réunion a une ligne **Enregistrer** ; `/rec` existe, `/reunion` n'a plus d'action d'enregistrement.
 - [ ] Membre non admin : bouton **Enregistrer** (et `/rec action:enregistrer`) refusé.
 - [ ] Admin hors salon vocal : « Rejoignez d'abord le salon vocal… ».
-- [ ] Moteur arrêté : « Le moteur vocal du PC n'est pas connecté ».
+- [ ] Moteur arrêté : « Le moteur vocal n'est pas connecté ».
 - [ ] Admin dans le salon, réunion créée, bouton **Enregistrer** : annonce + boutons (dont **Arrêter l'enregistrement**) dans le chat du salon vocal, Samae rejoint le salon (muet), le panneau montre **Arrêter l'enregistrement** et **Transcription**.
 - [ ] Chacun parle ; un nouvel arrivant reçoit l'avis avec les boutons.
 - [ ] « Ne pas m'enregistrer » puis parler : rien de cette personne dans la transcription ; « Annuler mon refus » : de nouveau transcrite.

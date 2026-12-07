@@ -175,7 +175,7 @@ class SaeBot(commands.Bot):
             ),
         )
         # Enregistrement vocal des réunions (1.18.0) : règles dans services.meeting_recording ; pont vers le moteur
-        # vocal du PC démarré dans setup_hook (None si MEETING_VOICE_ENABLED n'est pas à true ou en cas d'erreur).
+        # vocal (voice-engine/) démarré dans setup_hook (None si MEETING_VOICE_ENABLED n'est pas à true ou en cas d'erreur).
         self.meeting_recordings = MeetingRecordingService(MeetingRecordingRepository(database), self.meetings)
         self.meeting_voice: MeetingVoice | None = None
         self.meeting_voice_error: str | None = None

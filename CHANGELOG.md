@@ -3,6 +3,24 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
+## 1.19.0 (08/12/2026, branche `feature/moteur-vocal-vps`)
+
+- **Le moteur vocal tourne sur le serveur**, à côté de Samae : plus besoin d'un PC allumé ni d'une carte
+  graphique pendant les réunions. Il rejoint le dépôt dans `voice-engine/` (Node, @discordjs/voice, aucun
+  client Gateway ni token Discord), repris du dépôt `claude-meeting-assistant` (commit `d8c7498`) sans la
+  partie analyse ni l'outillage de la phase 0 (archivée dans `docs/archives/phase0/`).
+- Transcription sur le processeur du VPS : faster-whisper, modèle `small` par défaut (mesuré 3,7 fois plus
+  rapide que le temps réel sur le VPS ; `large-v3-turbo` trop lent sans carte graphique). Rien d'écrit sur le
+  disque par le moteur, journal sans jeton ni texte transcrit.
+- **Transcription envoyée en message privé** à la fin de l'enregistrement (fichier .txt, une seule fois) à la
+  personne qui l'a lancé et au responsable de la réunion ; envoi de secours 30 min après la fin si le moteur
+  s'est arrêté. Messages privés fermés : rien d'envoyé, le bouton **Transcription** reste.
+- Protocole du pont **v2** : `recording_done` (moteur → Samae, renvoyé jusqu'à l'accusé) et `done_ack`.
+  Le moteur et Samae doivent être mis à jour ensemble.
+- Migration v18 (ajout d'une colonne seulement) : `meeting_recordings.transcript_sent_at`.
+- Script `deploy/voice-engine.sh` (`installer`, `demarrer`, `arreter`, `etat`), sans sudo ; test de contrat
+  qui lance le vrai moteur contre le vrai pont (`tests/test_voice_engine_contract.py`).
+
 ## 1.18.0 (07/12/2026, branche `feature/reunion-enregistrement`, fusionnée dans `main`)
 
 - **Enregistrement et transcription des réunions** (désactivé par défaut, `MEETING_VOICE_*`) :

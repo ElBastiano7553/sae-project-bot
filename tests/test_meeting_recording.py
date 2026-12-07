@@ -10,6 +10,7 @@ import json
 from types import SimpleNamespace
 
 import aiohttp
+import discord
 import pytest
 
 from src.config import Settings
@@ -252,8 +253,21 @@ class FakeBridge:
         return True
 
 
-def voice_for(services, guild=None) -> tuple[MeetingVoice, FakeBridge]:
-    bot = SimpleNamespace(get_guild=lambda gid: guild if guild and gid == guild.id else None, user=None)
+class FakeDmUser:
+    def __init__(self, user_id: int, *, closed: bool = False) -> None:
+        self.id, self.closed, self.sent = user_id, closed, []
+
+    async def send(self, content=None, **kwargs):
+        if self.closed:
+            raise discord.Forbidden(SimpleNamespace(status=403, reason="Forbidden"), "Cannot send messages to this user")
+        assert kwargs.get("allowed_mentions") is not None
+        self.sent.append({"content": content, **kwargs})
+
+
+def voice_for(services, guild=None, users=None) -> tuple[MeetingVoice, FakeBridge]:
+    users = users or {}
+    bot = SimpleNamespace(get_guild=lambda gid: guild if guild and gid == guild.id else None, user=None,
+                          get_user=users.get, get_cog=lambda name: None)
     voice = MeetingVoice(bot, services.recordings, host="127.0.0.1", port=1, token=TOKEN)  # type: ignore[arg-type]
     fake = FakeBridge()
     voice.bridge = fake  # type: ignore[assignment]
@@ -298,6 +312,60 @@ async def test_engine_back_without_recording_is_told_to_leave(services):
     voice, fake = voice_for(services)
     await voice.on_engine_connected({"active_guilds": ["42"]})
     assert fake.sent == [{"t": "leave", "guild_id": "42"}]
+
+
+# --- Transcription en message privé (1.19.0) ------------------------------------------------
+
+
+async def wait_tasks() -> None:
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+
+async def test_transcript_sent_once_by_private_message_when_the_engine_is_done(services):
+    users = {1: FakeDmUser(1), 2: FakeDmUser(2)}
+    voice, fake = voice_for(services, users=users)
+    rec = services.recordings.begin(services.detail(), ADMIN, 77)
+    services.recordings.add_segment(rec.id, SEGMENT, "Bob")
+    await voice.on_engine_message({"t": "recording_done", "recording_id": rec.id})
+    await wait_tasks()
+    assert fake.sent == [{"t": "done_ack", "recording_id": rec.id}]
+    assert not users[1].sent  # encore en cours : rien n'est envoyé
+    services.recordings.end(rec.id, "stopped", "test")
+    await voice.on_engine_message({"t": "recording_done", "recording_id": rec.id})
+    await wait_tasks()
+    # Lanceur (admin) et responsable de la réunion : un fichier chacun, avec le texte.
+    for user in users.values():
+        assert len(user.sent) == 1 and "1 prise(s) de parole" in user.sent[0]["content"]
+        assert "On garde la démo" in user.sent[0]["file"].fp.getvalue().decode()
+    await voice.on_engine_message({"t": "recording_done", "recording_id": rec.id})  # renvoi après une coupure
+    await wait_tasks()
+    assert all(len(user.sent) == 1 for user in users.values())
+    assert services.recordings.get(rec.id).transcript_sent_at is not None
+
+
+async def test_closed_private_messages_do_not_block_the_others(services):
+    users = {1: FakeDmUser(1, closed=True), 2: FakeDmUser(2)}
+    voice, _ = voice_for(services, users=users)
+    rec = services.recordings.begin(services.detail(), ADMIN, 77)
+    services.recordings.end(rec.id, "stopped", "test")
+    assert await voice.deliver_transcript(rec.id) == 1
+    assert "aucune parole" in users[2].sent[0]["content"] and "file" not in users[2].sent[0]
+    assert await voice.deliver_transcript(rec.id) == 0  # une seule fois
+
+
+async def test_deleted_transcript_is_never_sent(services):
+    users = {1: FakeDmUser(1), 2: FakeDmUser(2)}
+    voice, _ = voice_for(services, users=users)
+    rec = services.recordings.begin(services.detail(), ADMIN, 77)
+    services.recordings.add_segment(rec.id, SEGMENT, "Bob")
+    services.recordings.end(rec.id, "stopped", "test")
+    services.recordings.delete_transcripts(services.detail(), ADMIN)
+    assert await voice.deliver_transcript(rec.id) == 0 and not users[1].sent
+
+
+def test_migration_v18_only_adds_a_column():
+    assert MIGRATIONS[17].strip() == "ALTER TABLE meeting_recordings ADD COLUMN transcript_sent_at TEXT;"
 
 
 # --- Intégration au bot ----------------------------------------------------------------------

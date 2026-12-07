@@ -30,6 +30,7 @@ class Recording:
     ended_at: str | None
     transcript_deleted_at: str | None
     transcript_deleted_by: int | None
+    transcript_sent_at: str | None = None  # envoi de la transcription en message privé (v18)
 
     @property
     def active(self) -> bool:
@@ -50,7 +51,7 @@ class Segment:
 
 _COLUMNS = (
     "id, meeting_id, guild_id, voice_channel_id, started_by, started_by_name, status, stop_reason, started_at, "
-    "ended_at, transcript_deleted_at, transcript_deleted_by"
+    "ended_at, transcript_deleted_at, transcript_deleted_by, transcript_sent_at"
 )
 _ACTIVE_SQL = "('starting', 'recording')"
 
@@ -195,6 +196,19 @@ class MeetingRecordingRepository:
             ).fetchone()["meeting_id"]
             self._log(meeting_id, actor, "transcription supprimée", f"enregistrement {recording_id}, {removed} segment(s)")
         return removed
+
+    def claim_delivery(self, recording_id: int) -> bool:
+        """Réserve l'envoi de la transcription en message privé : vrai une seule fois, enregistrement terminé."""
+        with self._conn:
+            cursor = self._conn.execute(
+                f"""
+                UPDATE meeting_recordings SET transcript_sent_at = datetime('now')
+                 WHERE id = ? AND transcript_sent_at IS NULL AND transcript_deleted_at IS NULL
+                   AND status NOT IN {_ACTIVE_SQL}
+                """,
+                (recording_id,),
+            )
+        return cursor.rowcount == 1
 
     def _log(self, meeting_id: int, actor: tuple[int, str], action: str, detail: str) -> None:
         self._conn.execute(

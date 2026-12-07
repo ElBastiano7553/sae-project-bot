@@ -1,7 +1,7 @@
 """Enregistrement vocal des réunions (1.18.0), côté Discord : VoiceProtocol relais, bouton de refus, chef d'orchestre.
 
 Samae ne fait AUCUN audio : son ``BridgeVoiceProtocol`` relaie la session vocale (VOICE_STATE /
-VOICE_SERVER) au moteur vocal du PC par le pont (``src.meeting_voice.bridge``), qui se connecte à la
+VOICE_SERVER) au moteur vocal (voice-engine/, à côté de Samae sur le serveur) par le pont (``src.meeting_voice.bridge``), qui se connecte à la
 voix, transcrit chaque personne séparément (faster-whisper, sur le PC) et ne renvoie que le texte.
 Architecture validée en phase 0 (bot de test, 7/12/2026 : DAVE, flux séparés, reconnexions).
 
@@ -12,6 +12,7 @@ annonce + avis aux arrivants + bouton « Ne pas m'enregistrer » ; bots jamais �
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
 import re
 from typing import TYPE_CHECKING, Any
@@ -21,7 +22,7 @@ import discord
 from src.database.meeting_recordings import Recording
 from src.database.meetings import MeetingDetail
 from src.meeting_voice.bridge import BridgeServer
-from src.services.meeting_recording import MeetingRecordingService
+from src.services.meeting_recording import MeetingRecordingService, render_transcript
 from src.services.meetings import Actor, MeetingError
 
 if TYPE_CHECKING:
@@ -36,6 +37,9 @@ RESUME_TIMEOUT_S = 30
 EMPTY_GRACE_S = 60
 # Moteur vocal injoignable pendant un enregistrement : arrêt (en échec) après ce délai.
 ENGINE_LOST_GRACE_S = 300
+# Transcription en message privé : envoyée dès que le moteur annonce la fin (« recording_done ») ; à défaut
+# (moteur arrêté pendant la transcription), ce délai après la fin de l'enregistrement, avec le texte reçu.
+DELIVERY_FALLBACK_S = 1800
 
 ANNOUNCE = (
     "🔴 **Enregistrement de la réunion {label} lancé** par {starter} (administrateur) : les voix de ce salon sont "
@@ -46,6 +50,9 @@ ANNOUNCE = (
 )
 LATE_NOTICE = "🔴 Enregistrement en cours dans ce salon (transcription locale, aucun audio conservé). Pour ne pas être enregistré :"
 STOPPED = "⏹️ Enregistrement de la réunion terminé ({reason})."
+DELIVERY = ("📄 Transcription de la réunion {label} : {count} prise(s) de parole. Document réservé au responsable de "
+            "la réunion et aux administrateurs : ne le partagez pas sans l'accord des participants.")
+DELIVERY_EMPTY = "📄 Enregistrement de la réunion {label} terminé : aucune parole n'a été transcrite."
 
 
 # --- Bouton persistant « Ne pas m'enregistrer » / « Annuler mon refus » -------------------------
@@ -162,7 +169,7 @@ class BridgeVoiceProtocol(discord.VoiceProtocol):
     async def connect(self, *, timeout: float, reconnect: bool, self_deaf: bool = False,  # type: ignore[override]
                       self_mute: bool = False) -> None:
         if not self.voice.bridge.connected:
-            raise MeetingError("Le moteur vocal du PC n'est pas connecté.")
+            raise MeetingError("Le moteur vocal n'est pas connecté.")
         self.self_mute, self.self_deaf = self_mute, self_deaf
         await self.voice.send_join(self)
         await asyncio.wait_for(self.ready.wait(), timeout)
@@ -193,13 +200,14 @@ class MeetingVoice:
         self._empty_task: asyncio.Task | None = None
         self._lost_task: asyncio.Task | None = None
         self._metrics: asyncio.Future[dict[str, Any]] | None = None
+        self._deliveries: dict[int, asyncio.Task] = {}  # envois de secours programmés, par enregistrement
 
     async def start(self) -> bool:
         return await self.bridge.start()
 
     async def stop(self) -> None:
         """Arrêt de Samae : l'enregistrement en cours est interrompu proprement."""
-        for task in (self._empty_task, self._lost_task):
+        for task in (self._empty_task, self._lost_task, *self._deliveries.values()):
             if task is not None:
                 task.cancel()
         recording = self.service.active()
@@ -221,7 +229,8 @@ class MeetingVoice:
     async def begin(self, detail: MeetingDetail, actor: Actor, channel: discord.VoiceChannel, label: str) -> Recording:
         """Lance l'enregistrement : réserve, annonce dans le chat du salon vocal, puis connexion par le moteur."""
         if not self.engine_connected:
-            raise MeetingError("Le moteur vocal du PC n'est pas connecté : démarrez-le, puis réessayez.")
+            raise MeetingError("Le moteur vocal n'est pas connecté : un administrateur du serveur doit le lancer "
+                               "(bash deploy/voice-engine.sh demarrer), puis réessayez.")
         async with self.lock:
             if channel.guild.voice_client is not None:
                 raise MeetingError("Samae est déjà connecté à un salon vocal de ce serveur.")
@@ -271,6 +280,53 @@ class MeetingVoice:
         channel = self.bot.get_channel(recording.voice_channel_id)
         await self._notify(channel, reason)
         await self.refresh_panel(recording.meeting_id)
+        self._schedule_delivery(recording.id)
+
+    # --- Transcription en message privé ---------------------------------------------------
+
+    def _schedule_delivery(self, recording_id: int) -> None:
+        if recording_id not in self._deliveries:
+            self._deliveries[recording_id] = asyncio.create_task(
+                self._deliver_later(recording_id), name=f"meeting-voice-delivery-{recording_id}")
+
+    async def _deliver_later(self, recording_id: int) -> None:
+        await asyncio.sleep(DELIVERY_FALLBACK_S)
+        self._deliveries.pop(recording_id, None)
+        log.warning("Enregistrement %s : fin de transcription jamais annoncée par le moteur, envoi du texte reçu", recording_id)
+        await self.deliver_transcript(recording_id)
+
+    async def deliver_transcript(self, recording_id: int) -> int:
+        """Envoie la transcription d'un enregistrement terminé en message privé (une seule fois). Renvoie le nombre d'envois."""
+        task = self._deliveries.pop(recording_id, None)
+        if task is not None and task is not asyncio.current_task():
+            task.cancel()
+        claimed = self.service.claim_delivery(recording_id)
+        if claimed is None:
+            return 0
+        transcript, detail, recipients = claimed
+        label = f"#{detail.meeting.id} « {detail.meeting.title} »"
+        count = len(transcript.segments)
+        text = render_transcript(detail, [transcript]) if count else ""
+        sent = 0
+        for user_id in recipients:
+            try:
+                user = self.bot.get_user(user_id) or await self.bot.fetch_user(user_id)
+                if count:
+                    file = discord.File(io.BytesIO(text.encode("utf-8")),
+                                        filename=f"transcription-reunion-{detail.meeting.id}-{recording_id}.txt")
+                    await user.send(DELIVERY.format(label=discord.utils.escape_markdown(label), count=count),
+                                    file=file, allowed_mentions=NO_MENTIONS)
+                else:
+                    await user.send(DELIVERY_EMPTY.format(label=discord.utils.escape_markdown(label)),
+                                    allowed_mentions=NO_MENTIONS)
+                sent += 1
+            except discord.HTTPException as exc:  # messages privés fermés : le bouton « Transcription » reste
+                log.info("Transcription %s non envoyée en message privé à %s (%s)", recording_id, user_id,
+                         getattr(exc, "status", type(exc).__name__))
+        log.info("Transcription de l'enregistrement %s envoyée en message privé (%d/%d, %d segment(s))",
+                 recording_id, sent, len(recipients), count)
+        await self.refresh_panel(detail.meeting.id)  # le bouton « Transcription » apparaît
+        return sent
 
     async def refresh_panel(self, meeting_id: int) -> None:
         """Met à jour les boutons du panneau de la réunion (Enregistrer / Arrêter / Transcription)."""
@@ -425,6 +481,16 @@ class MeetingVoice:
             log.warning("Moteur vocal : connexion vocale interrompue (%s)", str(msg.get("reason"))[:100])
         elif t == "segment":
             await self.on_segment(msg)
+        elif t == "recording_done":
+            try:
+                recording_id = int(msg["recording_id"])
+            except (KeyError, TypeError, ValueError):
+                return
+            await self.bridge.send({"t": "done_ack", "recording_id": recording_id})
+            recording = self.service.get(recording_id)
+            if recording is not None and not recording.active:
+                # Tâche à part : l'envoi des messages privés ne doit pas bloquer la lecture du pont.
+                asyncio.create_task(self.deliver_transcript(recording_id), name="meeting-voice-deliver")
         elif t == "metrics":
             if self._metrics is not None and not self._metrics.done():
                 self._metrics.set_result(msg)

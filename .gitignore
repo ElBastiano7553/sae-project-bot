@@ -28,3 +28,8 @@ logs/*
 *.egg-info/
 .pytest-tmp*/
 .test-tmp/
+
+# Moteur vocal (voice-engine/) : jeton du pont, dépendances, modèle de transcription
+voice-engine/voice-engine.env
+voice-engine/node_modules/
+voice-engine/models/

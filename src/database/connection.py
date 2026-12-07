@@ -636,6 +636,11 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (recording_id, user_id)
     );
     """,
+    # v18 (1.19.0, moteur vocal sur le serveur, transcription envoyée en message privé). Ajout de colonne seulement :
+    # date d'envoi de la transcription en message privé (une seule fois par enregistrement, même après un redémarrage).
+    """
+    ALTER TABLE meeting_recordings ADD COLUMN transcript_sent_at TEXT;
+    """,
 ]
 
 

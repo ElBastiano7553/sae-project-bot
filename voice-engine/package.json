@@ -1,0 +1,29 @@
+{
+  "name": "samae-voice-engine",
+  "version": "1.19.0",
+  "description": "Moteur vocal de Samae : transcription locale des réunions, sans client Discord ni token",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "tsx src/engine.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@discordjs/opus": "0.11.0",
+    "@discordjs/voice": "0.19.2",
+    "pino": "10.4.0",
+    "prism-media": "1.3.5",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  },
+  "allowScripts": {
+    "@discordjs/opus": true,
+    "esbuild": false
+  }
+}

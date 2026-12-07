@@ -138,6 +138,21 @@ class MeetingRecordingService:
             )
         return True
 
+    # --- Envoi en message privé (1.19.0) ------------------------------------------------
+
+    def claim_delivery(self, recording_id: int) -> tuple[Transcript, MeetingDetail, list[int]] | None:
+        """Transcription d'un enregistrement terminé à envoyer en message privé, une seule fois.
+
+        Destinataires : la personne qui a lancé l'enregistrement et le responsable de la réunion (sans doublon).
+        ``None`` : déjà envoyée, supprimée, encore en cours ou introuvable.
+        """
+        recording = self.repo.get(recording_id)
+        if recording is None or recording.active or not self.repo.claim_delivery(recording_id):
+            return None
+        detail = self.meetings.get(recording.meeting_id)
+        recipients = list(dict.fromkeys([recording.started_by, detail.meeting.leader_id]))
+        return Transcript(recording, self.repo.segments(recording_id)), detail, recipients
+
     # --- Suppression -----------------------------------------------------------------
 
     def ensure_can_delete(self, detail: MeetingDetail, actor: Actor) -> list[Recording]:

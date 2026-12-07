@@ -45,7 +45,7 @@ DEFAULT_GITHUB_WEBHOOK_PORT = 8081
 # Réception commune des projets enregistrés (multi-projets, étape B3) : interface locale seulement.
 DEFAULT_PROJECTS_HTTP_PORT = 8090
 LOOPBACK_HOSTS = ("127.0.0.1", "::1", "localhost")
-# Pont vocal des réunions (1.18.0) : le moteur vocal du PC s'y connecte (WebSocket + jeton). Jamais public :
+# Pont vocal des réunions (1.18.0) : le moteur vocal (voice-engine/, sur le serveur depuis 1.19.0) s'y connecte (WebSocket + jeton). Jamais public :
 # adresse locale (tunnel SSH) ou adresse Tailscale du serveur (100.64.0.0/10).
 DEFAULT_MEETING_VOICE_PORT = 8095
 MIN_MEETING_VOICE_TOKEN_LENGTH = 32
@@ -145,7 +145,7 @@ class Settings:
     gitlab_app_client_secret: str = field(default="", repr=False)
     # Erreur dans GITLAB_APP_* (ou PROJECTS_PUBLIC_URL) : seule la connexion GitLab est désactivée.
     gitlab_app_error: str | None = None
-    # Enregistrement vocal des réunions (1.18.0) : pont vers le moteur vocal du PC. Désactivé par défaut.
+    # Enregistrement vocal des réunions (1.18.0) : pont vers le moteur vocal (voice-engine/). Désactivé par défaut.
     meeting_voice_enabled: bool = False
     meeting_voice_host: str = "127.0.0.1"
     meeting_voice_port: int = DEFAULT_MEETING_VOICE_PORT

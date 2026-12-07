@@ -1,0 +1,7 @@
+# Service de transcription sur processeur (VPS Linux, Python 3.11 ou plus), versions vérifiées sur le VPS.
+# Sur un PC avec carte graphique NVIDIA, utiliser plutôt pyproject.toml (uv sync), qui ajoute CUDA.
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+fastapi==0.165.2
+uvicorn==0.56.0
+numpy==2.4.6
