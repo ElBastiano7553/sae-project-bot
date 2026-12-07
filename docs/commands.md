@@ -15,7 +15,7 @@ les réunions, `/admin` tout ce qui concerne l'administration, etc.
 | `/aide` | tous | (commande simple) |
 | `/etat` | tous | (commande simple) |
 | `/roles` | tous | (commande simple) |
-| `/activite` | tous | `resume`, `evenements`, `stats`, `contributions` |
+| `/activite` | tous | commande simple depuis 1.16.0, option `vue` : Résumé (défaut), Événements, Stats, Contributions |
 | `/projet` *(1.5.0)* | tous ; `modifier`, `ajouter`, `configurer`, `diagnostic` : admins | `liste`, `details`, `modifier` (1.6.0), `ajouter` (1.7.0), `configurer` (1.9.0, [github-app.md](github-app.md) ; GitLab avec `projet:` en 1.10.0, [gitlab-app.md](gitlab-app.md)), `diagnostic` ([projets.md](projets.md#2-bis-un-projet-ne-reçoit-pas-ses-notifications-projet-diagnostic)) ; voir [projets.md](projets.md) |
 | `/ia` | tous | `question`, `bilan`, `relecture` |
 | `/reunion` | tous | `aide`, `creer`, `voir`, `liste`, `rejoindre`, `quitter`, `inviter`, `animer`, `progression`, `ajouter point·decision·reserve·action`, `terminer`, `annuler`, `compte-rendu` |
@@ -44,14 +44,18 @@ dépendent pas des noms de commandes et continuent de fonctionner.
 |---|---|
 | `/help` | `/aide` |
 | `/status`, `/health` | `/etat` |
-| `/project` | `/activite resume` |
-| `/events` · `/stats` · `/leaderboard` | `/activite evenements` · `/activite stats` · `/activite contributions` |
+| `/project` | `/activite vue:Résumé` |
+| `/events` · `/stats` · `/leaderboard` | `/activite vue:Événements` · `/activite vue:Stats` · `/activite vue:Contributions` |
 | `/ask` · `/summary` · `/review` | `/ia question` · `/ia bilan` · `/ia relecture` |
 | `/setup` · `/refresh` · `/config` · `/announce` | `/admin installer` · `/admin actualiser` · `/admin config` · `/admin annonce` |
 | `/admin rebuild` · `/admin history` · `/admin backup` | `/admin reconstruire` · `/admin historique` · `/admin sauvegarde` |
 | `/reunion help` | `/reunion aide` |
 | `/reunion demarrer` · `suivante` · `precedente` | `/reunion animer etape:Démarrer` · `Étape suivante` · `Étape précédente` |
 | `/reunion point` · `decision` · `reserve` · `action` | `/reunion ajouter point` · `decision` · `reserve` · `action` |
+
+| Avant 1.16.0 | Depuis 1.16.0 |
+|---|---|
+| `/activite resume` · `evenements` · `stats` · `contributions` | `/activite vue:Résumé` · `vue:Événements` · `vue:Stats` · `vue:Contributions` (les autres options sont inchangées) |
 
 Discord met à jour la liste au redémarrage du bot (synchronisation automatique). Si d'anciens noms
 s'affichent encore, rechargez Discord (Ctrl+R).
@@ -72,17 +76,21 @@ protégées deux fois :
 | `/aide [section]` | Centre d'aide en 6 pages (Accueil, Réunions, Commandes, Organisation, Administration, Dépannage) avec menu de sections, boutons Précédent / Accueil / Suivant et indicateur de page. La page « Commandes » est générée à partir des commandes enregistrées dans Discord. Les commandes et sections d'administration n'apparaissent que pour les admins du bot. Les boutons ne servent qu'à la personne qui a ouvert l'aide et disparaissent après 10 minutes. |
 | `/etat` | État mesuré à l'instant : connexion Discord (latence), base SQLite (version du schéma), serveur Discord et salons, messages permanents (publiés, en erreur, liens à compléter), webhooks GitLab (écoute locale ; l'accès depuis Internet n'est **pas** vérifié), IA (fournisseur, modèle, demandes du jour ; la clé n'est pas testée pour ne pas consommer de demande), historique, alertes, dernière erreur (une ligne, sans trace d'appel ni secret), version et durée de fonctionnement. Répondre à `/etat` ne prouve pas que le bot est disponible en continu. |
 | `/roles` | Choix de ses rôles : menu privé à choix multiples, déjà coché avec vos rôles ; valider ajoute et retire les rôles en une fois. Seuls les rôles proposés (domaines de travail, notifications) peuvent changer. Aussi par le bouton **Choisir mes rôles** des messages de bienvenue et du salon des rôles. Guide : [accueil-et-roles.md](accueil-et-roles.md). |
-| `/activite resume` | Liens configurés (et nombre de liens à compléter), branche principale d'après le dernier webhook reçu, dernier pipeline sur cette branche, dernières merge requests, derniers pipelines et derniers pushs **reçus par le bot**. Aucun statut global n'est calculé. |
+| `/activite` (ou `vue:Résumé`) | Liens configurés (et nombre de liens à compléter), branche principale d'après le dernier webhook reçu, dernier pipeline sur cette branche, dernières merge requests, derniers pipelines et derniers pushs **reçus par le bot**. Aucun statut global n'est calculé. |
 
 ## Activité des dépôts : `/activite` (tous les membres)
 
-Calculs détaillés et limites : [history-and-stats.md](history-and-stats.md).
+Une seule commande, `/activite`, dont l'option `vue` choisit l'affichage (Résumé par défaut, décrit
+ci-dessus). `periode` vaut 7 jours par défaut (30 jours pour Contributions) et n'a pas d'effet sur Résumé ;
+`type` et `recherche` ne servent qu'à Événements, `details` qu'à Contributions. Une option donnée à une vue
+qui ne l'utilise pas est ignorée, et la réponse le signale. Calculs détaillés et limites :
+[history-and-stats.md](history-and-stats.md).
 
 | Commande | Effet |
 |---|---|
-| `/activite evenements [type] [periode] [recherche]` | 15 derniers événements GitLab reçus, filtrés par type (pushs, MR, pipelines, déploiements), période (24 h à tout l'historique, 7 jours par défaut) et texte (titre, branche, auteur). Le type « Erreurs du bot » est réservé aux admins du bot. |
-| `/activite stats [periode]` | Commits, pushs, MR ouvertes et fusionnées, pipelines terminés, déploiements, écart avec la période précédente quand l'historique la couvre. |
-| `/activite contributions [periode] [details]` | Contributions par membre : MR fusionnées, approbations, jours actifs. Les commits ne comptent pas. Pas de classement sans assez de données. |
+| `/activite vue:Événements [type] [periode] [recherche]` | 15 derniers événements GitLab reçus, filtrés par type (pushs, MR, pipelines, déploiements), période (24 h à tout l'historique, 7 jours par défaut) et texte (titre, branche, auteur). Le type « Erreurs du bot » est réservé aux admins du bot. |
+| `/activite vue:Stats [periode]` | Commits, pushs, MR ouvertes et fusionnées, pipelines terminés, déploiements, écart avec la période précédente quand l'historique la couvre. |
+| `/activite vue:Contributions [periode] [details]` | Contributions par membre : MR fusionnées, approbations, jours actifs. Les commits ne comptent pas. Pas de classement sans assez de données. |
 
 ## Assistant IA : `/ia` (tous les membres, si `AI_PROVIDER` est configuré)
 

@@ -45,8 +45,8 @@ noms de branches) sont nettoyés comme pour GitLab : aucune mention `@everyone`,
 sont retirés et les messages sont envoyés avec `allowed_mentions = none`.
 
 Historique : les livraisons GitHub sont enregistrées dans la table `github_deliveries`
-(migration v8), **séparée** de `gitlab_events`. `/activite evenements`, `/activite stats`, `/activite contributions`,
-`/activite resume` et le tableau de bord restent donc 100 % GitLab. Les livraisons sont oubliées
+(migration v8), **séparée** de `gitlab_events`. `/activite vue:Événements`, `/activite vue:Stats`, `/activite vue:Contributions`,
+`/activite vue:Résumé` et le tableau de bord restent donc 100 % GitLab. Les livraisons sont oubliées
 après `HISTORY_RETENTION_DAYS` jours, comme le reste de l'historique.
 
 ## 2. Variables d'environnement (`.env`)

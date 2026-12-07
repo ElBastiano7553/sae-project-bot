@@ -164,7 +164,7 @@ créée juste avant la migration (§5).
 | `docker compose logs --tail 100` | derniers journaux |
 | `docker compose exec bot python -m src.healthcheck` | contrôle de santé à la main |
 | `/etat` sur Discord | état complet, dernière erreur, sauvegardes, IA |
-| `/activite evenements type:Erreurs du bot` (admins) | erreurs regroupées |
+| `/activite vue:Événements type:Erreurs du bot` (admins) | erreurs regroupées |
 
 `ALERTS_CHANNEL` permet d'être prévenu sur Discord en cas d'erreurs répétées (voir
 history-and-stats.md §5). Si le bot est complètement arrêté, il ne peut pas prévenir :

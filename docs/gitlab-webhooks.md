@@ -285,7 +285,7 @@ dans le webhook. Un pipeline réussi n'est **jamais** présenté comme un déplo
 
 Tous les événements acceptés sont aussi enregistrés en base (titre, lien, branche,
 auteur, date), **y compris ceux qui ne sont pas notifiés** (branche non suivie…) :
-`/activite resume`, `/activite evenements`, `/activite stats`, `/activite contributions` et le tableau de bord les utilisent.
+`/activite vue:Résumé`, `/activite vue:Événements`, `/activite vue:Stats`, `/activite vue:Contributions` et le tableau de bord les utilisent.
 Seuls les événements reçus depuis l'activation des webhooks sont connus du bot.
 Voir [history-and-stats.md](history-and-stats.md).
 

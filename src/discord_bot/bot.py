@@ -822,7 +822,7 @@ class SaeBot(commands.Bot):
             return None
         channel_id = self.bindings_repo.get_all().get(self.settings.alerts_channel or "")
         if channel_id is None:
-            return alert  # alertes désactivées : l'erreur reste visible avec /activite evenements type:erreurs
+            return alert  # alertes désactivées : l'erreur reste visible avec /activite vue:Événements type:erreurs
         task = asyncio.get_running_loop().create_task(send_alert(self, channel_id, alert), name="alert")
         self._alert_tasks.add(task)
         task.add_done_callback(self._alert_tasks.discard)

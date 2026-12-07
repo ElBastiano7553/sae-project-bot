@@ -8,7 +8,7 @@ title = "Tableau de bord du projet"
 dynamic = "dashboard"
 description = """
 Ce salon reçoit automatiquement les commits, merge requests et pipelines GitLab, et les pull requests du dépôt GitHub du jeu.
-Ce tableau résume le dépôt **GitLab** d'après les événements reçus par Samae. Détails : `/activite stats`, `/activite evenements`, `/activite contributions`.
+Ce tableau résume le dépôt **GitLab** d'après les événements reçus par Samae. Détails : `/activite vue:Stats`, `/activite vue:Événements`, `/activite vue:Contributions`.
 """
 
 [[buttons]]

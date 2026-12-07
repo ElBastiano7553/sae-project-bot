@@ -3,6 +3,14 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
+## 1.16.0 (07/12/2026, branche `claude/activite-unique`, non fusionnée)
+
+- `/activite` devient une seule commande : l'option `vue` (Résumé par défaut, Événements, Stats,
+  Contributions) remplace les sous-commandes `resume`, `evenements`, `stats`, `contributions`.
+  Options `periode`, `type`, `recherche`, `details` inchangées ; une option sans effet sur la vue
+  choisie est ignorée et signalée dans la réponse. Contenu des vues identique.
+- Aide, tableau de bord et documentation mis à jour (correspondance dans `docs/commands.md`).
+
 ## 1.15.0 (28/11/2026, branche `claude/socle-1.15`, non fusionnée)
 
 Socle :

@@ -109,7 +109,7 @@ async def test_help_hides_admin_commands_from_members(bot):
     sent = interaction.response.sent[0]
     assert sent["ephemeral"]
     text = embed_text(sent["embed"])
-    assert "/etat" in text and "/activite resume" in text
+    assert "/etat" in text and "/activite vue:Résumé" in text
     assert "/admin installer" not in text and "Administrer" not in text
 
 
@@ -137,11 +137,47 @@ async def test_status_shows_last_error_without_traceback(bot):
 async def test_project_without_gitlab_data_invents_nothing(bot):
     interaction = FakeInteraction(bot)
     activity = cog(bot, "ActivityCog")
-    await activity.project.callback(activity, interaction)
+    await activity.activite.callback(activity, interaction)
     text = embed_text(interaction.response.sent[0]["embed"])
     assert "inconnue (aucun webhook reçu)" in text
     assert "aucun événement enregistré" in text
     assert "https://" not in text  # aucun lien n'est configuré dans config/links.toml
+
+
+async def test_activite_defaults_to_summary_without_note(bot):
+    interaction = FakeInteraction(bot)
+    activity = cog(bot, "ActivityCog")
+    await activity.activite.callback(activity, interaction)
+    sent = interaction.response.sent[0]
+    assert sent["ephemeral"] and sent["content"] is None
+    assert sent["allowed_mentions"].everyone is False
+    assert "inconnue (aucun webhook reçu)" in embed_text(sent["embed"])
+
+
+@pytest.mark.parametrize(
+    ("vue", "expected"),
+    [("resume", "aucun événement enregistré"), ("evenements", "Aucun événement"), ("stats", "7 derniers jours"), ("contributions", "Contributions de l'équipe Période : **30 derniers jours**")],
+)
+async def test_activite_each_view(bot, vue, expected):
+    interaction = FakeInteraction(bot)
+    activity = cog(bot, "ActivityCog")
+    await activity.activite.callback(activity, interaction, vue=choice(vue))
+    sent = interaction.response.sent[0]
+    assert sent["ephemeral"] and sent["content"] is None
+    assert expected.casefold() in embed_text(sent["embed"]).casefold()
+
+
+async def test_activite_notes_ignored_options(bot):
+    activity = cog(bot, "ActivityCog")
+    interaction = FakeInteraction(bot)
+    await activity.activite.callback(activity, interaction, vue=choice("stats"), recherche="main", details=True)
+    note = interaction.response.sent[0]["content"]
+    assert "`recherche` ne s'applique qu'à la vue Événements" in note
+    assert "`details` ne s'applique qu'à la vue Contributions" in note
+
+    interaction = FakeInteraction(bot)
+    await activity.activite.callback(activity, interaction, periode=choice("30j"))
+    assert "`periode` ne s'applique pas à la vue Résumé" in interaction.response.sent[0]["content"]
 
 
 async def test_refresh_before_setup_is_refused(bot):
@@ -252,7 +288,7 @@ def add_event(bot, key, kind, **summary):
 async def test_events_without_data_invents_nothing(bot):
     interaction = FakeInteraction(bot)
     activity = cog(bot, "ActivityCog")
-    await activity.events.callback(activity, interaction)
+    await activity.activite.callback(activity, interaction, vue=choice("evenements"))
     sent = interaction.response.sent[0]
     assert sent["ephemeral"]
     assert "Aucun événement" in embed_text(sent["embed"])
@@ -265,7 +301,7 @@ async def test_events_filters_by_type_and_text(bot):
     add_event(bot, "pl2", "pipeline", action="success", title="Pipeline feature", ref="feature/x")
     interaction = FakeInteraction(bot)
     activity = cog(bot, "ActivityCog")
-    await activity.events.callback(activity, interaction, type=choice("pipeline"), periode=choice("tout"), recherche="main")
+    await activity.activite.callback(activity, interaction, vue=choice("evenements"), type=choice("pipeline"), periode=choice("tout"), recherche="main")
     text = embed_text(interaction.response.sent[0]["embed"])
     assert "Pipeline main échoué" in text
     assert "Push sur main" not in text and "Pipeline feature" not in text
@@ -275,13 +311,13 @@ async def test_bot_errors_are_reserved_to_admins(bot, monkeypatch):
     bot.bot_errors_repo.record("f", "src.x", "erreur secrète de test")
     activity = cog(bot, "ActivityCog")
     interaction = FakeInteraction(bot)
-    await activity.events.callback(activity, interaction, type=choice("errors"))
+    await activity.activite.callback(activity, interaction, vue=choice("evenements"), type=choice("errors"))
     text = embed_text(interaction.response.sent[0]["embed"])
     assert "réservées aux administrateurs" in text and "erreur secrète" not in text
 
     monkeypatch.setattr(activity, "_is_admin", lambda interaction: True)
     interaction = FakeInteraction(bot)
-    await activity.events.callback(activity, interaction, type=choice("errors"))
+    await activity.activite.callback(activity, interaction, vue=choice("evenements"), type=choice("errors"))
     assert "erreur secrète de test" in embed_text(interaction.response.sent[0]["embed"])
 
 
@@ -289,13 +325,13 @@ async def test_stats_and_leaderboard_without_enough_data(bot):
     add_event(bot, "p1", "push", action="push", commit_count=4, user_id=1, author="Alice")
     activity = cog(bot, "ActivityCog")
     interaction = FakeInteraction(bot)
-    await activity.stats.callback(activity, interaction, periode=choice("30j"))
+    await activity.activite.callback(activity, interaction, vue=choice("stats"), periode=choice("30j"))
     stats = embed_text(interaction.response.sent[0]["embed"])
     assert "4 commits" in stats
     assert "écart avec la période précédente" not in stats  # l'historique ne couvre pas la période précédente
 
     interaction = FakeInteraction(bot)
-    await activity.leaderboard.callback(activity, interaction)
+    await activity.activite.callback(activity, interaction, vue=choice("contributions"))
     board = embed_text(interaction.response.sent[0]["embed"])
     assert "Pourquoi pas de classement" in board and "Alice" in board
     assert "🥇" not in board
@@ -309,7 +345,7 @@ async def test_leaderboard_ranks_with_enough_data(bot):
               occurred_at="2026-10-12T10:00:00Z")
     activity = cog(bot, "ActivityCog")
     interaction = FakeInteraction(bot)
-    await activity.leaderboard.callback(activity, interaction, periode=choice("tout"), details=True)
+    await activity.activite.callback(activity, interaction, vue=choice("contributions"), periode=choice("tout"), details=True)
     board = embed_text(interaction.response.sent[0]["embed"])
     assert board.index("Bob") < board.index("Alice")  # la MR fusionnée de Bob passe avant les jours actifs d'Alice
     assert "🥇" in board and "50 commits (indicatif)" in board

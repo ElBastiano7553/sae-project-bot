@@ -85,7 +85,7 @@ CHANGELOG (`Planner`) → modification ciblée du XML (`patch_workbook`, graphiq
 | Accueil et rôles | `/roles`, message d'arrivée | Fonctionnel ; l'accueil demande l'intent « membres » |
 | Réunions | `/reunion` (16 sous-commandes) | Fonctionnel |
 | Notifications GitLab et GitHub (webhooks) | automatique | Fonctionnel ; GitLab encore à valider avec le vrai GitLab de l'école selon la doc |
-| Activité des dépôts | `/activite resume`, `evenements`, `stats`, `contributions` | Fonctionnel (données GitLab) |
+| Activité des dépôts | `/activite` (option `vue` : Résumé, Événements, Stats, Contributions) | Fonctionnel (données GitLab) |
 | Projets suivis | `/projet` (6 sous-commandes), GitHub App, OAuth GitLab | Partiellement : demande la GitHub App et l'application GitLab configurées sur le serveur |
 | IA | `/ia question`, `bilan`, `relecture` | Partiellement : facultatif (clé), `bilan` et `relecture` ne couvrent que GitLab |
 | Idées, tier lists, débats | `/idee`, `/tierlist`, `/debat` (27) | À valider sur Discord (1.14.0, PR #26 ouverte) |

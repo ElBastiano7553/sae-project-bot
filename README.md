@@ -21,8 +21,8 @@ Guide : [docs/installation.md](docs/installation.md).
 | Annonce en cours modifiable depuis Discord (`/admin annonce`, prévisualisation + confirmation) | ✅ lot 1 |
 | Identité visuelle sobre (palette gris-bleu, très peu d'emojis, libellés de boutons explicites, horodatages Discord, limites respectées) | ✅ lot 1, revue en 1.2.0 |
 | Notifications GitLab par webhooks : push (fichiers, hash, compare), merge requests (relecteurs, statut), pipelines (commit, durée, origine) ; doublons écartés même sous un autre identifiant | ✅ V2 + lot 1 |
-| `/aide`, `/etat`, `/activite resume`, `/admin messages`, `/admin reconstruire`, `/admin diagnostic`, `/admin historique` | ✅ lot 1 |
-| Historique GitLab consultable (`/activite evenements`), statistiques (`/activite stats`), contributions (`/activite contributions`), déploiements GitLab, tableau de bord permanent, alertes d'erreurs répétées | ✅ lot 2 |
+| `/aide`, `/etat`, `/activite vue:Résumé`, `/admin messages`, `/admin reconstruire`, `/admin diagnostic`, `/admin historique` | ✅ lot 1 |
+| Historique GitLab consultable (`/activite vue:Événements`), statistiques (`/activite vue:Stats`), contributions (`/activite vue:Contributions`), déploiements GitLab, tableau de bord permanent, alertes d'erreurs répétées | ✅ lot 2 |
 | IA (désactivée par défaut) : `/ia question` (questions sur les documents de l'équipe, sources citées), `/ia bilan` (bilan GitLab), `/ia relecture` (relecture d'une MR, API GitLab en lecture seule), quotas, secrets masqués | ✅ lot 3 |
 | Sauvegardes SQLite vérifiées (automatiques, avant migration, `/admin sauvegarde`), arrêt propre, contrôle de santé, image Docker non root et guide de déploiement Linux | ✅ lot 4 (déploiement réel à faire) |
 | Réunions (`/reunion`) : ordre du jour, participants, étapes, décisions, réserves, actions, panneau mis à jour sur place avec boutons persistants, compte rendu figé et paginé | ✅ Samae 2.0 lot 1 |
@@ -104,7 +104,7 @@ Les commandes sont regroupées par système : tapez `/` puis le nom du groupe, D
 | `/aide [section]` | tout le monde | centre d'aide en 6 pages : accueil, réunions, commandes, organisation, administration, dépannage |
 | `/etat` | tout le monde | état mesuré du bot, de la base, des salons, des messages, de GitLab, GitHub et de l'IA, dernière erreur |
 | `/roles` | tout le monde | choisir ses domaines de travail et ses notifications (menu privé, plusieurs choix, modifiable) |
-| `/activite resume` · `evenements` · `stats` · `contributions` | tout le monde (type « erreurs » : admins) | liens et activité récente, historique GitLab, statistiques, contributions |
+| `/activite [vue] [periode] [type] [recherche] [details]` (vue : Résumé, Événements, Stats, Contributions) | tout le monde (type « erreurs » : admins) | liens et activité récente, historique GitLab, statistiques, contributions |
 | `/projet liste` · `details` | tout le monde (détails complets : admins) | projets GitHub et GitLab suivis sur ce serveur, état et salons des notifications |
 | `/projet ajouter` · `modifier` | admins | enregistrer un projet (adresse du dépôt, confirmation), puis choisir le salon et les filtres de chaque catégorie |
 | `/ia question` · `bilan` · `relecture` | tout le monde, si l'IA est activée | réponses de l'IA, éphémères, avec leurs sources |

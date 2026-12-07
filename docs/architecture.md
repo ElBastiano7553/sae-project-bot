@@ -10,8 +10,8 @@ Les lots 1 à 4 sont implémentés ; le déploiement réel sur le serveur reste 
             Discord (commandes, messages)                GitLab (webhooks HTTPS)
                        │                                          │
         src/discord_bot/ (adaptateurs discord.py)        src/gitlab/ (aiohttp, sans discord.py)
-        cogs/general.py  /aide /etat /activite resume          webhook.py   authentification, taille, JSON
-        cogs/activity.py /activite evenements /activite stats /activite contributions
+        cogs/general.py  /aide /etat                               webhook.py   authentification, taille, JSON
+        cogs/activity.py /activite vue:Résumé|Événements|Stats|Contributions
         cogs/ai.py       /ia question /ia bilan /ia relecture
         cogs/redesign.py /refonte lancer|retour|journal (snapshot.py, redesign.py, redesign_ui.py)
         cogs/meetings.py /reunion … · help_ui.py /aide
@@ -59,7 +59,7 @@ Principes ajoutés au lot 1 :
 - **Messages permanents fiables** : un verrou unique sérialise toutes les
   opérations ; la base n'est modifiée qu'après un succès Discord ; déplacement et
   reconstruction publient le nouveau message **avant** de supprimer l'ancien.
-- **Pas de donnée inventée** : un lien vide reste « à configurer », `/activite resume`
+- **Pas de donnée inventée** : un lien vide reste « à configurer », `/activite vue:Résumé`
   n'affiche que des événements réellement reçus, `/etat` dit ce qu'il ne vérifie pas.
 
 ## 1. Principes
@@ -131,7 +131,7 @@ sae-project-bot/
 │   ├── discord_bot/           Tout ce qui dépend de discord.py
 │   │   ├── bot.py             Client, synchronisation des commandes, événements
 │   │   ├── cogs/general.py    Commandes /aide et /etat (lot 1)
-│   │   ├── cogs/activity.py   Groupe /activite : resume, evenements, stats, contributions (lot 2)
+│   │   ├── cogs/activity.py   Commande /activite, option vue : Résumé, Événements, Stats, Contributions (lot 2 ; une seule commande depuis 1.16.0)
 │   │   ├── cogs/ai.py         Groupe /ia : question, bilan, relecture (lot 3)
 │   │   ├── cogs/welcome.py    /roles, bouton « Choisir mes rôles », message d'arrivée (1.4.0)
 │   │   ├── roles_ui.py        Menu privé du choix des rôles, bouton persistant (1.4.0)
@@ -315,7 +315,7 @@ liste et de nouveaux cogs.
 | `kv_store` | état divers : date du dernier `/admin installer` confirmé, annonce en cours (JSON), branche principale indiquée par GitLab |
 | `gitlab_events` | (V2) clé de livraison GitLab, type, statut (`queued`, `sent`, `failed`, `skipped`), notification en JSON (migration 3), date ; (v4) empreinte anti-doublon `dedup_key` (index unique), action, branche, titre, lien, auteur, date de l'événement ; (v5) `source`, `event_at` (date UTC normalisée), identifiants GitLab du membre, de la MR / du pipeline / du déploiement et de l'auteur de la MR, nombre de commits, environnement, statut `recorded` ; conservée `HISTORY_RETENTION_DAYS` jours (365 par défaut) |
 | `admin_actions` | (v4) journal des actions d'administration : date, identifiant et nom du membre, action, cible, résultat |
-| `gitlab_users` | (v5) identifiant GitLab → dernier nom et pseudo reçus (affichage de `/activite contributions`) |
+| `gitlab_users` | (v5) identifiant GitLab → dernier nom et pseudo reçus (affichage de `/activite vue:Contributions`) |
 | `ai_requests` | (v6) une ligne par demande à l'IA : date, membre, commande, modèle, tokens, résultat (jamais le texte) |
 | `meetings`, `meeting_participants`, `meeting_steps`, `meeting_notes`, `meeting_actions`, `meeting_log` | (v7, Samae 2.0) réunions, participants, ordre du jour, décisions et réserves, actions, historique ; détail dans [meetings.md](meetings.md) |
 | `github_deliveries` | (v8) livraisons des webhooks GitHub du projet historique : clé, type, statut, empreinte anti-doublon, notification en JSON |

@@ -55,28 +55,12 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
         "/roles",
     ),
     HelpEntry(
-        "activite resume",
         "activite",
-        "Résumé du projet : liens configurés, branche principale, derniers événements GitLab reçus.",
-        "/activite resume",
-    ),
-    HelpEntry(
-        "activite evenements",
         "activite",
-        "Historique des événements GitLab reçus, filtrable par type, période et texte (type « erreurs » : admins).",
-        "/activite evenements type:Pipelines periode:7 derniers jours recherche:main",
-    ),
-    HelpEntry(
-        "activite stats",
-        "activite",
-        "Commits, merge requests, pipelines et déploiements sur une période, avec l'évolution.",
-        "/activite stats periode:30 derniers jours",
-    ),
-    HelpEntry(
-        "activite contributions",
-        "activite",
-        "Contributions : MR fusionnées, approbations, jours actifs (les commits ne comptent pas). Pas de classement sans assez de données.",
-        "/activite contributions periode:30 derniers jours details:True",
+        "Activité des dépôts, selon l'option vue : Résumé (liens, branche principale, derniers événements GitLab ; par défaut), "
+        "Événements (historique filtrable par type, période et texte ; type « erreurs » : admins), Stats (commits, MR, "
+        "pipelines, déploiements et évolution) ou Contributions (MR fusionnées, approbations, jours actifs).",
+        "/activite vue:Événements type:Pipelines periode:7 derniers jours recherche:main",
     ),
     HelpEntry(
         "projet liste",
@@ -419,13 +403,13 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
                 "• **Assistant IA**, s'il est activé : `/ia question`, `/ia bilan`, `/ia relecture`.\n"
                 "• **Rôles** : chacun choisit ses domaines de travail et ses notifications avec `/roles`.\n"
                 "• **Messages permanents** : bienvenue, règlement, annonces, rôles, planning, liens, tableau de bord.\n"
-                "• **État** : `/etat` pour le bot, `/activite resume` pour les liens et l'activité récente.",
+                "• **État** : `/etat` pour le bot, `/activite vue:Résumé` pour les liens et l'activité récente.",
             ),
             HelpSection(
                 "Pour commencer",
                 "• `/roles` : choisir vos domaines de travail (Développement, Art & Design…).\n"
                 "• `/reunion aide` : le guide des réunions, pas à pas.\n"
-                "• `/activite resume` : liens du projet (dépôt, sujet, documents).\n"
+                "• `/activite vue:Résumé` : liens du projet (dépôt, sujet, documents).\n"
                 "• `/etat` : vérifier que Samae et ses intégrations fonctionnent.",
             ),
             HelpSection(
@@ -471,8 +455,8 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
                 "administrateur (`/reunion ajouter decision`), conservées dans le compte rendu.\n"
                 "• **Actions** : décidées en réunion, avec un responsable et une échéance (`/reunion ajouter action`).\n"
                 "• **Réunions** : voir la page Réunions et `/reunion aide`.\n"
-                "• **Suivi du code** : `/activite evenements`, `/activite stats`, `/activite contributions` et le tableau de bord GitLab.\n"
-                "• **Ressources** : les liens du projet sont dans le message « Liens utiles » et `/activite resume`.\n"
+                "• **Suivi du code** : `/activite vue:Événements`, `/activite vue:Stats`, `/activite vue:Contributions` et le tableau de bord GitLab.\n"
+                "• **Ressources** : les liens du projet sont dans le message « Liens utiles » et `/activite vue:Résumé`.\n"
                 "• **Rôles de domaine** (Développement, Game Design, Art & Design, Testeur) et rôles de notification : "
                 "chacun les choisit avec `/roles` ou le bouton « Choisir mes rôles », plusieurs à la fois, et peut "
                 "changer quand il veut. Ils indiquent qui fait quoi et ne donnent aucun droit.\n"

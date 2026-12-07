@@ -313,3 +313,16 @@ Sauvegarde `…-avantv16.sqlite3` créée au démarrage (migration v16 : une tab
 - [ ] Deuxième `/suivi synchroniser` aussitôt : aucune nouvelle proposition.
 - [ ] `/suivi code cle:FEAT-00X` : le commit apparaît, avec son lien.
 - [ ] Membre non admin : `/suivi synchroniser` refusé ; `/suivi verifier` et `/suivi code` autorisés.
+
+
+## 1.16.0 : `/activite` en une seule commande
+
+Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/activite resume` & co. restent affichés.
+
+- [ ] Taper `/activite` : plus de sous-commandes, mais les options `vue`, `periode`, `type`, `recherche`, `details`.
+- [ ] `/activite` sans option : même résumé qu'avant (`/activite resume`).
+- [ ] `/activite vue:Événements type:Pipelines periode:tout l'historique conservé recherche:main` : même liste qu'avant.
+- [ ] `/activite vue:Stats periode:30 derniers jours` et `/activite vue:Contributions details:True` : mêmes chiffres qu'avant.
+- [ ] `/activite vue:Stats recherche:main` : statistiques affichées, avec la note « l'option `recherche` ne s'applique qu'à la vue Événements ».
+- [ ] Membre non admin : `/activite vue:Événements type:Erreurs du bot` refusé.
+- [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin actualiser` si besoin).

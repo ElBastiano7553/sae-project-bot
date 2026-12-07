@@ -231,7 +231,7 @@ MIGRATIONS: list[str] = [
     CREATE INDEX meeting_log_meeting ON meeting_log (meeting_id, id);
     """,
     # v8 : livraisons des webhooks GitHub (dépôt du jeu). Table séparée de gitlab_events :
-    # /activite stats, /activite contributions, /activite resume et le tableau de bord ne lisent que des données GitLab.
+    # /activite vue:Stats, /activite vue:Contributions, /activite vue:Résumé et le tableau de bord ne lisent que des données GitLab.
     # Uniquement une création de table : rien d'existant n'est modifié.
     """
     CREATE TABLE github_deliveries (

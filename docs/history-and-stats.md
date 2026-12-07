@@ -33,9 +33,9 @@ nouvelle valeur conserve **plus** de données, rien n'est supprimé en plus.
 
 | Commande | Options | Réponse |
 |---|---|---|
-| `/activite evenements` | `type` (pushs, MR, pipelines, déploiements, erreurs), `periode` (24 h, 7 j, 30 j, 90 j, tout ; 7 j par défaut), `recherche` (titre, branche ou auteur) | 15 événements au plus, les plus récents d'abord. *Non notifié* = conservé sans notification. Le type « erreurs » est réservé aux admins du bot. |
-| `/activite stats` | `periode` (7 j par défaut) | Commits, pushs, MR ouvertes et fusionnées, pipelines terminés et taux de réussite, déploiements. Écart avec la période précédente **uniquement si** l'historique la couvre entièrement. Détail par semaine pour 30 j et plus. |
-| `/activite contributions` | `periode` (30 j par défaut), `details` | Contributions par membre (voir ci-dessous). |
+| `/activite vue:Événements` | `type` (pushs, MR, pipelines, déploiements, erreurs), `periode` (24 h, 7 j, 30 j, 90 j, tout ; 7 j par défaut), `recherche` (titre, branche ou auteur) | 15 événements au plus, les plus récents d'abord. *Non notifié* = conservé sans notification. Le type « erreurs » est réservé aux admins du bot. |
+| `/activite vue:Stats` | `periode` (7 j par défaut) | Commits, pushs, MR ouvertes et fusionnées, pipelines terminés et taux de réussite, déploiements. Écart avec la période précédente **uniquement si** l'historique la couvre entièrement. Détail par semaine pour 30 j et plus. |
+| `/activite vue:Contributions` | `periode` (30 j par défaut), `details` | Contributions par membre (voir ci-dessous). |
 
 ## 3. Comment les chiffres sont calculés
 
@@ -45,7 +45,7 @@ nouvelle valeur conserve **plus** de données, rien n'est supprimé en plus.
   plusieurs fois la même action.
 - **Commits** : nombre indiqué par GitLab dans chaque push (`total_commits_count`).
 
-### Classement (`/activite contributions`)
+### Classement (`/activite vue:Contributions`)
 
 Ordre de tri, du plus important au moins important :
 
@@ -94,7 +94,7 @@ force une vérification.
 Toute erreur du bot (niveau ERROR des journaux) est enregistrée dans la base,
 regroupée par source et message (les nombres sont ignorés : « salon 12 introuvable »
 et « salon 34 introuvable » sont la même erreur). Les admins la consultent avec
-`/activite evenements type:Erreurs du bot`.
+`/activite vue:Événements type:Erreurs du bot`.
 
 Si `ALERTS_CHANNEL` est défini, une alerte est publiée dans ce salon quand **une même
 erreur survient 3 fois en 10 minutes**, avec au plus **une alerte par erreur et par
