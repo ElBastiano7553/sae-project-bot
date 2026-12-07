@@ -133,17 +133,17 @@ Guide complet : [meeting-manager.md](meeting-manager.md). Données isolées par 
 
 | Commande | Qui | Effet |
 |---|---|---|
-| `/idee proposer` | tous | Formulaire : nom, style de jeu, genre de gameplay, description facultative. 5 idées en attente au plus par membre ; signale les idées proches. |
-| `/idee catalogue [statut]` · `voir idee` · `chercher texte` · `mes-idees` | tous | Catalogue par genre et par famille, détail, recherche, vos idées. |
-| `/idee modifier idee` · `retirer idee` | auteur ou admin | Modifier (formulaire) ou retirer une idée en attente. |
-| `/idee regrouper idee avec` | auteur de l'une ou admin | Range deux idées proches dans la même famille. |
-| `/idee statut idee statut` | admins | Retenue, écartée ou de nouveau en attente. |
-| `/tierlist creer titre [idees] [reunion]` · `cloturer` | admins | Crée une tier list (25 idées au plus) ; clôture après confirmation et publie les résultats agrégés. |
-| `/tierlist voter` · `classer` · `valider` | tous | Bulletin privé S à F, modifiable jusqu'à la validation. |
-| `/tierlist progression` · `resultats` · `liste` | tous | Qui a validé (jamais les votes), résultats après clôture, liste. |
-| `/debat controverses tierlist` · `ouvrir` · `voir` · `liste` · `argument` · `voter` · `proposer` | tous | Idées qui divisent, débat, arguments pour/contre/objections, vote de départage, proposition de décision. |
-| `/debat departage options` · `confirmer` | admins | Vote de départage (2 à 5 options) ; confirmation de la décision (bouton). |
-| `/debat annuler` | auteur ou admin | Annule un débat. |
+| `/idee action:proposer` | tous | Formulaire : nom, style de jeu, genre de gameplay, description facultative. 5 idées en attente au plus par membre ; signale les idées proches. |
+| `/idee action:catalogue [statut]` · `voir idee` · `chercher texte` · `mes-idees` | tous | Catalogue par genre et par famille, détail, recherche, vos idées. |
+| `/idee action:modifier idee` · `retirer idee` | auteur ou admin | Modifier (formulaire) ou retirer une idée en attente. |
+| `/idee action:regrouper idee avec` | auteur de l'une ou admin | Range deux idées proches dans la même famille. |
+| `/idee action:statut idee nouveau_statut` | admins | Retenue, écartée ou de nouveau en attente. |
+| `/tierlist action:creer titre [idees] [reunion]` · `cloturer` | admins | Crée une tier list (25 idées au plus) ; clôture après confirmation et publie les résultats agrégés. |
+| `/tierlist action:voter` · `classer` · `valider` | tous | Bulletin privé S à F, modifiable jusqu'à la validation. |
+| `/tierlist action:progression` · `resultats` · `liste` | tous | Qui a validé (jamais les votes), résultats après clôture, liste. |
+| `/debat action:controverses tierlist` · `ouvrir` · `voir` · `liste` · `argument` · `voter` · `proposer` | tous | Idées qui divisent, débat, arguments pour/contre/objections, vote de départage, proposition de décision. |
+| `/debat action:departage options` · `confirmer` | admins | Vote de départage (2 à 5 options) ; confirmation de la décision (bouton). |
+| `/debat action:annuler` | auteur ou admin | Annule un débat. |
 
 ## Suivi du projet et assistant : `/suivi`, `/samae` (1.14.0, serveur principal)
 

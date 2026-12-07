@@ -221,7 +221,7 @@ class IdeaService:
             )
         except LimitReached:
             raise IdeaError(
-                f"Vous avez déjà {MAX_ACTIVE_IDEAS} idées en attente : retirez-en une (`/idee retirer`) "
+                f"Vous avez déjà {MAX_ACTIVE_IDEAS} idées en attente : retirez-en une (`/idee action:retirer`) "
                 "ou attendez qu'elles soient retenues ou écartées."
             ) from None
         return idea, self.similar_to(idea)
@@ -343,7 +343,7 @@ class TierListService:
         else:
             chosen = [i.id for i in self.ideas.list(actor.guild_id, statuses=(ACTIVE,))]
         if not chosen:
-            raise IdeaError("Aucune idée en attente à classer : proposez des idées avec `/idee proposer`.")
+            raise IdeaError("Aucune idée en attente à classer : proposez des idées avec `/idee action:proposer`.")
         if len(chosen) > MAX_TIERLIST_ITEMS:
             raise IdeaError(f"Au plus {MAX_TIERLIST_ITEMS} idées par tier list ({len(chosen)} choisies) : précisez `idees`.")
         return self.repo.create(actor.guild_id, title, chosen, actor.user_id, meeting_id)
@@ -409,7 +409,7 @@ class TierListService:
     def results(self, tierlist_id: int, actor: Actor) -> dict:
         tierlist = self.get(tierlist_id, actor)
         if tierlist.status != "closed" or tierlist.results_data is None:
-            raise IdeaError("Les résultats restent masqués jusqu'à la clôture de la tier list (`/tierlist cloturer`).")
+            raise IdeaError("Les résultats restent masqués jusqu'à la clôture de la tier list (`/tierlist action:cloturer`).")
         return tierlist.results_data
 
 

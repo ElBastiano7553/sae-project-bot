@@ -54,7 +54,7 @@ def idea_embed(idea: Idea, similar: list[tuple[Idea, float]] = (), history: list
     if similar:
         add_field(embed, "Idées proches déjà au catalogue", "\n".join(
             f"#{o.id} {_md(o.name)} ({int(score * 100)} %)" for o, score in similar
-        ) + "\nRegroupez-les avec `/idee regrouper` si c'est la même idée.")
+        ) + "\nRegroupez-les avec `/idee action:regrouper` si c'est la même idée.")
     if history:
         add_field(embed, "Historique", "\n".join(f"{h['at'][:16]} · {_md(h['user_name'])} · {h['action']}" for h in history[:8]))
     return embed
@@ -65,7 +65,7 @@ def catalogue_pages(families: list[tuple[Idea, list[Idea]]], title: str) -> list
     for head, members in families:
         lines.append(idea_line(head))
         lines += [f"  ↳ {idea_line(m)}" for m in members]
-    chunks = limits.chunk_lines(lines or ["Aucune idée pour l'instant : `/idee proposer`."], limits.EMBED_DESCRIPTION - 200)
+    chunks = limits.chunk_lines(lines or ["Aucune idée pour l'instant : `/idee action:proposer`."], limits.EMBED_DESCRIPTION - 200)
     total = sum(1 + len(m) for _, m in families)
     return [make_embed(f"{title} ({total})", chunk, footer=f"Page {i}/{len(chunks)} · Samae") for i, chunk in enumerate(chunks, 1)]
 
@@ -139,7 +139,7 @@ def results_embeds(tierlist: TierList, data: dict) -> list[discord.Embed]:
     if extremes:
         add_field(last, "Avis extrêmes (anonymes)", "\n".join(extremes))
     if data.get("controversial"):
-        add_field(last, "À débattre", "Idées controversées ou à égalité : `/debat controverses tierlist:" f"{tierlist.id}`.")
+        add_field(last, "À débattre", "Idées controversées ou à égalité : `/debat action:controverses tierlist:" f"{tierlist.id}`.")
     return embeds
 
 

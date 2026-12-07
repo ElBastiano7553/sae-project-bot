@@ -58,7 +58,7 @@ def interaction(bot, user, channel):
 async def submit_idea(bot, channel, user, name, genre="Plateforme", style="Solo", description=""):
     cog = bot.get_cog("IdeasCog")
     i = interaction(bot, user, channel)
-    await cog.idea_propose.callback(cog, i)
+    await cog.idea_propose(i)
     modal = i.response.sent[0]["modal"]
     assert isinstance(modal, IdeaModal)
     submit = interaction(bot, user, channel)
@@ -84,12 +84,12 @@ async def test_tierlist_full_flow_keeps_votes_hidden(env):
     await submit_idea(bot, channel, CHLOE, "Beta", genre="B")
     cog = bot.get_cog("IdeasCog")
     create = interaction(bot, ADMIN, channel)
-    await cog.tl_create.callback(cog, create, titre="Concepts", idees=None, reunion=None)
+    await cog.tl_create(create, titre="Concepts", idees=None, reunion=None)
     assert create.response.sent[0]["allowed_mentions"] is not None
     tl_id = bot.tierlists_repo.list(GUILD_ID)[0].id
 
     vote = interaction(bot, BOB, channel)
-    await cog.tl_vote.callback(cog, vote, tierlist=tl_id)
+    await cog.tl_vote(vote, tierlist=tl_id)
     view = vote.response.sent[0]["view"]
     assert isinstance(view, BallotView) and len(view.items) == 2
     validate_button = [c for c in view.children if isinstance(c, discord.ui.Button) and c.label.startswith("Valider")][0]
@@ -104,16 +104,16 @@ async def test_tierlist_full_flow_keeps_votes_hidden(env):
     assert click.response.edited[0]["view"] is None
 
     rank = interaction(bot, CHLOE, channel)
-    await cog.tl_rank.callback(cog, rank, tierlist=tl_id, idee=view.items[0].id, rang=discord.app_commands.Choice(name="A", value="A"))
+    await cog.tl_rank(rank, tierlist=tl_id, idee=view.items[0].id, rang=discord.app_commands.Choice(name="A", value="A"))
     assert "classée **A**" in text_of(rank.response.sent[0]["embeds"][0])
 
     progress = interaction(bot, CHLOE, channel)
-    await cog.tl_progress.callback(cog, progress, tierlist=tl_id)
+    await cog.tl_progress(progress, tierlist=tl_id)
     shown = text_of(progress.response.sent[0]["embed"])
     assert "1 bulletin(s) validé(s), 1 en cours" in shown and "→ **S**" not in shown
 
     close = interaction(bot, ADMIN, channel)
-    await cog.tl_close.callback(cog, close, tierlist=tl_id)
+    await cog.tl_close(close, tierlist=tl_id)
     confirm = close.response.sent[0]["view"]
     assert isinstance(confirm, ConfirmView)
     await confirm._on_confirm(close)
@@ -127,18 +127,18 @@ async def test_debate_confirmation_requires_confirm_view(env):
     await submit_idea(bot, channel, BOB, "Clivante")
     cog = bot.get_cog("IdeasCog")
     opened = interaction(bot, CHLOE, channel)
-    await cog.debate_open.callback(cog, opened, sujet=None, idee=1, tierlist=None, reunion=None)
+    await cog.debate_open(opened, sujet=None, idee=1, tierlist=None, reunion=None)
     debate_id = bot.debates_repo.list(GUILD_ID)[0].id
     tiebreak = interaction(bot, ADMIN, channel)
-    await cog.debate_tiebreak.callback(cog, tiebreak, debat=debate_id, options="Garder ; Abandonner")
+    await cog.debate_tiebreak(tiebreak, debat=debate_id, options="Garder ; Abandonner")
     vote = interaction(bot, BOB, channel)
-    await cog.debate_vote.callback(cog, vote, debat=debate_id)
+    await cog.debate_vote(vote, debat=debate_id)
     assert isinstance(vote.response.sent[0]["view"], OptionVoteView)
     propose = interaction(bot, BOB, channel)
-    await cog.debate_propose.callback(cog, propose, debat=debate_id, decision="On garde", idee_statut=None)
+    await cog.debate_propose(propose, debat=debate_id, decision="On garde", idee_statut=None)
     assert bot.debates_repo.get(debate_id).status == "proposed"
     confirm = interaction(bot, ADMIN, channel)
-    await cog.debate_confirm.callback(cog, confirm, debat=debate_id)
+    await cog.debate_confirm(confirm, debat=debate_id)
     assert bot.debates_repo.get(debate_id).status == "proposed"  # rien tant que le bouton n'est pas cliqué
     await confirm.response.sent[0]["view"]._on_confirm(confirm)
     assert bot.debates_repo.get(debate_id).decision == "On garde"

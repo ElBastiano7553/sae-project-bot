@@ -18,7 +18,7 @@ from src.discord_bot.bot import EXTENSIONS, SaeBot
 from src.discord_bot.single_command import ignored_options_note, missing_options
 from tests.test_command_handlers import GUILD_ID, FakeInteraction, embed_text
 
-SINGLE_COMMANDS = {"admin", "refonte", "ia"}
+SINGLE_COMMANDS = {"admin", "refonte", "ia", "idee", "tierlist", "debat"}
 
 
 @pytest.fixture

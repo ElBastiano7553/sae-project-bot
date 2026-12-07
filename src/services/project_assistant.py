@@ -124,7 +124,7 @@ class ProjectAssistant:
             reply = getattr(self, f"_{intent}")(question, actor)
         if len(reply.lines) > MAX_LINES:
             hidden = len(reply.lines) - MAX_LINES
-            reply.lines = [*reply.lines[:MAX_LINES], f"… et {hidden} de plus (voir `/suivi` ou `/idee catalogue`)."]
+            reply.lines = [*reply.lines[:MAX_LINES], f"… et {hidden} de plus (voir `/suivi` ou `/idee action:catalogue`)."]
         return reply
 
     # --- Sources ----------------------------------------------------------------------

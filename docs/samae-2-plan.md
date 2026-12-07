@@ -62,8 +62,8 @@ Le détail des colonnes du lot 1 est dans [meetings.md](meetings.md).
 | Lot | Commandes |
 |---|---|
 | 1 | `/reunion creer`, `voir`, `liste`, `rejoindre`, `quitter`, `inviter`, `demarrer`, `suivante`, `precedente`, `progression`, `point`, `decision`, `reserve`, `action`, `terminer`, `annuler`, `compte-rendu` (+ boutons du panneau) |
-| 2 | `/idee proposer`, `voir`, `chercher`, `modifier`, `retirer`, `associer`, `fusionner` ; `/reunion classer` (+ boutons S à F) et `/classement …` (progression, ma participation, clôture, résultats) |
-| 3 | `/debat sujets`, `/debat departage`, `/debat decider` ; `/sondage creer`, `cloturer` ; `/roles panneau`, `autoriser`, `retirer` ; `/ressources ajouter`, `chercher`, `modifier`, `retirer` |
+| 2 | `/idee action:proposer`, `voir`, `chercher`, `modifier`, `retirer`, `associer`, `fusionner` ; `/reunion classer` (+ boutons S à F) et `/classement …` (progression, ma participation, clôture, résultats) |
+| 3 | `/debat sujets`, `/debat action:departage`, `/debat decider` ; `/sondage creer`, `cloturer` ; `/roles panneau`, `autoriser`, `retirer` ; `/ressources ajouter`, `chercher`, `modifier`, `retirer` |
 | 4 | Aucune nouvelle commande : harmonisation, pagination, erreurs, documentation. |
 
 ## 5. Plan par lot

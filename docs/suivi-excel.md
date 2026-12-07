@@ -49,7 +49,7 @@ Après l'import, **la base de Samae fait référence**. Le classeur n'est jamais
     sauvegarde avant) ou la refuse ;
   - une **décision officielle n'est jamais ajoutée ou modifiée sans validation humaine**, même
     proposée par un administrateur ; seule exception, une décision de débat déjà confirmée par un
-    administrateur (`/debat confirmer`) est enregistrée comme validée ;
+    administrateur (`/debat action:confirmer`) est enregistrée comme validée ;
   - un statut doit appartenir à la liste déroulante de la colonne (ou aux valeurs déjà présentes) ;
   - si la ligne a changé entre la proposition et la validation, la validation est refusée.
 - **Identifiants** : une nouvelle ligne reçoit l'identifiant suivant selon le motif détecté
