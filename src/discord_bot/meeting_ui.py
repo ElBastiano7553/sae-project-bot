@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
+from dataclasses import dataclass
 
 import discord
 
@@ -54,7 +55,20 @@ BUTTONS = {
     "prev": ("Étape précédente", discord.ButtonStyle.secondary),
     "next": ("Étape suivante", discord.ButtonStyle.primary),
     "finish": ("Terminer", discord.ButtonStyle.danger),
+    # Enregistrement vocal (1.18.0) : même règles que /rec, droits revérifiés au clic.
+    "rec": ("Enregistrer", discord.ButtonStyle.success),
+    "recstop": ("Arrêter l'enregistrement", discord.ButtonStyle.danger),
+    "transcript": ("Transcription", discord.ButtonStyle.secondary),
 }
+
+
+@dataclass(frozen=True)
+class RecordingState:
+    """Ce que le panneau montre de l'enregistrement vocal (None : fonction absente, aucune ligne de boutons)."""
+
+    enabled: bool  # MEETING_VOICE activé sur ce bot : on peut lancer ou arrêter
+    active: bool  # un enregistrement de cette réunion est en cours
+    has_transcript: bool  # au moins une transcription non supprimée
 
 
 def _text(value: str) -> str:
@@ -272,8 +286,12 @@ class MeetingButton(discord.ui.DynamicItem[discord.ui.Button], template=BUTTON_T
                 log.warning("Impossible de signaler l'erreur du bouton de réunion", exc_info=True)
 
 
-def panel_view(detail: MeetingDetail) -> discord.ui.View:
-    """Boutons adaptés à l'état de la réunion (les droits sont revérifiés à chaque clic)."""
+def panel_view(detail: MeetingDetail, recording: RecordingState | None = None) -> discord.ui.View:
+    """Boutons adaptés à l'état de la réunion (les droits sont revérifiés à chaque clic).
+
+    ``recording`` : troisième ligne « enregistrement » (Enregistrer ou Arrêter, Transcription), seulement si la
+    fonction est activée ou si la réunion a déjà une transcription.
+    """
     m = detail.meeting
     view = discord.ui.View(timeout=None)
 
@@ -291,6 +309,11 @@ def panel_view(detail: MeetingDetail) -> discord.ui.View:
         add("prev", 1)
         add("next", 1)
         add("finish", 1)
+    if recording is not None:
+        if recording.enabled and (recording.active or m.status in (PLANNED, RUNNING)):
+            add("recstop" if recording.active else "rec", 2)
+        if recording.has_transcript:
+            add("transcript", 2)
     return view
 
 

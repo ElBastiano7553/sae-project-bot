@@ -10,7 +10,7 @@ from src.discord_bot.help_ui import collect_commands
 from src.services.help import HELP_ENTRIES
 
 ADMIN_COMMANDS = {"admin", "refonte", "setup"}
-PUBLIC_COMMANDS = {"aide", "etat", "roles", "activite", "projet", "ia", "reunion", "idee", "tierlist", "debat", "suivi", "samae"}
+PUBLIC_COMMANDS = {"aide", "etat", "roles", "activite", "projet", "ia", "reunion", "rec", "idee", "tierlist", "debat", "suivi", "samae"}
 # Musique retirée en 1.13.0 : aucune de ces commandes ne doit revenir.
 REMOVED_MUSIC_COMMANDS = {
     "musique", "play", "pause", "resume", "skip", "stop", "queue", "nowplaying", "volume", "shuffle", "remove",
@@ -90,7 +90,7 @@ ADMIN_SUBCOMMANDS = {
     # 1.15.0 : synchronisation avec le dépôt GitHub.
     "suivi synchroniser", "suivi enregistrer",
     # 1.18.0 : enregistrement vocal des réunions.
-    "reunion enregistrer", "reunion supprimer-transcription",
+    "rec enregistrer", "rec supprimer-transcription",
 }
 
 

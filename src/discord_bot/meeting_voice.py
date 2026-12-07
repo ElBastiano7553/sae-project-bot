@@ -90,10 +90,39 @@ class RecordingOptOutButton(discord.ui.DynamicItem[discord.ui.Button], template=
         await interaction.response.send_message(text, ephemeral=True)
 
 
+class RecordingStopButton(discord.ui.DynamicItem[discord.ui.Button], template=r"samae:rec:(?P<id>\d+):stop"):
+    """Bouton « Arrêter l'enregistrement » de l'annonce : responsable de la réunion ou administrateur (vérifié au clic)."""
+
+    def __init__(self, recording_id: int) -> None:
+        super().__init__(
+            discord.ui.Button(
+                label="Arrêter l'enregistrement",
+                emoji="⏹️",
+                style=discord.ButtonStyle.danger,
+                custom_id=f"samae:rec:{recording_id}:stop",
+            )
+        )
+        self.recording_id = recording_id
+
+    @classmethod
+    async def from_custom_id(cls, interaction: discord.Interaction, item: discord.ui.Button, match: re.Match[str], /):
+        return cls(int(match["id"]))
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        recordings: MeetingRecordingService = interaction.client.meeting_recordings  # type: ignore[attr-defined]
+        recording = recordings.get(self.recording_id)
+        cog = interaction.client.get_cog("MeetingsCog")  # type: ignore[attr-defined]
+        if recording is None or not recording.active or cog is None:
+            await interaction.response.send_message("Cet enregistrement est déjà terminé.", ephemeral=True)
+            return
+        await cog.arreter_enregistrement(interaction, recording.meeting_id)
+
+
 def optout_view(recording_id: int) -> discord.ui.View:
     view = discord.ui.View(timeout=None)
     view.add_item(RecordingOptOutButton(recording_id, "off"))
     view.add_item(RecordingOptOutButton(recording_id, "on"))
+    view.add_item(RecordingStopButton(recording_id))
     return view
 
 
@@ -216,7 +245,8 @@ class MeetingVoice:
                 raise MeetingError("La connexion vocale n'a pas abouti (moteur ou Discord) : enregistrement annulé.") from exc
             self.service.confirm_started(recording.id)
             log.info("Enregistrement %s lancé (réunion %s) par l'administrateur %s", recording.id, detail.meeting.id, actor.user_id)
-            return self.service.get(recording.id) or recording
+        await self.refresh_panel(detail.meeting.id)  # « Enregistrer » devient « Arrêter l'enregistrement »
+        return self.service.get(recording.id) or recording
 
     async def stop_by(self, recording: Recording, actor: Actor) -> Recording:
         async with self.lock:
@@ -240,6 +270,17 @@ class MeetingVoice:
                 log.warning("Départ du salon vocal impossible (enregistrement %s)", recording.id, exc_info=True)
         channel = self.bot.get_channel(recording.voice_channel_id)
         await self._notify(channel, reason)
+        await self.refresh_panel(recording.meeting_id)
+
+    async def refresh_panel(self, meeting_id: int) -> None:
+        """Met à jour les boutons du panneau de la réunion (Enregistrer / Arrêter / Transcription)."""
+        cog = self.bot.get_cog("MeetingsCog")
+        if cog is None:
+            return
+        try:
+            await cog.refresh_panel(self.bot.meetings.get(meeting_id))
+        except Exception:
+            log.warning("Panneau de la réunion %s non actualisé après l'enregistrement", meeting_id, exc_info=True)
 
     async def _notify(self, channel: Any, reason: str) -> None:
         if isinstance(channel, discord.VoiceChannel):
@@ -419,6 +460,10 @@ class MeetingVoice:
         recording = self.service.active()
         guild = self.bot.get_guild(recording.guild_id) if recording and recording.guild_id else None
         channel_id = d.get("channel_id")
+        if channel_id is None and recording is None and payload.get("op") == 4:
+            # Départ demandé par le moteur après un arrêt : Samae a déjà quitté le salon, rien à faire.
+            log.debug("Moteur vocal : départ du salon déjà effectué")
+            return
         allowed = (payload.get("op") == 4 and guild is not None and str(d.get("guild_id")) == str(guild.id)
                    and (channel_id is None or str(channel_id) == str(recording.voice_channel_id)))  # type: ignore[union-attr]
         if not allowed:

@@ -3,12 +3,16 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.18.0 (07/12/2026, branche `feature/reunion-enregistrement`, non fusionnée)
+## 1.18.0 (07/12/2026, branche `feature/reunion-enregistrement`, fusionnée dans `main`)
 
 - **Enregistrement et transcription des réunions** (désactivé par défaut, `MEETING_VOICE_*`) :
-  `/reunion action:enregistrer` (admin), `arreter-enregistrement` (responsable ou admin), `transcription`
-  (responsable ou admin, fichier texte), `supprimer-transcription` (admin, confirmation). Guide :
-  `docs/reunion-enregistrement.md`.
+  commande `/rec` (`enregistrer` admin, `arreter` responsable ou admin, `transcription` responsable ou admin,
+  fichier texte, `supprimer-transcription` admin avec confirmation) et surtout des **boutons** : ligne
+  « Enregistrer / Arrêter l'enregistrement / Transcription » sur le panneau de la réunion (mise à jour toute
+  seule), « Arrêter l'enregistrement » sur l'annonce du salon vocal, « Supprimer la transcription » sous le
+  fichier (admin, confirmation). Guide : `docs/reunion-enregistrement.md`.
+- Validé sur Discord avec le bot de test (lancement, arrêt, transcription) ; départ en double du salon après un
+  arrêt plus signalé comme une erreur.
 - Architecture validée en phase 0 : Samae garde l'unique connexion Gateway et relaie sa session vocale
   (`BridgeVoiceProtocol`) au moteur vocal du PC par un pont WebSocket authentifié (protocole v1, adresse
   locale ou Tailscale seulement) ; transcription locale faster-whisper, aucun audio conservé, texte acquitté

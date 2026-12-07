@@ -35,18 +35,31 @@ Garde-fous toujours actifs :
 - les bots ne sont jamais écoutés ;
 - quitter le salon suffit aussi.
 
-## Commandes (`/reunion`)
+## Boutons et commande `/rec`
+
+Le plus simple, ce sont les **boutons** (les droits sont vérifiés à chaque clic) :
+
+| Où | Bouton | Qui |
+|---|---|---|
+| Panneau de la réunion (réunion prévue ou en cours) | **Enregistrer** : rejoint **votre** salon vocal (rejoignez-le d'abord) | admin |
+| Panneau, pendant l'enregistrement | **Arrêter l'enregistrement** | responsable ou admin |
+| Annonce dans le chat du salon vocal | **Ne pas m'enregistrer** / **Annuler mon refus** · **Arrêter l'enregistrement** | chacun · responsable ou admin |
+| Panneau, dès qu'il y a du texte | **Transcription** : fichier texte, visible par vous seul | responsable ou admin |
+| Sous le fichier de transcription | **Supprimer la transcription** (confirmation) | admin |
+
+Le panneau se met à jour tout seul quand l'enregistrement démarre ou s'arrête. La commande `/rec` fait la même
+chose, en secours (panneau supprimé, autre salon) :
 
 | Action | Qui | Effet |
 |---|---|---|
 | `enregistrer [reunion]` | admin | Rejoint **votre** salon vocal et lance l'enregistrement (réunion prévue ou en cours, un seul enregistrement à la fois). |
-| `arreter-enregistrement [reunion]` | responsable ou admin | Arrête l'enregistrement et quitte le salon. |
+| `arreter [reunion]` | responsable ou admin | Arrête l'enregistrement et quitte le salon. |
 | `transcription [reunion]` | responsable ou admin | Fichier texte de la transcription (réponse éphémère). |
 | `supprimer-transcription [reunion]` | admin | Supprime définitivement le texte, après confirmation. |
 
 Arrêt automatique : salon vocal vide depuis 1 minute, réunion terminée ou annulée, Samae retiré du salon,
 moteur vocal injoignable depuis 5 minutes (état « échec »). Si Samae redémarre pendant un enregistrement,
-celui-ci est noté « interrompu » au démarrage (relancez `enregistrer`).
+celui-ci est noté « interrompu » au démarrage (relancez avec le bouton **Enregistrer**).
 
 ## Données
 
@@ -104,9 +117,10 @@ Dans `claude-meeting-assistant` : copier `voice-engine.env.example` en `voice-en
 jeton dans `ENGINE_BRIDGE_TOKEN`, puis :
 
 ```powershell
-cd D:\developpement\projets\claude-meeting-assistant\bot ; npx tsx src/poc/engine.ts
+cd D:\developpement\projets\claude-meeting-assistant\bot ; npx.cmd tsx src/poc/engine.ts
 ```
 
+`npx.cmd` et non `npx` : sous Windows, PowerShell bloque le script `npx.ps1` (politique d'exécution).
 Attendre « transcription locale prête » puis « pont connecté ». Le moteur se reconnecte seul si Samae redémarre.
 
 ## Limites connues

@@ -433,3 +433,74 @@ async def test_report_prefers_the_minutes_channel_after_redesign(env):
     url, problem = await cog.publish_report(bot.meetings.get(meeting.id))
     assert problem is None and "/300/" in url
     assert channels[300].messages and not channels[DECISIONS_CHANNEL_ID].messages
+
+
+# --- Enregistrement vocal : boutons du panneau et /rec (1.18.0) ------------------------------------
+
+
+def actions_of(view: discord.ui.View) -> list[str]:
+    return [cid.split(":")[3] for cid in button_ids(view)]
+
+
+async def test_recording_row_only_when_enabled_or_already_recorded(env):
+    bot, cog, channels = env
+    await create(bot, cog, channels)
+    meeting = bot.meetings.repo.list()[0]
+    detail = bot.meetings.get(meeting.id)
+    assert "rec" not in actions_of(cog._view(detail))  # fonction désactivée, jamais enregistrée : panneau inchangé
+    bot.meeting_voice = object()  # fonction activée (le moteur n'est pas utilisé ici)
+    assert actions_of(cog._view(detail))[-1] == "rec"
+    # Enregistrement en cours : « Arrêter l'enregistrement » et « Transcription » remplacent « Enregistrer ».
+    recording_id = bot.meeting_recordings.repo.start(meeting_id=meeting.id, guild_id=GUILD_ID, voice_channel_id=900,
+                                                     actor=(LEADER_ID, "Alice"))
+    assert actions_of(cog._view(detail))[-2:] == ["recstop", "transcript"]
+    # Terminé sans aucun texte : plus de bouton « Transcription ».
+    bot.meeting_recordings.end(recording_id, "stopped", "test")
+    assert actions_of(cog._view(detail))[-1] == "rec"
+    bot.meeting_voice = None
+
+
+async def test_record_button_refused_to_non_admins(env):
+    bot, cog, channels = env
+    await create(bot, cog, channels)
+    meeting = bot.meetings.repo.list()[0]
+    click = FakeInteraction(bot, LEADER, channels[CHANNEL_ID])
+    await cog.handle_button(click, meeting.id, "rec", meeting.revision)
+    sent = click.response.sent[0]
+    assert sent["ephemeral"] and "administrateur" in sent["embed"].description
+    assert bot.meeting_recordings.active() is None
+
+
+async def test_transcript_button_for_the_leader_without_delete_button(env):
+    bot, cog, channels = env
+    await create(bot, cog, channels)
+    meeting = bot.meetings.repo.list()[0]
+    recording_id = bot.meeting_recordings.repo.start(meeting_id=meeting.id, guild_id=GUILD_ID, voice_channel_id=900,
+                                                     actor=(LEADER_ID, "Alice"))
+    bot.meeting_recordings.add_segment(recording_id, {"seq": 1, "user_id": str(MEMBER_ID), "started_at": "2026-12-07T10:00:00Z",
+                                                      "duration_ms": 900, "text": "Bonjour"}, "Bob")
+    bot.meeting_recordings.end(recording_id, "stopped", "test")
+    click = FakeInteraction(bot, LEADER, channels[CHANNEL_ID])
+    await cog.handle_button(click, meeting.id, "transcript", meeting.revision)
+    sent = click.response.sent[0]
+    assert sent["ephemeral"] and sent["file"].filename.endswith(".txt") and "view" not in sent  # pas admin : pas de suppression
+    refused = FakeInteraction(bot, MEMBER, channels[CHANNEL_ID])
+    await cog.handle_button(refused, meeting.id, "transcript", meeting.revision)
+    assert "file" not in refused.response.sent[0]
+
+
+async def test_stop_button_of_a_finished_recording(env):
+    from src.discord_bot.meeting_voice import RecordingStopButton, optout_view
+
+    bot, cog, channels = env
+    await create(bot, cog, channels)
+    meeting = bot.meetings.repo.list()[0]
+    recording_id = bot.meeting_recordings.repo.start(meeting_id=meeting.id, guild_id=GUILD_ID, voice_channel_id=900,
+                                                     actor=(LEADER_ID, "Alice"))
+    bot.meeting_recordings.end(recording_id, "stopped", "test")
+    assert [item.item.custom_id for item in optout_view(recording_id).children][-1] == f"samae:rec:{recording_id}:stop"
+    match = re.fullmatch(RecordingStopButton.__discord_ui_compiled_template__, f"samae:rec:{recording_id}:stop")
+    button = await RecordingStopButton.from_custom_id(None, None, match)
+    click = FakeInteraction(bot, LEADER, channels[CHANNEL_ID])
+    await button.callback(click)
+    assert "déjà terminé" in click.response.sent[0]["content"]

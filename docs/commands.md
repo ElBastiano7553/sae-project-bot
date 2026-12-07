@@ -18,7 +18,8 @@ les réunions, `/admin` tout ce qui concerne l'administration, etc.
 | `/activite` | tous | commande simple depuis 1.16.0, option `vue` : Résumé (défaut), Événements, Stats, Contributions |
 | `/projet` *(1.5.0)* | tous ; `modifier`, `ajouter`, `configurer`, `diagnostic` : admins | `liste`, `details`, `modifier` (1.6.0), `ajouter` (1.7.0), `configurer` (1.9.0, [github-app.md](github-app.md) ; GitLab avec `projet:` en 1.10.0, [gitlab-app.md](gitlab-app.md)), `diagnostic` ([projets.md](projets.md#2-bis-un-projet-ne-reçoit-pas-ses-notifications-projet-diagnostic)) ; voir [projets.md](projets.md) |
 | `/ia` | tous | `question`, `bilan`, `relecture` |
-| `/reunion` | tous | `aide`, `creer`, `voir`, `liste`, `rejoindre`, `quitter`, `inviter`, `animer`, `progression`, `ajouter-point`, `ajouter-decision`, `ajouter-reserve`, `ajouter-action`, `terminer`, `annuler`, `compte-rendu`, `enregistrer`, `arreter-enregistrement`, `transcription`, `supprimer-transcription` |
+| `/reunion` | tous | `aide`, `creer`, `voir`, `liste`, `rejoindre`, `quitter`, `inviter`, `animer`, `progression`, `ajouter-point`, `ajouter-decision`, `ajouter-reserve`, `ajouter-action`, `terminer`, `annuler`, `compte-rendu` |
+| `/rec` *(1.18.0)* | tous ; `enregistrer`, `supprimer-transcription` : admins | `enregistrer`, `arreter`, `transcription`, `supprimer-transcription` (aussi par les boutons du panneau de la réunion) ; voir [reunion-enregistrement.md](reunion-enregistrement.md) |
 | `/admin` | admins | `installer`, `actualiser`, `reconstruire`, `messages`, `annonce`, `config`, `diagnostic`, `historique`, `sauvegarde` |
 | `/refonte` | admins | `lancer`, `retour`, `journal` |
 
@@ -146,10 +147,18 @@ défaut, la réunion prévue ou en cours de ce salon (ou celle dont vous êtes p
 | `/reunion action:ajouter-action description responsable [echeance]` | participants | Ajoute une action à faire et son responsable (réunion en cours). |
 | `/reunion action:terminer` · `annuler` | responsable ou admin | Clôture après confirmation (2 min) ; `terminer` fige et publie le compte rendu. |
 | `/reunion action:compte-rendu [reunion] [publier]` | tous ; `publier` : responsable ou admin | Compte rendu paginé (aperçu provisoire avant la fin) ; `publier:True` republie un compte rendu supprimé. |
-| `/reunion action:enregistrer [reunion]` | admins | Rejoint votre salon vocal et transcrit la réunion (transcription locale sur le PC de l'équipe, aucun audio conservé, bouton « Ne pas m'enregistrer »). Guide : [reunion-enregistrement.md](reunion-enregistrement.md). |
-| `/reunion action:arreter-enregistrement [reunion]` | responsable ou admin | Arrête l'enregistrement (automatique si le salon se vide ou si la réunion est close). |
-| `/reunion action:transcription [reunion]` | responsable ou admin | Transcription en fichier texte (réponse éphémère). |
-| `/reunion action:supprimer-transcription [reunion]` | admins | Supprime définitivement le texte transcrit, après confirmation. |
+
+### Enregistrement vocal : `/rec` (1.18.0)
+
+Le plus simple : les boutons **Enregistrer**, **Arrêter l'enregistrement** et **Transcription** du panneau de la
+réunion. `/rec` fait la même chose. Guide : [reunion-enregistrement.md](reunion-enregistrement.md).
+
+| Commande | Qui | Effet |
+|---|---|---|
+| `/rec action:enregistrer [reunion]` | admins | Rejoint votre salon vocal et transcrit la réunion (transcription locale sur le PC de l'équipe, aucun audio conservé, bouton « Ne pas m'enregistrer »). |
+| `/rec action:arreter [reunion]` | responsable ou admin | Arrête l'enregistrement (aussi par le bouton de l'annonce ; automatique si le salon se vide ou si la réunion est close). |
+| `/rec action:transcription [reunion]` | responsable ou admin | Transcription en fichier texte (réponse éphémère ; bouton de suppression pour un admin). |
+| `/rec action:supprimer-transcription [reunion]` | admins | Supprime définitivement le texte transcrit, après confirmation. |
 
 ## Idées, tier lists et débats : `/idee`, `/tierlist`, `/debat` (1.14.0)
 

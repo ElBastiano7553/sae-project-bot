@@ -334,20 +334,21 @@ Préparation : `MEETING_VOICE_*` dans le `.env` de Samae, `voice-engine.env` sur
 (voir [reunion-enregistrement.md](reunion-enregistrement.md)). Deux personnes prévenues, dans un salon vocal de test.
 
 - [ ] Démarrage de Samae : « Enregistrement des réunions : activée » ; moteur : « pont connecté ».
-- [ ] Membre non admin : `/reunion action:enregistrer` refusé.
+- [ ] Le panneau de la réunion a une ligne **Enregistrer** ; `/rec` existe, `/reunion` n'a plus d'action d'enregistrement.
+- [ ] Membre non admin : bouton **Enregistrer** (et `/rec action:enregistrer`) refusé.
 - [ ] Admin hors salon vocal : « Rejoignez d'abord le salon vocal… ».
 - [ ] Moteur arrêté : « Le moteur vocal du PC n'est pas connecté ».
-- [ ] Admin dans le salon, réunion créée : annonce + boutons dans le chat du salon vocal, Samae rejoint le salon (muet).
+- [ ] Admin dans le salon, réunion créée, bouton **Enregistrer** : annonce + boutons (dont **Arrêter l'enregistrement**) dans le chat du salon vocal, Samae rejoint le salon (muet), le panneau montre **Arrêter l'enregistrement** et **Transcription**.
 - [ ] Chacun parle ; un nouvel arrivant reçoit l'avis avec les boutons.
 - [ ] « Ne pas m'enregistrer » puis parler : rien de cette personne dans la transcription ; « Annuler mon refus » : de nouveau transcrite.
 - [ ] Un bot (s'il y en a un) dans le salon : jamais transcrit.
 - [ ] Couper la liaison (tunnel ou Tailscale) 30 s pendant qu'on parle, puis la rétablir : le moteur revient, aucune phrase perdue ni en double.
 - [ ] `Ctrl+C` puis relance du moteur pendant la réunion : Samae se reconnecte au salon dans les 30 s.
-- [ ] `/reunion action:arreter-enregistrement` (responsable) : Samae quitte le salon, message de fin dans le chat.
-- [ ] `/reunion action:transcription` (responsable) : fichier texte lisible, noms et heures ; refusé pour un simple participant.
+- [ ] Bouton **Arrêter l'enregistrement** du panneau (responsable), puis une autre fois celui de l'annonce : Samae quitte le salon, message de fin dans le chat, le panneau remontre **Enregistrer** ; un simple participant est refusé.
+- [ ] Bouton **Transcription** (responsable) : fichier texte lisible, noms et heures ; refusé pour un simple participant.
 - [ ] Relancer l'enregistrement, quitter tous le salon : arrêt automatique après 1 minute.
 - [ ] Relancer, puis terminer la réunion : l'enregistrement s'arrête.
-- [ ] `/reunion action:supprimer-transcription` (admin) : confirmation, puis transcription vide ; le journal de la réunion garde la trace.
+- [ ] Bouton **Supprimer la transcription** sous le fichier (admin) : confirmation, puis transcription vide, le bouton **Transcription** disparaît du panneau ; le journal de la réunion garde la trace.
 - [ ] Redémarrer Samae pendant un enregistrement : au démarrage, l'enregistrement est « interrompu » et Samae ne reste pas dans le salon.
 - [ ] Aucun fichier audio sur le PC ni sur le VPS ; aucun jeton dans `logs/`.
 
