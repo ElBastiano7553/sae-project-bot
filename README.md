@@ -109,8 +109,8 @@ Les commandes sont regroupées par système : tapez `/` puis le nom du groupe, D
 | `/projet action:ajouter` · `modifier` | admins | enregistrer un projet (adresse du dépôt, confirmation), puis choisir le salon et les filtres de chaque catégorie |
 | `/ia action:question` · `bilan` · `relecture` | tout le monde, si l'IA est activée | réponses de l'IA, éphémères, avec leurs sources |
 | `/reunion action:aide` · `creer` · `voir` · `liste` · `rejoindre` · `quitter` · `progression` · `compte-rendu` | tout le monde | réunions, panneau public mis à jour sur place ([guide](docs/meetings.md)) |
-| `/reunion action:ajouter-point` · `reserve` · `action` | participants | ce qu'on note pendant la réunion |
-| `/reunion action:animer` · `ajouter decision` · `inviter` · `terminer` · `annuler` | responsable de la réunion ou admins | démarrer, changer d'étape, décisions officielles, clôture avec compte rendu |
+| `/reunion action:ajouter-point` · `ajouter-reserve` · `ajouter-action` | participants | ce qu'on note pendant la réunion |
+| `/reunion action:animer` · `ajouter-decision` · `inviter` · `terminer` · `annuler` | responsable de la réunion ou admins | démarrer, changer d'étape, décisions officielles, clôture avec compte rendu |
 | `/admin action:installer` · `actualiser` · `reconstruire` · `messages` · `annonce` | admins | associer les salons, publier et tenir à jour les messages permanents, annonce en cours |
 | `/admin action:config` · `diagnostic` · `historique` · `sauvegarde` | admins | réglages sans secret, permissions par salon et rôles proposés, journal, sauvegarde |
 | `/refonte action:lancer` · `retour` · `journal` | admins | réorganise le serveur selon `config/server.toml` : aperçu, confirmation, suppressions séparées, retour arrière ([guide](docs/refonte.md)) |

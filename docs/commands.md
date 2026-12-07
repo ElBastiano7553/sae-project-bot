@@ -10,7 +10,7 @@ Depuis la version 1.4.0, les commandes sont regroupées par système : **8 comma
 niveau au lieu de 16, chacune avec ses sous-commandes. Taper `/reunion` montre tout ce qui concerne
 les réunions, `/admin` tout ce qui concerne l'administration, etc.
 
-| Groupe | Pour | Sous-commandes |
+| Commande | Pour | Actions (option `action` depuis 1.17.0, sous-commandes avant) |
 |---|---|---|
 | `/aide` | tous | (commande simple) |
 | `/etat` | tous | (commande simple) |
@@ -18,7 +18,7 @@ les réunions, `/admin` tout ce qui concerne l'administration, etc.
 | `/activite` | tous | commande simple depuis 1.16.0, option `vue` : Résumé (défaut), Événements, Stats, Contributions |
 | `/projet` *(1.5.0)* | tous ; `modifier`, `ajouter`, `configurer`, `diagnostic` : admins | `liste`, `details`, `modifier` (1.6.0), `ajouter` (1.7.0), `configurer` (1.9.0, [github-app.md](github-app.md) ; GitLab avec `projet:` en 1.10.0, [gitlab-app.md](gitlab-app.md)), `diagnostic` ([projets.md](projets.md#2-bis-un-projet-ne-reçoit-pas-ses-notifications-projet-diagnostic)) ; voir [projets.md](projets.md) |
 | `/ia` | tous | `question`, `bilan`, `relecture` |
-| `/reunion` | tous | `aide`, `creer`, `voir`, `liste`, `rejoindre`, `quitter`, `inviter`, `animer`, `progression`, `ajouter point·decision·reserve·action`, `terminer`, `annuler`, `compte-rendu` |
+| `/reunion` | tous | `aide`, `creer`, `voir`, `liste`, `rejoindre`, `quitter`, `inviter`, `animer`, `progression`, `ajouter-point`, `ajouter-decision`, `ajouter-reserve`, `ajouter-action`, `terminer`, `annuler`, `compte-rendu` |
 | `/admin` | admins | `installer`, `actualiser`, `reconstruire`, `messages`, `annonce`, `config`, `diagnostic`, `historique`, `sauvegarde` |
 | `/refonte` | admins | `lancer`, `retour`, `journal` |
 
@@ -40,7 +40,7 @@ dépendent pas des noms de commandes et continuent de fonctionner.
 
 ### Anciens noms
 
-| Avant 1.4.0 | Depuis 1.4.0 |
+| Avant 1.4.0 | Nom actuel |
 |---|---|
 | `/help` | `/aide` |
 | `/status`, `/health` | `/etat` |
@@ -51,7 +51,27 @@ dépendent pas des noms de commandes et continuent de fonctionner.
 | `/admin rebuild` · `/admin history` · `/admin backup` | `/admin action:reconstruire` · `/admin action:historique` · `/admin action:sauvegarde` |
 | `/reunion help` | `/reunion action:aide` |
 | `/reunion demarrer` · `suivante` · `precedente` | `/reunion action:animer etape:Démarrer` · `Étape suivante` · `Étape précédente` |
-| `/reunion point` · `decision` · `reserve` · `action` | `/reunion action:ajouter-point` · `decision` · `reserve` · `action` |
+| `/reunion point` · `decision` · `reserve` · `action` | `/reunion action:ajouter-point` · `ajouter-decision` · `ajouter-reserve` · `ajouter-action` |
+
+| Avant 1.17.0 | Depuis 1.17.0 |
+|---|---|
+| `/admin installer` (et chaque sous-commande de `/admin`) | `/admin action:installer` |
+| `/refonte lancer` · `retour` · `journal` | `/refonte action:lancer` · `action:retour` · `action:journal` |
+| `/ia question` · `bilan` · `relecture` | `/ia action:question` · `action:bilan` · `action:relecture` |
+| `/projet liste` (et chaque sous-commande de `/projet`) | `/projet action:liste` |
+| `/idee voir` (et chaque sous-commande de `/idee`) | `/idee action:voir` |
+| `/idee statut idee statut:…` | `/idee action:statut idee nouveau_statut:…` (`statut` reste le filtre de `catalogue`) |
+| `/tierlist voter` (et chaque sous-commande de `/tierlist`) | `/tierlist action:voter` |
+| `/debat ouvrir` (et chaque sous-commande de `/debat`) | `/debat action:ouvrir` |
+| `/reunion creer` (et chaque sous-commande de `/reunion`) | `/reunion action:creer` |
+| `/reunion ajouter point` · `decision` · `reserve` · `action` | `/reunion action:ajouter-point` · `ajouter-decision` · `ajouter-reserve` · `ajouter-action` |
+| `/suivi progression` (et chaque sous-commande de `/suivi`) | `/suivi action:progression` |
+| `/suivi statut onglet cle statut:…` | `/suivi action:statut onglet cle nouveau_statut:…` |
+
+Les autres options gardent leur nom. Discord ne peut plus imposer une option propre à une action ni masquer
+une action d'administration : le bot vérifie les options obligatoires (message qui liste ce qui manque), refuse
+les actions d'administration aux autres membres, et signale par une note éphémère une option sans effet sur
+l'action choisie. Chaque option propre à certaines actions l'annonce dans sa description : « [ouvrir] … ».
 
 | Avant 1.16.0 | Depuis 1.16.0 |
 |---|---|

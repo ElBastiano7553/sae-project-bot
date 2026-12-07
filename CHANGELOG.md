@@ -3,6 +3,20 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
+## 1.17.0 (07/12/2026, branche `claude/commandes-uniques`, non fusionnée)
+
+- `/admin`, `/refonte`, `/ia`, `/projet`, `/idee`, `/tierlist`, `/debat`, `/reunion` et `/suivi` deviennent
+  chacune **une seule commande** : l'option `action` (nom de l'ancienne sous-commande) remplace les
+  sous-commandes. Correspondance dans `docs/commands.md`. Même rendu qu'avant pour chaque action.
+- Renommages : `/reunion ajouter point|decision|reserve|action` → actions `ajouter-point`, `ajouter-decision`,
+  `ajouter-reserve`, `ajouter-action` ; nouveau statut de `/idee action:statut` et `/suivi action:statut` :
+  option `nouveau_statut`. `/suivi action:ajouter` refuse l'onglet CHANGELOG.
+- Tableau d'actions commun (`src/discord_bot/single_command.py`) : actions d'administration refusées aux
+  autres membres, options obligatoires et longueurs propres à chaque action vérifiées par le bot, note
+  éphémère pour une option sans effet. L'autocomplétion d'une option partagée suit l'action choisie.
+- `/aide` liste toujours chaque action (options, accès) sous la forme `/commande action:nom`.
+- Test des limites Discord pour toutes les commandes : 25 options, 25 choix par option, descriptions ≤ 100.
+
 ## 1.16.0 (07/12/2026, branche `claude/activite-unique`, non fusionnée)
 
 - `/activite` devient une seule commande : l'option `vue` (Résumé par défaut, Événements, Stats,

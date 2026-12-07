@@ -326,3 +326,18 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] `/activite vue:Stats recherche:main` : statistiques affichées, avec la note « l'option `recherche` ne s'applique qu'à la vue Événements ».
 - [ ] Membre non admin : `/activite vue:Événements type:Erreurs du bot` refusé.
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
+
+
+## 1.17.0 : une seule commande par système (option `action`)
+
+Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si les anciennes sous-commandes restent affichées.
+
+- [ ] Taper `/admin`, `/refonte`, `/ia`, `/projet`, `/idee`, `/tierlist`, `/debat`, `/reunion`, `/suivi` : plus de sous-commandes, une option `action` dont les choix sont les anciens noms.
+- [ ] `/reunion action:creer titre:Test` puis `/reunion action:ajouter-point texte:Démo` : même panneau et mêmes réponses qu'avant.
+- [ ] `/reunion action:ajouter-decision` sans `texte` : message « Option manquante » qui cite `texte`.
+- [ ] `/reunion action:voir duree:30` : réponse normale, puis la note « l'option `duree` ne sert qu'à l'action creer ».
+- [ ] Membre non admin : `/projet action:ajouter`, `/idee action:statut`, `/tierlist action:creer`, `/debat action:confirmer`, `/suivi action:valider` refusés ; `/admin` et `/refonte` toujours invisibles pour lui.
+- [ ] Autocomplétion : `/projet action:details projet:` (projets visibles), `/suivi action:voir onglet:FEATURES cle:` (lignes de l'onglet), `/suivi action:code cle:` (lignes avec avancement).
+- [ ] `/suivi action:ajouter onglet:CHANGELOG texte:x` : refusé avec « Onglet non modifiable ».
+- [ ] `/idee action:statut idee:1 nouveau_statut:Retenue` (admin) et `/suivi action:statut … nouveau_statut:…` : mêmes effets qu'avant.
+- [ ] `/aide` page Commandes : chaque action apparaît sous la forme `/commande action:nom`, les actions admin seulement pour les admins.
