@@ -100,7 +100,7 @@ Au démarrage, le bot :
 Ouvrez le lien d'invitation de l'étape 2, choisissez votre serveur, puis sur Discord :
 
 1. `/setup etat` (admins) : ce qui fonctionne sur ce serveur, ce qui manque et comment le régler ;
-2. `/aide`, `/reunion creer`, `/projet action:liste`, `/etat` : utilisables tout de suite.
+2. `/aide`, `/reunion action:creer`, `/projet action:liste`, `/etat` : utilisables tout de suite.
 
 Les commandes globales peuvent mettre quelques minutes à apparaître la toute première fois
 (Discord). Redémarrez l'application Discord si elles n'apparaissent pas.

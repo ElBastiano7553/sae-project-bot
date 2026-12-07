@@ -8,18 +8,18 @@ historique et son compte rendu.
 
 ## Déroulement type
 
-1. `/reunion creer titre:Point sprint 3 etapes:Bilan ; Démo ; Planning participants:@Bob @Chloé duree:45`
+1. `/reunion action:creer titre:Point sprint 3 etapes:Bilan ; Démo ; Planning participants:@Bob @Chloé duree:45`
    publie le **panneau** de la réunion dans le salon courant. Les étapes sont
    séparées par « ; ». Les participants se mentionnent avec `@` (Discord propose
    les membres pendant la saisie).
-2. Les autres membres cliquent sur **Rejoindre** (ou `/reunion rejoindre`).
+2. Les autres membres cliquent sur **Rejoindre** (ou `/reunion action:rejoindre`).
 3. Le responsable clique sur **Démarrer** : la première étape passe « en cours ».
 4. Pendant la réunion :
    - **Étape suivante** / **Étape précédente** (responsable) ;
-   - `/reunion ajouter decision texte:… motif:…` (responsable) ;
-   - `/reunion ajouter reserve texte:… type:Désaccord` (participants) ;
-   - `/reunion ajouter action description:… responsable:@Bob echeance:05/11` (participants) ;
-   - `/reunion ajouter point texte:…` ajoute un point à la fin de l'ordre du jour.
+   - `/reunion action:ajouter-decision texte:… motif:…` (responsable) ;
+   - `/reunion action:ajouter-reserve texte:… type:Désaccord` (participants) ;
+   - `/reunion action:ajouter-action description:… responsable:@Bob echeance:05/11` (participants) ;
+   - `/reunion action:ajouter-point texte:…` ajoute un point à la fin de l'ordre du jour.
 5. **Terminer** (après confirmation) : l'étape en cours est marquée traitée, le
    compte rendu est **figé** puis publié dans `#comptes-rendus` (créé par `/refonte`),
    à défaut dans le salon des décisions (`#decisions-et-comptes-rendus` avant la refonte),
@@ -60,7 +60,7 @@ suivante après la fin…) est refusée avec une explication, sans rien modifier
 - Un seul message par réunion, **modifié sur place** à chaque action.
 - S'il est supprimé alors que la réunion est ouverte, il est republié **une fois**
   à la prochaine action, et le nouveau message remplace l'ancien en base.
-- `/reunion voir publier:True` le déplace dans le salon courant : le nouveau panneau
+- `/reunion action:voir publier:True` le déplace dans le salon courant : le nouveau panneau
   est publié avant que l'ancien soit supprimé.
 - Les boutons fonctionnent après un redémarrage : leur identifiant
   (`samae:mtg:<réunion>:<action>:<révision>`) suffit à retrouver la réunion.
@@ -79,12 +79,12 @@ leur motif et leur auteur, réserves et désaccords, actions avec responsable et
 échéance. Les résultats de classements seront ajoutés au lot 2 (les classements
 n'existent pas encore).
 
-- `/reunion compte-rendu` : lecture privée, paginée (boutons **Précédent** / **Suivant**) ; **aperçu
+- `/reunion action:compte-rendu` : lecture privée, paginée (boutons **Précédent** / **Suivant**) ; **aperçu
   provisoire** tant que la réunion n'est pas terminée.
 - À la clôture, le compte rendu est figé dans la base (colonne `meetings.report`,
   dans la même transaction que la clôture) : il ne change plus ensuite.
 - Publication : une page par message, au plus 10 messages ; au-delà, la suite reste
-  lisible avec `/reunion compte-rendu`. `publier:True` republie un compte rendu
+  lisible avec `/reunion action:compte-rendu`. `publier:True` republie un compte rendu
   supprimé, sans doublon s'il existe encore.
 - Les mentions affichées (`@Alice`) ne notifient personne : le bot désactive toutes
   les mentions.
@@ -131,7 +131,7 @@ vérifiée de la base est faite avant la migration.
 
 ## Aide intégrée et apparence (1.2.0)
 
-- `/reunion aide [sujet]` ouvre une aide en 6 pages (créer, participer, animer,
+- `/reunion action:aide [sujet]` ouvre une aide en 6 pages (créer, participer, animer,
   décisions et réserves, terminer, qui peut faire quoi), visible seulement par vous.
 - Une **décision officielle** est réservée au responsable de la réunion et aux admins.
   Proposer une décision pour la faire valider par l'équipe n'existe **pas encore**.

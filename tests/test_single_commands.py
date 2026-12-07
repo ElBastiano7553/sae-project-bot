@@ -18,7 +18,7 @@ from src.discord_bot.bot import EXTENSIONS, SaeBot
 from src.discord_bot.single_command import ignored_options_note, missing_options
 from tests.test_command_handlers import GUILD_ID, FakeInteraction, embed_text
 
-SINGLE_COMMANDS = {"admin", "refonte", "ia", "idee", "tierlist", "debat", "projet"}
+SINGLE_COMMANDS = {"admin", "refonte", "ia", "idee", "tierlist", "debat", "projet", "reunion"}
 
 
 @pytest.fixture
@@ -165,3 +165,12 @@ async def test_admin_actions_are_refused_to_members(bot, name):
 
         await run(command.binding, interaction, key, values, command.extras["actions"])
         assert "réservée aux administrateurs" in embed_text(interaction.response.sent[0]["embed"]), f"{name} {key}"
+
+
+async def test_shared_option_keeps_the_length_of_each_action(bot):
+    """/reunion : texte vaut 100 caractères au plus pour ajouter-point, 500 pour ajouter-decision."""
+    reunion = bot.get_cog("MeetingsCog")
+    interaction = FakeInteraction(bot)
+    await reunion.reunion.callback(reunion, interaction, action=choice("ajouter-point"), texte="x" * 150)
+    text = embed_text(interaction.response.sent[0]["embed"])
+    assert "Option trop longue" in text and "de 2 à 100 caractères" in text

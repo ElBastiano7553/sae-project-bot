@@ -1,4 +1,4 @@
-"""Gestionnaire de réunions (Samae 2.0, lot 1) : groupe /reunion et boutons du panneau.
+"""Gestionnaire de réunions (Samae 2.0, lot 1) : commande /reunion (option action depuis 1.17.0) et boutons du panneau.
 
 Ce cog ne décide rien : il identifie la personne (et si elle est administratrice du
 bot), appelle ``services.meetings`` qui applique les règles, puis met à jour le
@@ -32,6 +32,7 @@ from src.discord_bot.meeting_ui import (
     report_embeds,
 )
 from src.discord_bot.permissions import is_bot_admin
+from src.discord_bot.single_command import Action, action_choices, run
 from src.discord_bot.views import ConfirmView
 from src.services import text_limits as limits
 from src.services.help import MEETING_PAGES
@@ -56,7 +57,7 @@ log = logging.getLogger(__name__)
 # Salon du compte rendu final (clés de config/server.toml, dans l'ordre de préférence) ;
 # à défaut, le salon du panneau. « decisions » reste accepté pour les serveurs d'avant /refonte.
 REPORT_CHANNEL_KEYS = ("comptes_rendus", "decisions")
-# Pages publiées au plus pour un compte rendu (le reste reste lisible avec /reunion compte-rendu).
+# Pages publiées au plus pour un compte rendu (le reste reste lisible avec /reunion action:compte-rendu).
 MAX_REPORT_MESSAGES = 10
 NO_MENTIONS = discord.AllowedMentions.none()
 
@@ -93,18 +94,100 @@ def _member_name(member: discord.abc.User) -> str:
     return getattr(member, "display_name", None) or str(member)
 
 
-class MeetingsCog(commands.Cog):
-    reunion = app_commands.Group(
-        name="reunion", description="Réunions : ordre du jour, décisions, actions et compte rendu", guild_only=True
-    )
-    # Ce qu'on note pendant la réunion : /reunion ajouter point|decision|reserve|action.
-    ajouter = app_commands.Group(
-        name="ajouter", description="Ajouter un point, une décision, une réserve ou une action", parent=reunion
-    )
+REUNION_ACTIONS = {
+    "creer": Action("creer", 'Créer une réunion et publier son panneau dans ce salon',
+                    ("titre", "objectifs", "etapes", "responsable", "participants", "duree", "description"),
+                    ("titre",)),
+    "voir": Action("voir", 'Afficher une réunion (et, pour le responsable, déplacer son panneau ici)',
+                   ("reunion", "publier")),
+    "liste": Action("liste", 'Lister les réunions', ("statut",)),
+    "rejoindre": Action("rejoindre", 'Rejoindre une réunion', ("reunion",)),
+    "quitter": Action("quitter", 'Quitter une réunion', ("reunion",)),
+    "inviter": Action("inviter", 'Ajouter un participant (responsable ou admin)', ("membre", "reunion"), ("membre",)),
+    "animer": Action("animer", "Démarrer la réunion ou changer d'étape (responsable ou admin)",
+                     ("etape", "reunion"), ("etape",)),
+    "progression": Action("progression", 'Progression de la réunion : étapes, temps écoulé', ("reunion",)),
+    "ajouter-point": Action("point", "Ajouter un point à l'ordre du jour (participants)", ("texte", "reunion"), ("texte",),
+                            lengths=(("texte", 2, 100),)),
+    "ajouter-decision": Action("decision", 'Enregistrer une décision (responsable ou admin, réunion en cours)',
+                               ("texte", "motif", "reunion"),
+                               ("texte",), lengths=(("texte", 3, 500),)),
+    "ajouter-reserve": Action("reserve", 'Enregistrer une réserve ou un désaccord (participants, réunion en cours)',
+                              ("texte", "type", "reunion"),
+                              ("texte",), lengths=(("texte", 3, 500),)),
+    "ajouter-action": Action("action", 'Ajouter une action à effectuer, avec son responsable (réunion en cours)',
+                             ("description", "responsable", "echeance", "reunion"),
+                             ("description", "responsable"), lengths=(("description", 3, 300),)),
+    "terminer": Action("terminer", 'Terminer la réunion et publier le compte rendu (responsable ou admin)', ("reunion",)),
+    "annuler": Action("annuler", 'Annuler une réunion prévue ou en cours (responsable ou admin)', ("reunion",)),
+    "aide": Action("aide", 'Guide des réunions : créer, participer, animer, décisions, compte rendu', ("sujet",)),
+    "compte-rendu": Action("compte_rendu", "Lire le compte rendu (aperçu si la réunion n'est pas terminée)",
+                           ("reunion", "publier")),
+}
 
+
+class MeetingsCog(commands.Cog):
     def __init__(self, bot: SaeBot) -> None:
         self.bot = bot
         self._panel_locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+
+    @app_commands.command(
+        name='reunion', description='Réunions : ordre du jour, décisions, actions et compte rendu',
+        extras={"actions": REUNION_ACTIONS},
+    )
+    @app_commands.guild_only()
+    @app_commands.describe(
+        action="Ce qu'il faut faire : creer, voir, animer, ajouter-point, ajouter-decision, terminer…",
+        titre='[creer] Titre de la réunion',
+        objectifs='[creer] Objectifs (facultatif)',
+        etapes='[creer] Ordre du jour : étapes séparées par « ; » (ex. : Bilan ; Démo ; Plan)',
+        responsable="[creer] Responsable (vous par défaut) · [ajouter-action] qui s'en charge",
+        participants='[creer] Participants : mentionnez-les avec @ (facultatif)',
+        duree='[creer] Durée prévue en minutes (facultatif)',
+        description="[creer] Description (facultatif) · [ajouter-action] ce qu'il faut faire",
+        reunion='[sauf creer, liste, aide] Réunion (par défaut : celle de ce salon)',
+        publier='[voir, compte-rendu] Republier le panneau ou le compte rendu ici (responsable ou admin)',
+        statut='[liste] Réunions à afficher (prévues ou en cours par défaut)',
+        membre='[inviter] Membre à ajouter',
+        etape='[animer] Démarrer, étape suivante ou étape précédente',
+        texte='[ajouter-point] Intitulé du point · [ajouter-decision, ajouter-reserve] texte',
+        motif='[ajouter-decision] Motif de la décision (facultatif)',
+        type='[ajouter-reserve] Réserve (par défaut) ou désaccord',
+        echeance='[ajouter-action] Échéance (ex. : 2026-11-05 ou 05/11)',
+        sujet='[aide] Ouvrir directement un sujet (Créer une réunion par défaut)',
+    )
+    @app_commands.choices(
+        action=action_choices(REUNION_ACTIONS), statut=LIST_CHOICES, etape=STEP_CHOICES, type=NOTE_CHOICES, sujet=HELP_TOPICS
+    )
+    @app_commands.autocomplete(reunion=meeting_autocomplete)
+    async def reunion(
+        self,
+        interaction: discord.Interaction,
+        action: app_commands.Choice[str],
+        titre: app_commands.Range[str, 3, 100] | None = None,
+        objectifs: app_commands.Range[str, 1, 1000] | None = None,
+        etapes: app_commands.Range[str, 1, 2000] | None = None,
+        responsable: discord.Member | None = None,
+        participants: app_commands.Range[str, 1, 1500] | None = None,
+        duree: app_commands.Range[int, 5, 600] | None = None,
+        description: app_commands.Range[str, 1, 1000] | None = None,
+        reunion: int | None = None,
+        publier: bool | None = None,
+        statut: app_commands.Choice[str] | None = None,
+        membre: discord.Member | None = None,
+        etape: app_commands.Choice[str] | None = None,
+        texte: app_commands.Range[str, 2, 500] | None = None,
+        motif: app_commands.Range[str, 1, 300] | None = None,
+        type: app_commands.Choice[str] | None = None,
+        echeance: app_commands.Range[str, 3, 20] | None = None,
+        sujet: app_commands.Choice[str] | None = None,
+    ) -> None:
+        values = {"titre": titre, "objectifs": objectifs, "etapes": etapes, "responsable": responsable,
+                  "participants": participants, "duree": duree, "description": description, "reunion": reunion,
+                  "publier": publier, "statut": statut, "membre": membre, "etape": etape, "texte": texte,
+                  "motif": motif, "type": type, "echeance": echeance, "sujet": sujet}
+        await run(self, interaction, action.value, values, REUNION_ACTIONS)
 
     async def cog_load(self) -> None:
         # Boutons persistants : reconnus d'après leur identifiant, même après un redémarrage.
@@ -241,7 +324,7 @@ class MeetingsCog(commands.Cog):
             if not ids:
                 return None, "le bot ne peut pas écrire dans le salon du compte rendu"
         self.service.set_report_messages(m.id, channel.id, ids)
-        note = None if len(pages) <= MAX_REPORT_MESSAGES else "compte rendu long : la suite est dans /reunion compte-rendu"
+        note = None if len(pages) <= MAX_REPORT_MESSAGES else "compte rendu long : la suite est dans /reunion action:compte-rendu"
         return self._message_url(m.guild_id, channel.id, ids[0]), note
 
     async def show_report(self, interaction: discord.Interaction, meeting_id: int) -> None:
@@ -276,7 +359,7 @@ class MeetingsCog(commands.Cog):
         async def confirmed(confirm: discord.Interaction) -> None:
             await self._close(confirm, meeting_id, actor, finish=finish)
 
-        view = ConfirmView(interaction.user.id, confirmed, command="/reunion terminer" if finish else "/reunion annuler")
+        view = ConfirmView(interaction.user.id, confirmed, command="/reunion action:terminer" if finish else "/reunion action:annuler")
         view.original = interaction
         await interaction.response.send_message(content=text, view=view, ephemeral=True)
 
@@ -292,7 +375,7 @@ class MeetingsCog(commands.Cog):
             if url:
                 lines.append(f"[Compte rendu publié]({url}).")
             if problem:
-                lines.append(f"Attention, compte rendu : {problem}. Il reste consultable avec `/reunion compte-rendu`.")
+                lines.append(f"Attention, compte rendu : {problem}. Il reste consultable avec `/reunion action:compte-rendu`.")
         await self.refresh_panel(detail)
         await interaction.edit_original_response(content=None, embed=success_embed("\n".join(lines), "Réunion clôturée"), view=None)
 
@@ -339,16 +422,6 @@ class MeetingsCog(commands.Cog):
 
     # --- Commandes ----------------------------------------------------------------------
 
-    @reunion.command(name="creer", description="Créer une réunion et publier son panneau dans ce salon")
-    @app_commands.describe(
-        titre="Titre de la réunion",
-        objectifs="Objectifs (facultatif)",
-        etapes="Ordre du jour : étapes séparées par « ; » (ex. : Bilan ; Démo ; Plan)",
-        responsable="Responsable (vous par défaut)",
-        participants="Participants : mentionnez-les avec @ (facultatif)",
-        duree="Durée prévue en minutes (facultatif)",
-        description="Description (facultatif)",
-    )
     async def creer(
         self,
         interaction: discord.Interaction,
@@ -393,7 +466,7 @@ class MeetingsCog(commands.Cog):
             text = (
                 f"Réunion {meeting_label(detail.meeting)} créée, mais le panneau n'a pas pu être publié ici "
                 "(permissions « Envoyer des messages » et « Intégrer des liens »). "
-                "Utilisez `/reunion voir publier:True` dans un salon où le bot peut écrire."
+                "Utilisez `/reunion action:voir publier:True` dans un salon où le bot peut écrire."
             )
             await interaction.followup.send(embed=error_embed(text, title="Panneau non publié", tone="warning"), ephemeral=True)
             return
@@ -404,9 +477,6 @@ class MeetingsCog(commands.Cog):
             ephemeral=True,
         )
 
-    @reunion.command(name="voir", description="Afficher une réunion (et, pour le responsable, déplacer son panneau ici)")
-    @app_commands.describe(reunion="Réunion (par défaut : celle de ce salon)", publier="Republier le panneau dans ce salon (responsable ou admin)")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def voir(self, interaction: discord.Interaction, reunion: int | None = None, publier: bool = False) -> None:
         try:
             detail = self._resolve(interaction, reunion)
@@ -438,30 +508,20 @@ class MeetingsCog(commands.Cog):
                     log.info("Ancien panneau de la réunion %s non supprimé", detail.meeting.id)
         await interaction.followup.send(embed=success_embed("Panneau publié dans ce salon.", "Panneau déplacé"), ephemeral=True)
 
-    @reunion.command(name="liste", description="Lister les réunions")
-    @app_commands.describe(statut="Réunions à afficher (prévues ou en cours par défaut)")
-    @app_commands.choices(statut=LIST_CHOICES)
     async def liste(self, interaction: discord.Interaction, statut: app_commands.Choice[str] | None = None) -> None:
         key = statut.value if statut else "ouvertes"
         meetings = self.service.repo.list(LIST_STATUSES[key], limit=20, guild_id=interaction.guild_id)
         label = statut.name if statut else LIST_CHOICES[0].name
         await interaction.response.send_message(embed=meeting_list_embed(meetings, f"Réunions · {label}"), ephemeral=True)
 
-    @reunion.command(name="rejoindre", description="Rejoindre une réunion")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def rejoindre(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
         actor = self._actor(interaction)
         await self._apply(interaction, lambda: self.service.join(self._resolve(interaction, reunion).meeting.id, actor), "Vous participez à la réunion")
 
-    @reunion.command(name="quitter", description="Quitter une réunion")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def quitter(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
         actor = self._actor(interaction)
         await self._apply(interaction, lambda: self.service.leave(self._resolve(interaction, reunion).meeting.id, actor), "Vous avez quitté la réunion")
 
-    @reunion.command(name="inviter", description="Ajouter un participant (responsable ou admin)")
-    @app_commands.describe(membre="Membre à ajouter")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def inviter(self, interaction: discord.Interaction, membre: discord.Member, reunion: int | None = None) -> None:
         if membre.bot:
             await send_error(interaction, "Un bot ne peut pas participer à une réunion.", tone="warning")
@@ -474,10 +534,6 @@ class MeetingsCog(commands.Cog):
             f"{membre.mention} ajouté(e)",
         )
 
-    @reunion.command(name="animer", description="Démarrer la réunion ou changer d'étape (responsable ou admin)")
-    @app_commands.describe(etape="Démarrer, étape suivante ou étape précédente", reunion="Réunion (par défaut : celle de ce salon)")
-    @app_commands.choices(etape=STEP_CHOICES)
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def animer(self, interaction: discord.Interaction, etape: app_commands.Choice[str], reunion: int | None = None) -> None:
         actor = self._actor(interaction)
         operations = {
@@ -488,8 +544,6 @@ class MeetingsCog(commands.Cog):
         operation, label = operations[etape.value]
         await self._apply(interaction, lambda: operation(self._resolve(interaction, reunion).meeting.id, actor), label)
 
-    @reunion.command(name="progression", description="Progression de la réunion : étapes, temps écoulé")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def progression(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
         try:
             detail = self._resolve(interaction, reunion)
@@ -498,16 +552,10 @@ class MeetingsCog(commands.Cog):
             return
         await interaction.response.send_message(embed=progress_embed(detail), ephemeral=True)
 
-    @ajouter.command(name="point", description="Ajouter un point à l'ordre du jour (participants)")
-    @app_commands.describe(texte="Intitulé du point")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def point(self, interaction: discord.Interaction, texte: app_commands.Range[str, 2, 100], reunion: int | None = None) -> None:
         actor = self._actor(interaction)
         await self._apply(interaction, lambda: self.service.add_step(self._resolve(interaction, reunion).meeting.id, actor, texte), "Point ajouté")
 
-    @ajouter.command(name="decision", description="Enregistrer une décision (responsable ou admin, réunion en cours)")
-    @app_commands.describe(texte="La décision adoptée", motif="Motif de la décision (facultatif)")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def decision(
         self,
         interaction: discord.Interaction,
@@ -522,10 +570,6 @@ class MeetingsCog(commands.Cog):
             "Décision enregistrée",
         )
 
-    @ajouter.command(name="reserve", description="Enregistrer une réserve ou un désaccord (participants, réunion en cours)")
-    @app_commands.describe(texte="Votre réserve ou votre désaccord", type="Réserve (par défaut) ou désaccord")
-    @app_commands.choices(type=NOTE_CHOICES)
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def reserve(
         self,
         interaction: discord.Interaction,
@@ -541,9 +585,6 @@ class MeetingsCog(commands.Cog):
             "Désaccord enregistré" if kind == DISAGREEMENT else "Réserve enregistrée",
         )
 
-    @ajouter.command(name="action", description="Ajouter une action à effectuer, avec son responsable (réunion en cours)")
-    @app_commands.describe(description="Ce qu'il faut faire", responsable="Qui s'en charge", echeance="Échéance (ex. : 2026-11-05 ou 05/11)")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def action(
         self,
         interaction: discord.Interaction,
@@ -560,25 +601,18 @@ class MeetingsCog(commands.Cog):
             f"Action ajoutée pour {responsable.mention}",
         )
 
-    @reunion.command(name="terminer", description="Terminer la réunion et publier le compte rendu (responsable ou admin)")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def terminer(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
         try:
             await self.ask_close(interaction, self._resolve(interaction, reunion).meeting.id, finish=True)
         except MeetingError as exc:
             await self._fail(interaction, exc)
 
-    @reunion.command(name="annuler", description="Annuler une réunion prévue ou en cours (responsable ou admin)")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def annuler(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
         try:
             await self.ask_close(interaction, self._resolve(interaction, reunion).meeting.id, finish=False)
         except MeetingError as exc:
             await self._fail(interaction, exc)
 
-    @reunion.command(name="aide", description="Guide des réunions : créer, participer, animer, décisions, compte rendu")
-    @app_commands.describe(sujet="Ouvrir directement un sujet (Créer une réunion par défaut)")
-    @app_commands.choices(sujet=HELP_TOPICS)
     async def aide(self, interaction: discord.Interaction, sujet: app_commands.Choice[str] | None = None) -> None:
         user = interaction.user
         admin = isinstance(user, discord.Member) and is_bot_admin(user, self.bot.settings.admin_role_name)
@@ -589,9 +623,6 @@ class MeetingsCog(commands.Cog):
         view.original = interaction
         await interaction.response.send_message(embed=view.embed, view=view, ephemeral=True)
 
-    @reunion.command(name="compte-rendu", description="Lire le compte rendu (aperçu si la réunion n'est pas terminée)")
-    @app_commands.describe(reunion="Réunion", publier="Republier le compte rendu final s'il a été supprimé (responsable ou admin)")
-    @app_commands.autocomplete(reunion=meeting_autocomplete)
     async def compte_rendu(self, interaction: discord.Interaction, reunion: int | None = None, publier: bool = False) -> None:
         try:
             detail = self._resolve(interaction, reunion)

@@ -1,4 +1,4 @@
-"""Centre d'aide interactif (/aide et /reunion aide) : pages, navigation et menu.
+"""Centre d'aide interactif (/aide et /reunion action:aide) : pages, navigation et menu.
 
 Le contenu vient de ``services.help`` (texte pédagogique) et de l'arbre des
 commandes réellement enregistrées (noms, descriptions, paramètres) : la page

@@ -15,7 +15,7 @@ Guide : [docs/installation.md](docs/installation.md).
 |---|---|
 | Reconnaissance des catégories et salons existants (`/admin action:installer`, sans jamais en créer) | ✅ V1 |
 | Refonte du serveur (`/refonte action:lancer`) : profils et styles (emojis), rôles colorés et hiérarchie, permissions, ordre, doublons et éléments personnalisés, aperçu paginé, suppressions séparées sur double confirmation, sauvegarde, journal, retour arrière (`/refonte action:retour`) | ✅ 1.3.0 |
-| Centre d'aide interactif : `/aide` (6 pages, menu, navigation) et `/reunion aide` | ✅ 1.2.0 |
+| Centre d'aide interactif : `/aide` (6 pages, menu, navigation) et `/reunion action:aide` | ✅ 1.2.0 |
 | Messages permanents idempotents : mise à jour sur place, recréation automatique s'ils sont supprimés, déplacement sans doublon, verrou contre les actualisations simultanées | ✅ V1 + lot 1 |
 | Liens non configurés : version provisoire « À compléter » (obligatoire / facultatif), sans URL inventée | ✅ lot 1 |
 | Annonce en cours modifiable depuis Discord (`/admin action:annonce`, prévisualisation + confirmation) | ✅ lot 1 |
@@ -108,9 +108,9 @@ Les commandes sont regroupées par système : tapez `/` puis le nom du groupe, D
 | `/projet action:liste` · `details` | tout le monde (détails complets : admins) | projets GitHub et GitLab suivis sur ce serveur, état et salons des notifications |
 | `/projet action:ajouter` · `modifier` | admins | enregistrer un projet (adresse du dépôt, confirmation), puis choisir le salon et les filtres de chaque catégorie |
 | `/ia action:question` · `bilan` · `relecture` | tout le monde, si l'IA est activée | réponses de l'IA, éphémères, avec leurs sources |
-| `/reunion aide` · `creer` · `voir` · `liste` · `rejoindre` · `quitter` · `progression` · `compte-rendu` | tout le monde | réunions, panneau public mis à jour sur place ([guide](docs/meetings.md)) |
-| `/reunion ajouter point` · `reserve` · `action` | participants | ce qu'on note pendant la réunion |
-| `/reunion animer` · `ajouter decision` · `inviter` · `terminer` · `annuler` | responsable de la réunion ou admins | démarrer, changer d'étape, décisions officielles, clôture avec compte rendu |
+| `/reunion action:aide` · `creer` · `voir` · `liste` · `rejoindre` · `quitter` · `progression` · `compte-rendu` | tout le monde | réunions, panneau public mis à jour sur place ([guide](docs/meetings.md)) |
+| `/reunion action:ajouter-point` · `reserve` · `action` | participants | ce qu'on note pendant la réunion |
+| `/reunion action:animer` · `ajouter decision` · `inviter` · `terminer` · `annuler` | responsable de la réunion ou admins | démarrer, changer d'étape, décisions officielles, clôture avec compte rendu |
 | `/admin action:installer` · `actualiser` · `reconstruire` · `messages` · `annonce` | admins | associer les salons, publier et tenir à jour les messages permanents, annonce en cours |
 | `/admin action:config` · `diagnostic` · `historique` · `sauvegarde` | admins | réglages sans secret, permissions par salon et rôles proposés, journal, sauvegarde |
 | `/refonte action:lancer` · `retour` · `journal` | admins | réorganise le serveur selon `config/server.toml` : aperçu, confirmation, suppressions séparées, retour arrière ([guide](docs/refonte.md)) |

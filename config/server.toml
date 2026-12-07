@@ -314,12 +314,12 @@ topic = "Inspirations et références visuelles."
 optional = true
 
 # --- ORGANISATION ----------------------------------------------------
-# Salon conseillé pour créer les réunions (/reunion creer publie le panneau là où elle est lancée).
+# Salon conseillé pour créer les réunions (/reunion action:creer publie le panneau là où elle est lancée).
 [channels.reunions]
 name = "réunions"
 category = "organisation"
 emoji = "🗓️"
-topic = "Réunions de l'équipe : /reunion creer, puis suivez le panneau. Guide : /reunion aide."
+topic = "Réunions de l'équipe : /reunion action:creer, puis suivez le panneau. Guide : /reunion action:aide."
 
 # Comptes rendus finaux publiés par Samae à la clôture d'une réunion.
 [channels.comptes_rendus]

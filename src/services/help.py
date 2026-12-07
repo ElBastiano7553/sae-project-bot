@@ -1,4 +1,4 @@
-"""Registre de l'aide (/aide, /reunion aide), sans dépendance à discord.py.
+"""Registre de l'aide (/aide, /reunion action:aide), sans dépendance à discord.py.
 
 Deux sources, sans duplication :
 
@@ -110,43 +110,43 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
         "reunion creer",
         "reunions",
         "Crée une réunion (titre, objectifs, ordre du jour séparé par « ; », responsable, participants, durée) et publie son panneau.",
-        "/reunion creer titre:Point sprint 3 etapes:Bilan ; Démo ; Planning participants:@Bob @Chloé duree:45",
+        "/reunion action:creer titre:Point sprint 3 etapes:Bilan ; Démo ; Planning participants:@Bob @Chloé duree:45",
     ),
-    HelpEntry("reunion voir", "reunions", "Affiche une réunion ; `publier:True` déplace son panneau dans ce salon (responsable).", "/reunion voir reunion:3"),
-    HelpEntry("reunion liste", "reunions", "Liste les réunions prévues, en cours, terminées ou annulées.", "/reunion liste statut:Terminées"),
-    HelpEntry("reunion rejoindre", "reunions", "Rejoint une réunion prévue ou en cours (aussi : bouton « Rejoindre »).", "/reunion rejoindre"),
-    HelpEntry("reunion quitter", "reunions", "Quitte une réunion (le responsable ne peut pas quitter la sienne).", "/reunion quitter"),
-    HelpEntry("reunion inviter", "reunions", "Ajoute un participant (responsable ou admin).", "/reunion inviter membre:@Bob"),
+    HelpEntry("reunion voir", "reunions", "Affiche une réunion ; `publier:True` déplace son panneau dans ce salon (responsable).", "/reunion action:voir reunion:3"),
+    HelpEntry("reunion liste", "reunions", "Liste les réunions prévues, en cours, terminées ou annulées.", "/reunion action:liste statut:Terminées"),
+    HelpEntry("reunion rejoindre", "reunions", "Rejoint une réunion prévue ou en cours (aussi : bouton « Rejoindre »).", "/reunion action:rejoindre"),
+    HelpEntry("reunion quitter", "reunions", "Quitte une réunion (le responsable ne peut pas quitter la sienne).", "/reunion action:quitter"),
+    HelpEntry("reunion inviter", "reunions", "Ajoute un participant (responsable ou admin).", "/reunion action:inviter membre:@Bob"),
     HelpEntry(
         "reunion animer",
         "reunions",
         "Démarre la réunion, passe à l'étape suivante ou revient à la précédente (responsable ou admin ; aussi par les boutons du panneau).",
-        "/reunion animer etape:Étape suivante",
+        "/reunion action:animer etape:Étape suivante",
     ),
-    HelpEntry("reunion progression", "reunions", "Étapes traitées, étape en cours, temps écoulé par rapport à la durée prévue.", "/reunion progression"),
-    HelpEntry("reunion ajouter point", "reunions", "Ajoute un point à la fin de l'ordre du jour (participants).", "/reunion ajouter point texte:Choix du moteur audio"),
+    HelpEntry("reunion progression", "reunions", "Étapes traitées, étape en cours, temps écoulé par rapport à la durée prévue.", "/reunion action:progression"),
+    HelpEntry("reunion ajouter-point", "reunions", "Ajoute un point à la fin de l'ordre du jour (participants).", "/reunion action:ajouter-point texte:Choix du moteur audio"),
     HelpEntry(
-        "reunion ajouter decision",
+        "reunion ajouter-decision",
         "reunions",
         "Enregistre une décision, avec un motif facultatif (responsable ou admin, réunion en cours).",
-        "/reunion ajouter decision texte:On garde Pygame motif:déjà maîtrisé",
+        "/reunion action:ajouter-decision texte:On garde Pygame motif:déjà maîtrisé",
     ),
     HelpEntry(
-        "reunion ajouter reserve",
+        "reunion ajouter-reserve",
         "reunions",
         "Enregistre une réserve ou un désaccord, conservé dans le compte rendu (participants).",
-        "/reunion ajouter reserve texte:Risque sur les délais type:Désaccord",
+        "/reunion action:ajouter-reserve texte:Risque sur les délais type:Désaccord",
     ),
     HelpEntry(
-        "reunion ajouter action",
+        "reunion ajouter-action",
         "reunions",
         "Ajoute une action à effectuer avec son responsable et une échéance facultative.",
-        "/reunion ajouter action description:Écrire le README responsable:@Bob echeance:05/11",
+        "/reunion action:ajouter-action description:Écrire le README responsable:@Bob echeance:05/11",
     ),
-    HelpEntry("reunion terminer", "reunions", "Termine la réunion après confirmation, fige et publie le compte rendu (responsable ou admin).", "/reunion terminer"),
-    HelpEntry("reunion annuler", "reunions", "Annule une réunion prévue ou en cours, après confirmation ; l'historique est conservé.", "/reunion annuler reunion:4"),
-    HelpEntry("reunion compte-rendu", "reunions", "Compte rendu paginé (aperçu provisoire si la réunion n'est pas terminée).", "/reunion compte-rendu reunion:3"),
-    HelpEntry("reunion aide", "reunions", "Guide pas à pas des réunions : créer, participer, animer, décisions, compte rendu, dépannage.", "/reunion aide sujet:Terminer"),
+    HelpEntry("reunion terminer", "reunions", "Termine la réunion après confirmation, fige et publie le compte rendu (responsable ou admin).", "/reunion action:terminer"),
+    HelpEntry("reunion annuler", "reunions", "Annule une réunion prévue ou en cours, après confirmation ; l'historique est conservé.", "/reunion action:annuler reunion:4"),
+    HelpEntry("reunion compte-rendu", "reunions", "Compte rendu paginé (aperçu provisoire si la réunion n'est pas terminée).", "/reunion action:compte-rendu reunion:3"),
+    HelpEntry("reunion aide", "reunions", "Guide pas à pas des réunions : créer, participer, animer, décisions, compte rendu, dépannage.", "/reunion action:aide sujet:Terminer"),
     HelpEntry("idee proposer", "idees", "Propose une idée de jeu par un formulaire (nom, style, genre, description) ; 5 idées en attente au plus par membre.", "/idee action:proposer"),
     HelpEntry("idee catalogue", "idees", "Catalogue collectif : idées regroupées par famille et par genre, filtrables par statut.", "/idee action:catalogue statut:Retenues"),
     HelpEntry("idee voir", "idees", "Détail d'une idée, idées proches déjà au catalogue et historique.", "/idee action:voir idee:3"),
@@ -243,8 +243,8 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
 )
 
 # Qui peut utiliser chaque commande de réunion (règles appliquées par services.meetings).
-MEETING_CONTROL = {"inviter", "animer", "decision", "terminer", "annuler"}
-MEETING_CONTRIBUTION = {"point", "reserve", "action"}
+MEETING_CONTROL = {"inviter", "animer", "ajouter-decision", "terminer", "annuler"}
+MEETING_CONTRIBUTION = {"ajouter-point", "ajouter-reserve", "ajouter-action"}
 
 
 def permission_label(entry: HelpEntry) -> str:
@@ -346,7 +346,7 @@ def check_example(example: str, commands: Iterable[CommandInfo]) -> list[str]:
     return problems
 
 
-# Une commande citée dans un texte d'aide : « /etat », « /reunion creer », « /reunion ajouter point »
+# Une commande citée dans un texte d'aide : « /etat », « /reunion action:creer », « /reunion action:ajouter-point »
 # (pas « config/server.toml »).
 _MENTIONED = re.compile(
     r"(?:^|(?<=[\s`(«*]))/([a-z][a-z-]*)(?: action:([a-z][a-z-]*)| ([a-z][a-z-]*)(?: ([a-z][a-z-]*))?)?(?![a-z:-])"
@@ -419,7 +419,7 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
             HelpSection(
                 "Pour commencer",
                 "• `/roles` : choisir vos domaines de travail (Développement, Art & Design…).\n"
-                "• `/reunion aide` : le guide des réunions, pas à pas.\n"
+                "• `/reunion action:aide` : le guide des réunions, pas à pas.\n"
                 "• `/activite vue:Résumé` : liens du projet (dépôt, sujet, documents).\n"
                 "• `/etat` : vérifier que Samae et ses intégrations fonctionnent.",
             ),
@@ -439,16 +439,16 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
         (
             HelpSection(
                 "En cinq étapes",
-                "1. `/reunion creer titre:… etapes:Bilan ; Démo ; Planning` publie le panneau dans le salon.\n"
+                "1. `/reunion action:creer titre:… etapes:Bilan ; Démo ; Planning` publie le panneau dans le salon.\n"
                 "2. Les participants cliquent sur **Rejoindre**.\n"
                 "3. Le responsable clique sur **Démarrer**, puis **Étape suivante** au fil de la réunion.\n"
-                "4. Pendant la réunion : `/reunion ajouter decision` (responsable), `/reunion ajouter reserve`, `/reunion ajouter action`, "
-                "`/reunion ajouter point` (participants).\n"
+                "4. Pendant la réunion : `/reunion action:ajouter-decision` (responsable), `/reunion action:ajouter-reserve`, `/reunion action:ajouter-action`, "
+                "`/reunion action:ajouter-point` (participants).\n"
                 "5. **Terminer** : le compte rendu est figé puis publié dans le salon des comptes rendus.",
             ),
             HelpSection(
                 "Guide complet",
-                "`/reunion aide` détaille chaque étape avec des exemples vérifiés, les permissions et les solutions "
+                "`/reunion action:aide` détaille chaque étape avec des exemples vérifiés, les permissions et les solutions "
                 "aux problèmes courants.",
             ),
         ),
@@ -463,9 +463,9 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
             HelpSection(
                 "Disponible",
                 "• **Décisions officielles** : enregistrées pendant une réunion par le responsable ou un "
-                "administrateur (`/reunion ajouter decision`), conservées dans le compte rendu.\n"
-                "• **Actions** : décidées en réunion, avec un responsable et une échéance (`/reunion ajouter action`).\n"
-                "• **Réunions** : voir la page Réunions et `/reunion aide`.\n"
+                "administrateur (`/reunion action:ajouter-decision`), conservées dans le compte rendu.\n"
+                "• **Actions** : décidées en réunion, avec un responsable et une échéance (`/reunion action:ajouter-action`).\n"
+                "• **Réunions** : voir la page Réunions et `/reunion action:aide`.\n"
                 "• **Suivi du code** : `/activite vue:Événements`, `/activite vue:Stats`, `/activite vue:Contributions` et le tableau de bord GitLab.\n"
                 "• **Ressources** : les liens du projet sont dans le message « Liens utiles » et `/activite vue:Résumé`.\n"
                 "• **Rôles de domaine** (Développement, Game Design, Art & Design, Testeur) et rôles de notification : "
@@ -584,13 +584,13 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
             ),
             HelpSection(
                 "Panneau de réunion introuvable",
-                "`/reunion liste`, puis `/reunion voir reunion:<numéro>`. Le responsable peut le republier dans le "
-                "salon courant avec `/reunion voir publier:True`. Un panneau supprimé est aussi republié à la "
+                "`/reunion action:liste`, puis `/reunion action:voir reunion:<numéro>`. Le responsable peut le republier dans le "
+                "salon courant avec `/reunion action:voir publier:True`. Un panneau supprimé est aussi republié à la "
                 "prochaine action sur une réunion ouverte.",
             ),
             HelpSection(
                 "Compte rendu non publié",
-                "Il reste lisible avec `/reunion compte-rendu reunion:<numéro>`. Le responsable peut réessayer avec "
+                "Il reste lisible avec `/reunion action:compte-rendu reunion:<numéro>`. Le responsable peut réessayer avec "
                 "`publier:True` une fois que le bot peut écrire dans le salon des comptes rendus.",
             ),
             HelpSection(
@@ -616,14 +616,14 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
     ),
 )
 
-EXAMPLE_CREATE = "/reunion creer titre:Point sprint 3 etapes:Bilan ; Démo ; Planning participants:@Bob @Chloé duree:45"
+EXAMPLE_CREATE = "/reunion action:creer titre:Point sprint 3 etapes:Bilan ; Démo ; Planning participants:@Bob @Chloé duree:45"
 
 MEETING_PAGES: tuple[HelpPage, ...] = (
     HelpPage(
         "creer",
         "Créer une réunion",
         "Commande, paramètres, ordre du jour, participants, durée",
-        "`/reunion creer` publie le **panneau** de la réunion dans le salon où vous la lancez (de préférence "
+        "`/reunion action:creer` publie le **panneau** de la réunion dans le salon où vous la lancez (de préférence "
         "le salon des réunions). Le panneau est mis à jour à chaque action.",
         (
             HelpSection("Obligatoire", "`titre` : 3 à 100 caractères."),
@@ -645,13 +645,13 @@ MEETING_PAGES: tuple[HelpPage, ...] = (
         "Voir les réunions, rejoindre, quitter, suivre la progression",
         "",
         (
-            HelpSection("Voir les réunions", "`/reunion liste` (prévues ou en cours ; option `statut` pour les autres), puis `/reunion voir reunion:3` pour afficher un panneau en privé."),
+            HelpSection("Voir les réunions", "`/reunion action:liste` (prévues ou en cours ; option `statut` pour les autres), puis `/reunion action:voir reunion:3` pour afficher un panneau en privé."),
             HelpSection(
                 "Rejoindre ou quitter",
-                "Boutons **Rejoindre** et **Quitter** du panneau, ou `/reunion rejoindre` et `/reunion quitter`. "
+                "Boutons **Rejoindre** et **Quitter** du panneau, ou `/reunion action:rejoindre` et `/reunion action:quitter`. "
                 "Le responsable ne peut pas quitter sa propre réunion.",
             ),
-            HelpSection("Suivre la progression", "`/reunion progression` : étapes traitées, étape en cours, temps écoulé par rapport à la durée prévue."),
+            HelpSection("Suivre la progression", "`/reunion action:progression` : étapes traitées, étape en cours, temps écoulé par rapport à la durée prévue."),
             HelpSection("Identifier le responsable", "Il est indiqué sur le panneau, dans le champ « Responsable »."),
             HelpSection(
                 "L'option reunion",
@@ -668,14 +668,14 @@ MEETING_PAGES: tuple[HelpPage, ...] = (
         (
             HelpSection(
                 "Démarrer",
-                "Bouton **Démarrer** ou `/reunion animer etape:Démarrer` : la réunion passe « en cours » et la première étape commence.",
+                "Bouton **Démarrer** ou `/reunion action:animer etape:Démarrer` : la réunion passe « en cours » et la première étape commence.",
             ),
             HelpSection(
                 "Changer d'étape",
-                "Boutons **Étape suivante** et **Étape précédente**, ou `/reunion animer` avec l'option `etape`. "
+                "Boutons **Étape suivante** et **Étape précédente**, ou `/reunion action:animer` avec l'option `etape`. "
                 "L'étape quittée est marquée traitée.",
             ),
-            HelpSection("Gérer les participants", "`/reunion inviter membre:@Bob` ajoute un participant. Chacun peut aussi rejoindre ou quitter seul."),
+            HelpSection("Gérer les participants", "`/reunion action:inviter membre:@Bob` ajoute un participant. Chacun peut aussi rejoindre ou quitter seul."),
             HelpSection(
                 "Panneau périmé",
                 "Si quelqu'un a modifié la réunion juste avant votre clic, le clic est refusé et le panneau "
@@ -691,7 +691,7 @@ MEETING_PAGES: tuple[HelpPage, ...] = (
         (
             HelpSection(
                 "Décision officielle",
-                "`/reunion ajouter decision texte:On garde Pygame motif:déjà maîtrisé`\n"
+                "`/reunion action:ajouter-decision texte:On garde Pygame motif:déjà maîtrisé`\n"
                 "Réservée au responsable et aux administrateurs : c'est la décision adoptée par l'équipe.",
             ),
             HelpSection(
@@ -702,16 +702,16 @@ MEETING_PAGES: tuple[HelpPage, ...] = (
             ),
             HelpSection(
                 "Réserves et désaccords",
-                "`/reunion ajouter reserve texte:Risque sur les délais type:Désaccord` (participants). Sans `type`, c'est une réserve.",
+                "`/reunion action:ajouter-reserve texte:Risque sur les délais type:Désaccord` (participants). Sans `type`, c'est une réserve.",
             ),
             HelpSection(
                 "Actions, responsables et échéances",
-                "`/reunion ajouter action description:Écrire le README responsable:@Bob echeance:05/11` (participants). "
+                "`/reunion action:ajouter-action description:Écrire le README responsable:@Bob echeance:05/11` (participants). "
                 "Échéance au format 2026-11-05, 05/11/2026 ou 05/11.",
             ),
             HelpSection(
                 "Points et notes",
-                "`/reunion ajouter point texte:Choix du moteur audio` ajoute un point à la fin de l'ordre du jour, avant ou "
+                "`/reunion action:ajouter-point texte:Choix du moteur audio` ajoute un point à la fin de l'ordre du jour, avant ou "
                 "pendant la réunion (participants).",
             ),
         ),
@@ -724,8 +724,8 @@ MEETING_PAGES: tuple[HelpPage, ...] = (
         (
             HelpSection(
                 "Terminer la réunion",
-                "Bouton **Terminer** ou `/reunion terminer`, puis **Confirmer** (2 minutes). Responsable ou "
-                "administrateur. Pour abandonner une réunion : `/reunion annuler` (son historique est conservé).",
+                "Bouton **Terminer** ou `/reunion action:terminer`, puis **Confirmer** (2 minutes). Responsable ou "
+                "administrateur. Pour abandonner une réunion : `/reunion action:annuler` (son historique est conservé).",
             ),
             HelpSection("L'étape en cours", "Elle est marquée traitée ; les étapes non abordées apparaissent « non traitée » dans le compte rendu."),
             HelpSection(
@@ -735,12 +735,12 @@ MEETING_PAGES: tuple[HelpPage, ...] = (
             ),
             HelpSection(
                 "Consulter",
-                "Bouton **Compte rendu** du panneau ou `/reunion compte-rendu reunion:3`. Avant la clôture, c'est un "
+                "Bouton **Compte rendu** du panneau ou `/reunion action:compte-rendu reunion:3`. Avant la clôture, c'est un "
                 "aperçu provisoire.",
             ),
             HelpSection(
                 "Récupérer un compte rendu supprimé",
-                "`/reunion compte-rendu reunion:3 publier:True` (responsable ou administrateur) le republie, sans "
+                "`/reunion action:compte-rendu reunion:3 publier:True` (responsable ou administrateur) le republie, sans "
                 "doublon s'il existe encore.",
             ),
         ),

@@ -234,7 +234,7 @@ class ProjectAssistant:
         return AssistantReply("Questions ouvertes", lines or ["Aucune question ouverte enregistrée."], "open_questions", sources)
 
     def _prepare_meeting(self, question: str, actor: Actor) -> AssistantReply:
-        """Ordre du jour proposé (une suggestion : rien n'est créé sans /reunion creer)."""
+        """Ordre du jour proposé (une suggestion : rien n'est créé sans /reunion action:creer)."""
         agenda: list[str] = []
         actions = [a for d in self._recent_meetings(actor, limit=5) for a in d.actions if a.status == "open"]
         if actions:
@@ -259,7 +259,7 @@ class ProjectAssistant:
         steps = " ; ".join(s.replace(";", ",")[:90] for s in agenda[:8])
         lines = [f"{i}. {_md(s)}" for i, s in enumerate(agenda[:8], 1)]
         lines.append("")
-        lines.append(f"Pour la créer : `/reunion creer titre:Prochaine réunion etapes:{_md(steps[:700])}`")
+        lines.append(f"Pour la créer : `/reunion action:creer titre:Prochaine réunion etapes:{_md(steps[:700])}`")
         return AssistantReply("Proposition d'ordre du jour", lines, "prepare_meeting",
                               ["actions ouvertes, débats, idées, questions ouvertes"])
 

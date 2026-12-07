@@ -283,7 +283,7 @@ class MeetingService:
             return self.get(meeting_id, actor.guild_id)
         candidates = self.repo.open_for(actor.user_id, channel_id, guild_id=actor.guild_id)
         if not candidates:
-            raise MeetingError("Aucune réunion prévue ou en cours ici : précisez l'option `reunion` (voir `/reunion liste`).")
+            raise MeetingError("Aucune réunion prévue ou en cours ici : précisez l'option `reunion` (voir `/reunion action:liste`).")
         in_channel = [m for m in candidates if m.channel_id == channel_id]
         pool = in_channel or candidates
         if len(pool) > 1:
@@ -466,7 +466,7 @@ class MeetingService:
         current = detail.current_step
         after = [s for s in detail.steps if s.status == "pending" and (current is None or s.position > current.position)]
         if current is None and not after:
-            raise MeetingError("Toutes les étapes sont traitées : ajoutez un point (`/reunion ajouter point`) ou terminez la réunion.")
+            raise MeetingError("Toutes les étapes sont traitées : ajoutez un point (`/reunion action:ajouter-point`) ou terminez la réunion.")
 
         def body(change):
             if current is not None:

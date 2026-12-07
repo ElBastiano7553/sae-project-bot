@@ -134,7 +134,7 @@ def test_interactions_health_line_warns_only_when_frequent():
 
 
 class FakeCommand:
-    qualified_name = "reunion creer"
+    qualified_name = "reunion"
 
 
 class TimedInteraction:
@@ -148,7 +148,7 @@ async def test_slow_command_is_logged_without_content(bot, caplog):
     bot.record_interaction(TimedInteraction(bot, 0.1), ok=True)
     assert "lente" not in caplog.text
     bot.record_interaction(TimedInteraction(bot, 4), ok=True)
-    assert "Commande /reunion creer lente" in caplog.text
+    assert "Commande /reunion lente" in caplog.text
     assert bot.interaction_stats.summary().slow == 1
 
 

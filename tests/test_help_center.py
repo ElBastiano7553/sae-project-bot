@@ -1,4 +1,4 @@
-"""Centre d'aide (/aide, /reunion aide) : contenu fidèle aux commandes réelles, navigation, limites Discord."""
+"""Centre d'aide (/aide, /reunion action:aide) : contenu fidèle aux commandes réelles, navigation, limites Discord."""
 
 from __future__ import annotations
 
@@ -98,8 +98,8 @@ async def test_commands_are_read_from_discord_with_their_parameters(bot):
     assert {"etapes", "participants", "duree", "responsable"} <= set(creer.optional)
     assert commands["refonte lancer"].admin and commands["refonte retour"].admin and not commands["aide"].admin
     assert {"aide", "reunion aide", "refonte lancer", "refonte retour", "refonte journal"} <= set(commands)
-    # Sous-groupe : « /reunion ajouter decision » est lu avec ses paramètres.
-    assert commands["reunion ajouter decision"].required == ["texte"]
+    # Sous-groupe : « /reunion action:ajouter-decision » est lu avec ses paramètres.
+    assert commands["reunion ajouter-decision"].required == ["texte"]
 
 
 async def test_every_example_matches_a_real_command_and_its_options(bot):
@@ -149,22 +149,23 @@ def test_meeting_help_distinguishes_official_decisions_from_proposals():
 
 
 def test_check_example_reports_unknown_and_missing_options():
-    commands = [CommandInfo("reunion creer", "", (ParamInfo("titre", "", True), ParamInfo("duree", "", False)))]
-    assert check_example("/reunion creer titre:A duree:30", commands) == []
-    assert check_example("/reunion creer duree:30", commands) == ["« /reunion creer duree:30 » : option obligatoire « titre » absente"]
-    assert "inconnue" in check_example("/reunion creer titre:A salle:B", commands)[0]
+    commands = [CommandInfo("reunion creer", "", (ParamInfo("titre", "", True), ParamInfo("duree", "", False)),
+                            display="reunion action:creer")]
+    assert check_example("/reunion action:creer titre:A duree:30", commands) == []
+    assert check_example("/reunion action:creer duree:30", commands) == ["« /reunion action:creer duree:30 » : option obligatoire « titre » absente"]
+    assert "inconnue" in check_example("/reunion action:creer titre:A salle:B", commands)[0]
     assert "commande inconnue" in check_example("/reunion organiser", commands)[0]
 
 
 def test_mentioned_commands_ignores_paths_and_urls():
-    text = "Voir `config/server.toml`, logs/bot.log, https://x.y/z puis `/etat` et /reunion creer."
+    text = "Voir `config/server.toml`, logs/bot.log, https://x.y/z puis `/etat` et /reunion action:creer."
     assert mentioned_commands(text, {"reunion"}) == {"etat", "reunion creer"}
 
 
 def test_mentioned_commands_understands_subgroups():
-    text = "`/reunion ajouter decision texte:…`, `/reunion creer` et `/activite stats`."
-    groups = {"reunion", "reunion ajouter", "activite"}
-    assert mentioned_commands(text, groups) == {"reunion ajouter decision", "reunion creer", "activite stats"}
+    text = "`/reunion action:ajouter-decision texte:…`, `/reunion action:creer`, `/setup serveur-principal` et `/activite stats`."
+    groups = {"reunion", "setup"}
+    assert mentioned_commands(text, groups) == {"reunion ajouter-decision", "reunion creer", "setup serveur-principal", "activite"}
 
 
 # --- Rendu et limites Discord -------------------------------------------------------------

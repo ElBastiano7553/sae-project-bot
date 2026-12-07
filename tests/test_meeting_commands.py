@@ -188,7 +188,7 @@ async def create(bot, cog, channels, **options):
         "duree": 45,
         **options,
     }
-    await cog.creer.callback(cog, interaction, **params)
+    await cog.creer(interaction, **params)
     return interaction
 
 
@@ -253,17 +253,17 @@ async def test_deleted_panel_is_republished_once(env):
     meeting = bot.meetings.repo.list()[0]
     channels[CHANNEL_ID].messages.clear()  # quelqu'un supprime le panneau
     interaction = FakeInteraction(bot, MEMBER, channels[CHANNEL_ID])
-    await cog.point.callback(cog, interaction, texte="Questions diverses", reunion=meeting.id)
+    await cog.point(interaction, texte="Questions diverses", reunion=meeting.id)
     new_id = bot.meetings.repo.get(meeting.id).panel_message_id
     assert new_id != meeting.panel_message_id and list(channels[CHANNEL_ID].messages) == [new_id]
     # Les actualisations suivantes modifient ce nouveau panneau au lieu d'en créer d'autres.
-    await cog.rejoindre.callback(cog, FakeInteraction(bot, OUTSIDER, channels[CHANNEL_ID]), reunion=None)
+    await cog.rejoindre(FakeInteraction(bot, OUTSIDER, channels[CHANNEL_ID]), reunion=None)
     assert list(channels[CHANNEL_ID].messages) == [new_id]
     assert channels[CHANNEL_ID].edits[-1][0] == new_id
 
 
 def step(value: str):
-    """Choix de l'option « etape » de /reunion animer, tel que Discord le transmet."""
+    """Choix de l'option « etape » de /reunion action:animer, tel que Discord le transmet."""
     return next(choice for choice in STEP_CHOICES if choice.value == value)
 
 
@@ -275,7 +275,7 @@ async def test_full_meeting_from_discord_commands(env):
 
     async def run(command, user=LEADER, **kwargs):
         interaction = FakeInteraction(bot, user, room)
-        await command.callback(cog, interaction, **kwargs)
+        await command(interaction, **kwargs)
         return interaction
 
     await run(cog.animer, etape=step("demarrer"))
@@ -329,7 +329,7 @@ async def test_admin_can_control_any_meeting(env, monkeypatch):
     meeting = bot.meetings.repo.list()[0]
     monkeypatch.setattr(cog, "_actor", lambda interaction: Actor(interaction.user.id, "Admin", is_admin=True))
     interaction = FakeInteraction(bot, OUTSIDER, channels[CHANNEL_ID])
-    await cog.animer.callback(cog, interaction, etape=step("demarrer"), reunion=meeting.id)
+    await cog.animer(interaction, etape=step("demarrer"), reunion=meeting.id)
     assert bot.meetings.get(meeting.id).meeting.status == RUNNING
 
 
@@ -343,7 +343,7 @@ async def test_report_preview_is_paginated(env):
         with bot.meetings.repo.change(meeting.id, actor.ref, "test") as change:
             change.add_note(DECISION if index % 2 else RESERVE, f"Note {index} " + "x" * 400, None, 1, LEADER_ID, "Alice")
     interaction = FakeInteraction(bot, MEMBER, channels[CHANNEL_ID])
-    await cog.compte_rendu.callback(cog, interaction, reunion=meeting.id, publier=False)
+    await cog.compte_rendu(interaction, reunion=meeting.id, publier=False)
     sent = interaction.response.sent[0]
     assert sent["ephemeral"] and "aperçu provisoire" in sent["embed"].footer.text
     view = sent["view"]
@@ -377,10 +377,10 @@ async def test_buttons_survive_a_restart(env):
 async def test_default_meeting_and_unknown_meeting(env):
     bot, cog, channels = env
     interaction = FakeInteraction(bot, MEMBER, channels[CHANNEL_ID])
-    await cog.voir.callback(cog, interaction, reunion=None, publier=False)
+    await cog.voir(interaction, reunion=None, publier=False)
     assert "Aucune réunion" in interaction.response.sent[0]["embed"].description
     interaction = FakeInteraction(bot, MEMBER, channels[CHANNEL_ID])
-    await cog.animer.callback(cog, interaction, etape=step("demarrer"), reunion=999)
+    await cog.animer(interaction, etape=step("demarrer"), reunion=999)
     assert "n'existe pas" in interaction.response.sent[0]["embed"].description
 
 
@@ -391,12 +391,12 @@ async def test_move_panel_replaces_the_old_one(env):
     other = FakeChannel(300)
     channels[300] = other
     interaction = FakeInteraction(bot, LEADER, other)
-    await cog.voir.callback(cog, interaction, reunion=meeting.id, publier=True)
+    await cog.voir(interaction, reunion=meeting.id, publier=True)
     moved = bot.meetings.repo.get(meeting.id)
     assert moved.channel_id == 300 and list(other.messages) == [moved.panel_message_id]
     assert channels[CHANNEL_ID].messages == {}  # ancien panneau retiré après publication du nouveau
     refused = FakeInteraction(bot, MEMBER, other)
-    await cog.voir.callback(cog, refused, reunion=meeting.id, publier=True)
+    await cog.voir(refused, reunion=meeting.id, publier=True)
     assert "Accès refusé" in refused.response.sent[0]["embed"].title
 
 
@@ -413,11 +413,11 @@ def test_report_embeds_keep_mentions_intact(db):
 async def test_reunion_help_is_registered_and_paginated(env):
     bot, cog, channels = env
     interaction = FakeInteraction(bot, MEMBER, channels[CHANNEL_ID])
-    await cog.aide.callback(cog, interaction)
+    await cog.aide(interaction)
     sent = interaction.response.sent[0]
     assert sent["ephemeral"]
     assert sent["embed"].title.startswith("Aide des réunions · Créer une réunion")
-    assert "/reunion creer titre:" in text_of(sent["embed"])
+    assert "/reunion action:creer titre:" in text_of(sent["embed"])
     assert all(len(page.embed) <= limits.EMBED_TOTAL for page in sent["view"].pages)
 
 

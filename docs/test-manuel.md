@@ -42,7 +42,7 @@ Cochez chaque case et notez l'heure de tout résultat inattendu (le journal
 - [ ] Compte membre : les pages d'administration détaillées n'apparaissent pas.
 - [ ] Le compte membre ne peut pas cliquer sur les boutons de **votre** aide (message « réservé »).
 - [ ] Après 10 minutes, les boutons sont désactivés, sans message d'erreur.
-- [ ] `/reunion aide` : aide des réunions sur plusieurs pages ; aucune fonction non développée (sondages, tier lists, rôles automatiques, validation des propositions de décision) n'est présentée comme disponible.
+- [ ] `/reunion action:aide` : aide des réunions sur plusieurs pages ; aucune fonction non développée (sondages, tier lists, rôles automatiques, validation des propositions de décision) n'est présentée comme disponible.
 
 ## 3. Configuration et messages permanents
 
@@ -56,16 +56,16 @@ Cochez chaque case et notez l'heure de tout résultat inattendu (le journal
 
 ## 4. Réunions
 
-- [ ] `/reunion creer titre:Test etapes:Bilan ; Démo ; Plan participants:@membre duree:30` : panneau publié dans le salon, lien dans la réponse éphémère.
+- [ ] `/reunion action:creer titre:Test etapes:Bilan ; Démo ; Plan participants:@membre duree:30` : panneau publié dans le salon, lien dans la réponse éphémère.
 - [ ] Le compte membre clique « Rejoindre » puis « Quitter » : le panneau se met à jour sur place, sans nouveau message.
 - [ ] Le membre clique « Démarrer » : refusé avec une explication (réservé au responsable ou à un admin).
 - [ ] Vous : « Démarrer », « Étape suivante » × 2, « Étape précédente » : l'étape en cours suit.
 - [ ] Cliquer très vite deux fois sur « Étape suivante » : une seule avance, ou un message « panneau pas à jour » puis le panneau actualisé.
-- [ ] `/reunion ajouter decision` (responsable) : la décision apparaît comme **décision**. Le membre ne peut pas enregistrer de décision.
-- [ ] `/reunion ajouter action` avec responsable et échéance : visible sur le panneau et dans le compte rendu.
+- [ ] `/reunion action:ajouter-decision` (responsable) : la décision apparaît comme **décision**. Le membre ne peut pas enregistrer de décision.
+- [ ] `/reunion action:ajouter-action` avec responsable et échéance : visible sur le panneau et dans le compte rendu.
 - [ ] Redémarrer le bot pendant la réunion : les boutons du panneau fonctionnent encore après le redémarrage.
 - [ ] « Terminer » puis confirmer : compte rendu publié **une seule fois** dans `#comptes-rendus` (ou `#decisions` si le salon n'existe pas), lien dans la réponse ; objectif, étapes, participants, décisions, actions (responsable, échéance) lisibles.
-- [ ] `/reunion compte-rendu` : même contenu, paginé si long.
+- [ ] `/reunion action:compte-rendu` : même contenu, paginé si long.
 - [ ] Retirer au bot la permission d'écrire dans `#comptes-rendus`, terminer une autre réunion : message « Attention, compte rendu : … », la réunion est bien terminée, rien n'est présenté comme publié.
 
 ## 5. Refonte (`/refonte action:lancer`, `/refonte action:retour`) — le plus important
@@ -125,8 +125,8 @@ sur le vrai serveur, lisez attentivement l'aperçu de `/refonte action:lancer` a
 À faire sur le serveur de test avant le vrai serveur. Guide : [accueil-et-roles.md](accueil-et-roles.md).
 
 - [ ] Après redémarrage, taper `/` : seules `/aide`, `/etat`, `/roles`, `/activite`, `/ia`, `/reunion`, `/admin`, `/refonte` apparaissent (Ctrl+R si d'anciens noms restent).
-- [ ] `/reunion animer etape:Démarrer` puis `etape:Étape suivante` : même effet que les boutons du panneau.
-- [ ] `/reunion ajouter decision texte:Test` (responsable) ; un membre non responsable est refusé.
+- [ ] `/reunion action:animer etape:Démarrer` puis `etape:Étape suivante` : même effet que les boutons du panneau.
+- [ ] `/reunion action:ajouter-decision texte:Test` (responsable) ; un membre non responsable est refusé.
 - [ ] `/admin action:actualiser` : le règlement est **modifié** dans `#annonces` (pas de second message) ; pied de page « Message géré par Samae ».
 - [ ] Créer `#règlement` (`/refonte action:lancer facultatifs:True`), puis `/admin action:installer` : le règlement apparaît dans `#règlement` et disparaît de `#annonces`.
 - [ ] Le panneau « Choisir mes rôles » est publié (dans `#rôles` ou `#bienvenue`) ; relancer `/admin action:actualiser` ne crée aucun doublon.
@@ -291,7 +291,7 @@ Sauvegarde `…-avantv15.sqlite3` créée au démarrage ; `pip install -r requir
 - [ ] `/tierlist action:creer` (admin), puis `/tierlist action:voter` avec deux comptes : menus S à F, pages, « Valider mon bulletin » grisé tant que tout n'est pas classé.
 - [ ] `/tierlist action:progression` : aucun vote visible ; `/tierlist action:cloturer` : résultats publiés sans aucun nom de votant.
 - [ ] `/debat action:ouvrir`, `argument`, `departage` (admin), `voter`, `proposer`, puis `confirmer` (admin) : rien ne change avant le clic sur le bouton.
-- [ ] `/reunion terminer` sur une réunion liée à une tier list : sections « Tier lists », « Idées retenues », « Décisions issues des débats ».
+- [ ] `/reunion action:terminer` sur une réunion liée à une tier list : sections « Tier lists », « Idées retenues », « Décisions issues des débats ».
 - [ ] `/suivi importer` avec **une copie** du vrai classeur : aperçu cohérent (onglets, nombre de lignes), puis import ; `/suivi analyse` : colonnes ID, titre et statut reconnues dans chaque onglet.
 - [ ] `/suivi progression` et `/suivi fonctionnalites` : chiffres identiques au DASHBOARD du classeur.
 - [ ] `/suivi ajouter onglet:DECISIONS` par un membre : « en attente de validation humaine » ; `/suivi valider` par un admin.

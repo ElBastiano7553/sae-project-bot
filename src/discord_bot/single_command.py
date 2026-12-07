@@ -36,6 +36,8 @@ class Action:
     options: tuple[str, ...] = ()  # options utilisées par cette action (dans l'ordre de la méthode)
     required: tuple[str, ...] = ()  # options obligatoires pour cette action
     admin: bool = False  # réservée aux administrateurs du bot (refusée à l'exécution)
+    # Longueurs propres à cette action quand l'option est partagée avec d'autres : (option, min, max).
+    lengths: tuple[tuple[str, int, int], ...] = ()
 
 
 Actions = Mapping[str, Action]
@@ -87,6 +89,16 @@ async def prepare(
             tone="warning",
         )
         return False, None
+    for name, low, high in spec.lengths:
+        value = values.get(name)
+        if isinstance(value, str) and not low <= len(value) <= high:
+            await send_error(
+                interaction,
+                f"Pour l'action {action}, l'option `{name}` doit faire de {low} à {high} caractères ({len(value)} actuellement).",
+                title="Option trop longue" if len(value) > high else "Option trop courte",
+                tone="warning",
+            )
+            return False, None
     return True, ignored_options_note(action, values, actions)
 
 

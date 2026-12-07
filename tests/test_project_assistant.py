@@ -86,7 +86,7 @@ async def test_pending_ideas_prepare_meeting_and_week(env):
     meetings.repo.adopt_orphans(42)
     agenda = await assistant.answer("Prépare notre prochaine réunion", BOB)
     assert any("Classer les 1 idée(s)" in line for line in agenda.lines)
-    assert any("/reunion creer" in line for line in agenda.lines)
+    assert any("/reunion action:creer" in line for line in agenda.lines)
     week = await assistant.answer("Résume les discussions de cette semaine", BOB)
     assert any(f"Réunion #{meeting.meeting.id}" in line for line in week.lines)
     assert "ne lit pas les messages" in week.notes[0]

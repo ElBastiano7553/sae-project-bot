@@ -31,7 +31,7 @@ puis compte rendu. Toute la logique est dans `src/services/ideas.py` (sans disco
    Si la proposition a changé entre l'affichage et le clic, la confirmation est refusée.
 9. Une décision confirmée est publiée dans le salon, change le statut de l'idée si demandé et est
    ajoutée aux DECISIONS du suivi Excel (si le classeur est importé) comme décision **déjà validée**.
-10. Le **compte rendu** de la réunion (`/reunion terminer`) contient en plus : tier lists rattachées
+10. Le **compte rendu** de la réunion (`/reunion action:terminer`) contient en plus : tier lists rattachées
     (classement), idées retenues, idées écartées, décisions issues des débats et questions ouvertes
     (débats non tranchés), à côté des décisions, réserves et actions de la réunion.
 

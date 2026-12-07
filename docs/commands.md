@@ -30,8 +30,8 @@ Choix retenus :
 
 * noms en français, comme le reste du serveur ;
 * un groupe par système, pas de commande en double : `/health` (ancien nom de `/status`) disparaît ;
-* `/reunion animer etape:…` remplace `demarrer`, `suivante` et `precedente` (les boutons du panneau
-  restent le moyen le plus simple) ; ce qu'on note pendant une réunion est regroupé sous `/reunion ajouter` ;
+* `/reunion action:animer etape:…` remplace `demarrer`, `suivante` et `precedente` (les boutons du panneau
+  restent le moyen le plus simple) ; ce qu'on note pendant une réunion passe par les actions `ajouter-…` de `/reunion` (1.17.0) ;
 * `terminer` et `annuler` restent des sous-commandes séparées : ce sont des actions définitives, avec confirmation ;
 * `/refonte` était déjà un groupe (`lancer`, `retour`, `journal`) : inchangé.
 
@@ -49,9 +49,9 @@ dépendent pas des noms de commandes et continuent de fonctionner.
 | `/ask` · `/summary` · `/review` | `/ia action:question` · `/ia action:bilan` · `/ia action:relecture` |
 | `/setup` · `/refresh` · `/config` · `/announce` | `/admin action:installer` · `/admin action:actualiser` · `/admin action:config` · `/admin action:annonce` |
 | `/admin rebuild` · `/admin history` · `/admin backup` | `/admin action:reconstruire` · `/admin action:historique` · `/admin action:sauvegarde` |
-| `/reunion help` | `/reunion aide` |
-| `/reunion demarrer` · `suivante` · `precedente` | `/reunion animer etape:Démarrer` · `Étape suivante` · `Étape précédente` |
-| `/reunion point` · `decision` · `reserve` · `action` | `/reunion ajouter point` · `decision` · `reserve` · `action` |
+| `/reunion help` | `/reunion action:aide` |
+| `/reunion demarrer` · `suivante` · `precedente` | `/reunion action:animer etape:Démarrer` · `Étape suivante` · `Étape précédente` |
+| `/reunion point` · `decision` · `reserve` · `action` | `/reunion action:ajouter-point` · `decision` · `reserve` · `action` |
 
 | Avant 1.16.0 | Depuis 1.16.0 |
 |---|---|
@@ -112,20 +112,20 @@ défaut, la réunion prévue ou en cours de ce salon (ou celle dont vous êtes p
 
 | Commande | Qui | Effet |
 |---|---|---|
-| `/reunion aide [sujet]` | tous | Aide des réunions en 6 pages : créer, participer, animer, décisions et réserves, terminer, qui peut faire quoi. |
-| `/reunion creer titre [objectifs] [etapes] [responsable] [participants] [duree] [description]` | tous | Crée la réunion et publie son panneau dans le salon courant. Étapes séparées par « ; », participants mentionnés avec `@`. |
-| `/reunion voir [reunion] [publier]` | tous ; `publier` : responsable ou admin | Affiche la réunion ; `publier:True` déplace le panneau dans ce salon (nouveau panneau publié avant la suppression de l'ancien). |
-| `/reunion liste [statut]` | tous | Réunions prévues ou en cours, terminées, annulées ou toutes. |
-| `/reunion rejoindre` · `quitter` | tous | Rejoindre ou quitter (aussi par les boutons du panneau). |
-| `/reunion inviter membre` | responsable ou admin | Ajoute un participant. |
-| `/reunion animer etape [reunion]` | responsable ou admin | Démarrer, étape suivante ou étape précédente (aussi par les boutons du panneau). |
-| `/reunion progression` | tous | Étapes traitées, étape en cours, temps écoulé et durée prévue. |
-| `/reunion ajouter point texte` | participants | Ajoute un point à la fin de l'ordre du jour. |
-| `/reunion ajouter decision texte [motif]` | responsable ou admin | Enregistre une décision (réunion en cours). |
-| `/reunion ajouter reserve texte [type]` | participants | Enregistre une réserve ou un désaccord (réunion en cours). |
-| `/reunion ajouter action description responsable [echeance]` | participants | Ajoute une action à faire et son responsable (réunion en cours). |
-| `/reunion terminer` · `annuler` | responsable ou admin | Clôture après confirmation (2 min) ; `terminer` fige et publie le compte rendu. |
-| `/reunion compte-rendu [reunion] [publier]` | tous ; `publier` : responsable ou admin | Compte rendu paginé (aperçu provisoire avant la fin) ; `publier:True` republie un compte rendu supprimé. |
+| `/reunion action:aide [sujet]` | tous | Aide des réunions en 6 pages : créer, participer, animer, décisions et réserves, terminer, qui peut faire quoi. |
+| `/reunion action:creer titre [objectifs] [etapes] [responsable] [participants] [duree] [description]` | tous | Crée la réunion et publie son panneau dans le salon courant. Étapes séparées par « ; », participants mentionnés avec `@`. |
+| `/reunion action:voir [reunion] [publier]` | tous ; `publier` : responsable ou admin | Affiche la réunion ; `publier:True` déplace le panneau dans ce salon (nouveau panneau publié avant la suppression de l'ancien). |
+| `/reunion action:liste [statut]` | tous | Réunions prévues ou en cours, terminées, annulées ou toutes. |
+| `/reunion action:rejoindre` · `quitter` | tous | Rejoindre ou quitter (aussi par les boutons du panneau). |
+| `/reunion action:inviter membre` | responsable ou admin | Ajoute un participant. |
+| `/reunion action:animer etape [reunion]` | responsable ou admin | Démarrer, étape suivante ou étape précédente (aussi par les boutons du panneau). |
+| `/reunion action:progression` | tous | Étapes traitées, étape en cours, temps écoulé et durée prévue. |
+| `/reunion action:ajouter-point texte` | participants | Ajoute un point à la fin de l'ordre du jour. |
+| `/reunion action:ajouter-decision texte [motif]` | responsable ou admin | Enregistre une décision (réunion en cours). |
+| `/reunion action:ajouter-reserve texte [type]` | participants | Enregistre une réserve ou un désaccord (réunion en cours). |
+| `/reunion action:ajouter-action description responsable [echeance]` | participants | Ajoute une action à faire et son responsable (réunion en cours). |
+| `/reunion action:terminer` · `annuler` | responsable ou admin | Clôture après confirmation (2 min) ; `terminer` fige et publie le compte rendu. |
+| `/reunion action:compte-rendu [reunion] [publier]` | tous ; `publier` : responsable ou admin | Compte rendu paginé (aperçu provisoire avant la fin) ; `publier:True` republie un compte rendu supprimé. |
 
 ## Idées, tier lists et débats : `/idee`, `/tierlist`, `/debat` (1.14.0)
 
