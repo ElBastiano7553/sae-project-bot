@@ -1,7 +1,8 @@
-"""/projet ajouter : adresse GitHub ou GitLab, doublons, récapitulatif puis confirmation (administrateurs)."""
+"""/projet action:ajouter : adresse GitHub ou GitLab, doublons, récapitulatif puis confirmation (administrateurs)."""
 
 from __future__ import annotations
 
+from discord import app_commands
 import pytest
 
 from src.services.projects import ProjectError, parse_repository_url
@@ -98,7 +99,7 @@ async def add(bot, guild=None, user=None, **options) -> dict:
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, guild or FakeGuild(), user or Member(1, admin=True))
     interaction.guild.name = "SAE · GAME DEV"
-    await cog.add.callback(cog, interaction, **options)
+    await cog.add(interaction, **options)
     return interaction.response.sent[0]
 
 
@@ -128,7 +129,7 @@ async def test_confirmation_registers_the_project_as_not_yet_connected(make_bot)
         "gitlab", "groupe/projet", "https://gitlab.com", "Outils de l'équipe", 1
     )
     result = embed_text(click.edits[-1]["embed"])
-    assert "pas encore connecté" in result and f"/projet modifier projet:{record.id}" in result
+    assert "pas encore connecté" in result and f"/projet action:modifier projet:{record.id}" in result
     assert bot.projects_repo.routes(GUILD, record.id) == ()  # ajout et salons restent séparés
     [action] = bot.admin_log.recent()
     assert action.action == "projet ajouter" and "groupe/projet" in action.outcome
@@ -195,8 +196,9 @@ async def test_gitlab_project_next_to_env_gitlab_gets_a_warning(make_bot):  # no
 async def test_members_are_refused_and_other_servers_too(make_bot):  # noqa: F811
     bot = await make_bot()
     cog = bot.get_cog("ProjectsCog")
-    [check] = cog.add.checks
-    assert await check(Interaction(bot, FakeGuild(), Member(2))) is False
+    refused = Interaction(bot, FakeGuild(), Member(2))
+    await cog.projet.callback(cog, refused, action=app_commands.Choice(name="ajouter", value="ajouter"))
+    assert "réservée aux administrateurs" in embed_text(refused.response.sent[0]["embed"])
     other = FakeGuild()
     other.id = OTHER_GUILD
     sent = await add(bot, guild=other, url="https://github.com/equipe/jeu")
@@ -210,7 +212,7 @@ async def test_added_project_is_listed_as_pending_and_configurable(make_bot):  #
     [record] = bot.projects_repo.list_for_guild(GUILD)
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, FakeGuild(), Member(admin=True))
-    await cog.list_projects.callback(cog, interaction)
+    await cog.list_projects(interaction)
     assert "pas encore connecté" in embed_text(interaction.response.sent[0]["embed"])
     choices = await cog._registered_autocomplete(Interaction(bot, FakeGuild(), Member(1, admin=True)), "")
     assert [c.value for c in choices] == [str(record.id)]

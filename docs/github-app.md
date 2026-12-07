@@ -1,17 +1,17 @@
 # Connexion des projets GitHub par la GitHub App (étape B4, version 1.9.0)
 
-`/projet configurer` relie un dépôt GitHub à Samae **sans aucun token dans Discord** : l'administrateur
+`/projet action:configurer` relie un dépôt GitHub à Samae **sans aucun token dans Discord** : l'administrateur
 installe la GitHub App de Samae sur le dépôt, GitHub confirme qu'il gère bien cette installation, puis
 il choisit le dépôt dans un menu. Les événements de ce dépôt arrivent ensuite par la réception commune
 (étape B3, [projets-reception.md](projets-reception.md)) et sont publiés dans les salons du projet.
 
-**Rien n'est activé par défaut.** Tant que les variables ci-dessous sont vides, `/projet configurer`
+**Rien n'est activé par défaut.** Tant que les variables ci-dessous sont vides, `/projet action:configurer`
 répond que la connexion n'est pas activée, et tout le reste de Samae fonctionne comme en 1.8.0.
 Les webhooks historiques du `.env` (ports 8080 et 8081) ne changent pas.
 
 ## 1. Le parcours
 
-1. Un administrateur lance `/projet configurer`. Samae répond (visible par lui seul) avec un bouton
+1. Un administrateur lance `/projet action:configurer`. Samae répond (visible par lui seul) avec un bouton
    **Installer sur GitHub** et un bouton **Choisir le dépôt**. Le lien d'installation porte un jeton
    personnel : signé, valable 15 minutes, utilisable une seule fois, lié à ce serveur Discord et à
    cette personne.
@@ -25,10 +25,10 @@ Les webhooks historiques du `.env` (ports 8080 et 8081) ne changent pas.
    d'installation, le nom du compte et ces dépôts-là, pour **ce serveur Discord seulement**. Sans cette
    étape, quelqu'un pourrait relier l'installation d'un autre en changeant le numéro dans l'adresse.
    Un accès en lecture ou en écriture (Read, Triage, Write) ne suffit pas : un tel dépôt n'est pas proposé.
-5. De retour sur Discord, **Choisir le dépôt** ouvre un menu (ou `/projet configurer depot:equipe/depot`).
-   Un récapitulatif demande confirmation. Si le projet existait déjà (ajouté avec `/projet ajouter`), il
+5. De retour sur Discord, **Choisir le dépôt** ouvre un menu (ou `/projet action:configurer depot:equipe/depot`).
+   Un récapitulatif demande confirmation. Si le projet existait déjà (ajouté avec `/projet action:ajouter`), il
    est relié ; sinon il est créé puis relié. Son état devient « connecté : notifications actives ».
-6. Si le projet a déjà des salons (`/projet modifier`), le bouton **Envoyer un message de test** publie
+6. Si le projet a déjà des salons (`/projet action:modifier`), le bouton **Envoyer un message de test** publie
    un message dans chacun, après avoir vérifié que le salon appartient à ce serveur et que Samae peut y
    écrire. Un envoi n'est annoncé réussi que si Discord renvoie le message publié **dans ce salon de ce
    serveur** ; sinon le salon est listé dans « Impossible de publier ».
@@ -97,7 +97,7 @@ Après la création :
 1. Notez le **nom court** de l'App (dans son adresse `github.com/apps/<nom-court>`) et son **Client ID**.
 2. **Generate a new client secret** : copiez-le **directement dans le `.env` du VPS**, jamais ailleurs.
 3. **Ne générez pas de clé privée** : Samae n'en a pas besoin.
-4. Ne l'installez pas encore : l'installation se fait depuis `/projet configurer`, et **uniquement sur
+4. Ne l'installez pas encore : l'installation se fait depuis `/projet action:configurer`, et **uniquement sur
    le dépôt de test** (« Only select repositories »).
 
 Pour générer le secret du webhook sur le VPS, sans l'afficher ailleurs que dans votre terminal :
@@ -131,7 +131,7 @@ Redémarrez Samae (`sudo systemctl restart samae`). `/etat` doit afficher « con
 ### Automatiques (aucun réseau)
 
 `tests/test_github_app.py` suit le vrai parcours avec de vraies requêtes HTTP sur des ports locaux et
-un faux GitHub local : lien de `/projet configurer`, page `/github/setup`, autorisation, page
+un faux GitHub local : lien de `/projet action:configurer`, page `/github/setup`, autorisation, page
 `/github/callback`, choix du dépôt et confirmation, puis événements signés reçus par B3.
 
 - **Signatures** : absente, fausse, faite avec le secret OAuth ou l'ancien secret → 401.
@@ -159,7 +159,7 @@ python -m src.providers.check --depot equipe/depot-de-test --installation 123456
 
 Le numéro d'installation est à la fin de l'adresse de la page de l'installation sur GitHub
 (Settings > Applications > Configure). `--filtre` suppose un filtre de branches sur la catégorie Code
-(par exemple `/projet modifier categorie:Code branches:main`). Chaque ligne doit être ✅, et **un seul**
+(par exemple `/projet action:modifier categorie:Code branches:main`). Chaque ligne doit être ✅, et **un seul**
 message « Contrôle de bout en bout » doit arriver dans le salon.
 
 ### Avec la vraie App de test (une fois le HTTPS en place)
@@ -170,7 +170,7 @@ Recent Deliveries > Redeliver : doit être un doublon), et refus d'un second ser
 
 ## 6. Retour arrière
 
-- Vider `GITHUB_APP_CLIENT_SECRET` (ou les quatre variables) et redémarrer : `/projet configurer` est
+- Vider `GITHUB_APP_CLIENT_SECRET` (ou les quatre variables) et redémarrer : `/projet action:configurer` est
   désactivée, les projets déjà reliés continuent de recevoir leurs événements.
 - Pour tout arrêter : `PROJECTS_HTTP_ENABLED=false` et redémarrage.
 - Sur GitHub : désinstaller l'App du dépôt de test (Settings > Applications), ou la supprimer.
@@ -186,4 +186,4 @@ Création de deux tables, rien d'existant n'est modifié (sauvegarde automatique
   administre ou maintient (lus au moment de la vérification), administrateur Discord et date.
 
 La liste des dépôts est celle du moment de la vérification : après avoir ajouté un dépôt à
-l'installation sur GitHub, relancez `/projet configurer` et refaites le lien pour la mettre à jour.
+l'installation sur GitHub, relancez `/projet action:configurer` et refaites le lien pour la mettre à jour.

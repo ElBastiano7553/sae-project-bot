@@ -142,43 +142,43 @@ sur le vrai serveur, lisez attentivement l'aperçu de `/refonte action:lancer` a
 Guide : [projets.md](projets.md). Faire d'abord une copie de la base, ou vérifier que la sauvegarde `…-avantv9.sqlite3` est créée au démarrage.
 
 - [ ] Au démarrage, le journal indique « Migration de la base de données vers la version 9 » ; `/etat` affiche « schéma v9 ».
-- [ ] `/projet liste` sans webhook configuré : « Aucun projet n'est suivi sur ce serveur ».
-- [ ] Avec `GITHUB_WEBHOOK_SECRET` (et/ou `GITLAB_WEBHOOK_SECRET`) dans `.env` : `/projet liste` montre le projet historique (`env-github`, `env-gitlab`) ; aucun secret n'apparaît.
-- [ ] `/projet details projet:env-github` en administrateur : salons des notifications et ligne « Configuration » (.env, port).
+- [ ] `/projet action:liste` sans webhook configuré : « Aucun projet n'est suivi sur ce serveur ».
+- [ ] Avec `GITHUB_WEBHOOK_SECRET` (et/ou `GITLAB_WEBHOOK_SECRET`) dans `.env` : `/projet action:liste` montre le projet historique (`env-github`, `env-gitlab`) ; aucun secret n'apparaît.
+- [ ] `/projet action:details projet:env-github` en administrateur : salons des notifications et ligne « Configuration » (.env, port).
 - [ ] Même commande avec un compte membre qui ne voit pas l'un des salons : ce salon n'est pas nommé, « salon(s) masqué(s) » est indiqué ; pas de ligne « Configuration ».
-- [ ] `/projet details projet:999` : « Projet introuvable sur ce serveur ».
+- [ ] `/projet action:details projet:999` : « Projet introuvable sur ce serveur ».
 - [ ] Les notifications GitHub et GitLab existantes arrivent comme avant (rien n'a changé dans leur configuration).
 
-## 1.6.0 : salons et filtres par projet (`/projet modifier`, étape B2)
+## 1.6.0 : salons et filtres par projet (`/projet action:modifier`, étape B2)
 
-Ajouter d'abord un projet avec `/projet ajouter` (section 1.7.0 ci-dessous).
+Ajouter d'abord un projet avec `/projet action:ajouter` (section 1.7.0 ci-dessous).
 
-- [ ] Compte membre : `/projet modifier` est refusé (« réservée aux administrateurs ») et n'apparaît pas dans `/aide` > Commandes.
-- [ ] `/projet modifier projet:env-github …` : « Projet historique », rien n'est changé ; les notifications GitHub arrivent comme avant.
-- [ ] `/projet modifier projet:<n> categorie:Code (commits) salon:#activité-git` puis `branches:main, develop` : la réponse montre « Avant » / « Maintenant » ; `/projet details` affiche le filtre.
+- [ ] Compte membre : `/projet action:modifier` est refusé (« réservée aux administrateurs ») et n'apparaît pas dans `/aide` > Commandes.
+- [ ] `/projet action:modifier projet:env-github …` : « Projet historique », rien n'est changé ; les notifications GitHub arrivent comme avant.
+- [ ] `/projet action:modifier projet:<n> categorie:Code (commits) salon:#activité-git` puis `branches:main, develop` : la réponse montre « Avant » / « Maintenant » ; `/projet action:details` affiche le filtre.
 - [ ] Un salon où Samae ne peut pas écrire est refusé avec la permission manquante ; un salon vocal est refusé.
 - [ ] `filtre:explose` : message listant les valeurs possibles, rien n'est modifié.
-- [ ] `retirer:True` : la catégorie disparaît de `/projet details` ; `/admin action:historique` montre chaque modification.
+- [ ] `retirer:True` : la catégorie disparaît de `/projet action:details` ; `/admin action:historique` montre chaque modification.
 
-## 1.7.0 : ajouter un projet (`/projet ajouter`)
+## 1.7.0 : ajouter un projet (`/projet action:ajouter`)
 
-- [ ] Compte membre : `/projet ajouter` est refusé.
-- [ ] `/projet ajouter url:https://github.com/<equipe>/<depot>` : récapitulatif privé (GitHub, nom, nom du serveur, « Surveillance : pas encore ») ; rien dans `/projet liste` avant confirmation.
+- [ ] Compte membre : `/projet action:ajouter` est refusé.
+- [ ] `/projet action:ajouter url:https://github.com/<equipe>/<depot>` : récapitulatif privé (GitHub, nom, nom du serveur, « Surveillance : pas encore ») ; rien dans `/projet action:liste` avant confirmation.
 - [ ] « Annuler » ou attendre 2 minutes : rien n'est enregistré ; un autre compte qui clique est refusé.
-- [ ] « Confirmer » : le projet apparaît dans `/projet liste` avec « pas encore connecté : aucune notification » ; `/admin action:historique` montre l'ajout.
+- [ ] « Confirmer » : le projet apparaît dans `/projet action:liste` avec « pas encore connecté : aucune notification » ; `/admin action:historique` montre l'ajout.
 - [ ] Relancer avec la même adresse en majuscules : « Projet déjà suivi ».
 - [ ] Adresse du dépôt du `.env` (`GITHUB_WEBHOOK_REPOSITORY`) : refusée (projet historique).
 - [ ] `url:http://…`, `url:https://bitbucket.org/a/b`, `url:https://nom:motdepasse@github.com/a/b` : message clair, l'adresse fautive n'est pas répétée.
 - [ ] Adresse GitLab (`https://gitlab.com/groupe/projet`) : fournisseur GitLab détecté.
-- [ ] Puis `/projet modifier` sur ce projet (section 1.6.0).
+- [ ] Puis `/projet action:modifier` sur ce projet (section 1.6.0).
 
 ## 1.7.1 : projets masqués aux membres
 
 Préparer deux projets : « Public » avec un salon que tout le monde voit, « Privé » avec un salon qu'un compte membre de test ne voit pas, plus un projet sans salon.
 
-- [ ] Compte membre : `/projet liste` ne montre que « Public » (« 1 projet sur ce serveur »).
-- [ ] Compte membre : `/projet details projet:<référence de Privé>` répond « Projet introuvable », comme `/projet details projet:999`.
-- [ ] Compte membre : en tapant `/projet details projet:`, l'autocomplétion ne propose que « Public » ; `/projet modifier projet:` ne propose rien.
+- [ ] Compte membre : `/projet action:liste` ne montre que « Public » (« 1 projet sur ce serveur »).
+- [ ] Compte membre : `/projet action:details projet:<référence de Privé>` répond « Projet introuvable », comme `/projet action:details projet:999`.
+- [ ] Compte membre : en tapant `/projet action:details projet:`, l'autocomplétion ne propose que « Public » ; `/projet action:modifier projet:` ne propose rien.
 - [ ] Compte administrateur : les trois projets apparaissent dans la liste, les détails et l'autocomplétion.
 - [ ] Donner au membre l'accès au salon de « Privé » : le projet apparaît pour lui sans redémarrage.
 
@@ -192,57 +192,57 @@ Guide : [projets-reception.md](projets-reception.md). Faire d'abord une copie de
 - [ ] Sur le serveur qui héberge Samae : `curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8090/gitlab/webhook/essai-0000000000000` affiche `401` ; `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/` affiche `404`.
 - [ ] Depuis un autre ordinateur, `http://<adresse du VPS>:8090/` ne répond pas (le port n'écoute qu'en local).
 - [ ] `PROJECTS_HTTP_HOST=0.0.0.0` : `/etat` affiche une erreur « adresse locale », le reste du bot fonctionne.
-- [ ] `/projet liste` : les projets ajoutés restent « enregistré, pas encore connecté : aucune notification » (la connexion arrive en B4/B5).
+- [ ] `/projet action:liste` : les projets ajoutés restent « enregistré, pas encore connecté : aucune notification » (la connexion arrive en B4/B5).
 
-## 1.9.0 : connexion des projets GitHub (`/projet configurer`, étape B4)
+## 1.9.0 : connexion des projets GitHub (`/projet action:configurer`, étape B4)
 
 Guide : [github-app.md](github-app.md). Sauvegarde `…-avantv11.sqlite3` créée au démarrage.
 
 Sans configuration (rien à faire sur le VPS) :
 
 - [ ] Au démarrage : « Migration de la base de données vers la version 11 » ; `/etat` affiche « schéma v11 ».
-- [ ] `/projet configurer` (admin) : « connexion GitHub n'est pas encore activée », rien n'est créé.
-- [ ] Compte membre : `/projet configurer` n'apparaît pas, ou est refusée ; l'option `depot` ne propose rien.
+- [ ] `/projet action:configurer` (admin) : « connexion GitHub n'est pas encore activée », rien n'est créé.
+- [ ] Compte membre : `/projet action:configurer` n'apparaît pas, ou est refusée ; l'option `depot` ne propose rien.
 - [ ] Les notifications des webhooks du `.env` (8080, 8081) arrivent comme avant.
 
 Avec la GitHub App de test (après accord du propriétaire du VPS : DNS, certificat, site Nginx) :
 
 - [ ] `/etat` : « connexion GitHub active ».
-- [ ] `/projet configurer` : réponse visible par vous seul, boutons « Installer sur GitHub » et « Choisir le dépôt », aucun secret affiché.
+- [ ] `/projet action:configurer` : réponse visible par vous seul, boutons « Installer sur GitHub » et « Choisir le dépôt », aucun secret affiché.
 - [ ] Installation sur le **seul dépôt de test**, autorisation demandée par GitHub, page « Installation vérifiée ».
 - [ ] Le même lien ouvert une seconde fois : page « Lien expiré » (usage unique).
 - [ ] « Choisir le dépôt » : seul le dépôt de test est proposé ; confirmation ; état « connecté : notifications actives ».
-- [ ] `/projet modifier` : salon pour Code (`branches:main`), Revues et Tickets ; « Envoyer un message de test » (si le bouton a expiré, `/projet configurer depot:<dépôt>` le propose à nouveau) ou `python -m src.providers.check … --filtre` : tout ✅, un seul message.
+- [ ] `/projet action:modifier` : salon pour Code (`branches:main`), Revues et Tickets ; « Envoyer un message de test » (si le bouton a expiré, `/projet action:configurer depot:<dépôt>` le propose à nouveau) ou `python -m src.providers.check … --filtre` : tout ✅, un seul message.
 - [ ] Push sur `main` du dépôt de test : notification dans le salon Code. Push sur une autre branche : rien.
 - [ ] Pull request ouverte, ticket ouvert : notifications dans leurs salons.
 - [ ] GitHub > App > Advanced > Recent Deliveries > Redeliver d'une livraison déjà reçue : réponse `duplicate`, aucun second message.
-- [ ] Un compte GitHub sans accès au dépôt de test suit un lien de `/projet configurer` : page « Accès refusé », rien de relié.
+- [ ] Un compte GitHub sans accès au dépôt de test suit un lien de `/projet action:configurer` : page « Accès refusé », rien de relié.
 - [ ] Un compte GitHub avec seulement le rôle Read ou Write sur le dépôt de test : page « Droits insuffisants », rien de relié.
 - [ ] Ouvrir le même lien d'installation dans deux onglets en même temps : un seul aboutit, l'autre affiche « Lien expiré ».
 - [ ] Journal `logs/bot.log` et journal Nginx du site : aucun `code=`, `state=`, token ni secret.
 
-### `/projet diagnostic` (audit d'avant B5)
+### `/projet action:diagnostic` (audit d'avant B5)
 
-- [ ] Compte membre : `/projet diagnostic` n'apparaît pas, ou est refusée.
+- [ ] Compte membre : `/projet action:diagnostic` n'apparaît pas, ou est refusée.
 - [ ] Projet connecté qui n'a encore rien reçu : quatre lignes, la dernière en ⚠️, piste « Recent deliveries ».
 - [ ] Retirer à Samae « Envoyer des messages » dans le salon Code : ligne « Salons » en ❌ qui nomme la permission.
 - [ ] Après un push : « 1 publiée(s) ». Avec un filtre de branche qui l'écarte : « écartée(s) par les filtres ».
-- [ ] `/projet diagnostic projet:env-github` : « introuvable », renvoi vers `/admin action:diagnostic`. Aucun secret affiché nulle part.
+- [ ] `/projet action:diagnostic projet:env-github` : « introuvable », renvoi vers `/admin action:diagnostic`. Aucun secret affiché nulle part.
 
-## 1.10.0 : connexion des projets GitLab (`/projet configurer projet:`, étape B5)
+## 1.10.0 : connexion des projets GitLab (`/projet action:configurer projet:`, étape B5)
 
 Guide : [gitlab-app.md](gitlab-app.md). Sauvegarde `…-avantv12.sqlite3` créée au démarrage.
 
 Sans configuration :
 
 - [ ] `/etat` : « connexion GitLab non configurée » ; webhook GitLab historique inchangé (un push du `.env` arrive comme avant).
-- [ ] `/projet configurer projet:<projet GitLab>` (admin) : « connexion GitLab n'est pas encore activée », rien n'est créé.
+- [ ] `/projet action:configurer projet:<projet GitLab>` (admin) : « connexion GitLab n'est pas encore activée », rien n'est créé.
 
 Avec l'application OAuth de test (section 3 du guide) et l'adresse HTTPS :
 
 - [ ] `/etat` : « connexion GitLab active ». Une variable fausse : « connexion GitLab refusée (raison) », le reste démarre.
 - [ ] Compte membre : l'option `projet` ne propose rien, la commande est refusée.
-- [ ] `/projet ajouter url:<projet GitLab de test>`, `/projet modifier` (salon Code), puis `/projet configurer projet:<réf>` : réponse visible par vous seul, bouton « Se connecter avec GitLab ».
+- [ ] `/projet action:ajouter url:<projet GitLab de test>`, `/projet action:modifier` (salon Code), puis `/projet action:configurer projet:<réf>` : réponse visible par vous seul, bouton « Se connecter avec GitLab ».
 - [ ] Autoriser avec un compte Maintainer : page « Projet relié » avec l'URL et le jeton secret. Recharger : « Lien expiré », le secret n'apparaît plus.
 - [ ] Créer le webhook dans GitLab (Push, MR, Pipeline, Deployment, SSL activé) → « Tester » → « Événements de poussée » : une notification dans le salon Code. « Tester » une seconde fois avec le même événement : une notification de plus seulement si GitLab envoie un nouvel identifiant de livraison.
 - [ ] Compte Developer du projet : page « Droits insuffisants », rien de relié. Compte sans accès : « Accès refusé ».
@@ -264,7 +264,7 @@ Retirée en 1.13.0 : plus rien à tester.
 
 - [ ] Journal au démarrage : liste des fonctions facultatives et leur état ; aucun secret.
 - [ ] `/setup etat` sur le serveur principal et sur un second serveur de test ; aucun secret affiché.
-- [ ] Second serveur : `/reunion` et `/projet liste` ne montrent que les données de ce serveur ; `/admin`, `/refonte`, `/ia`, `/activite`, `/roles` absents.
+- [ ] Second serveur : `/reunion` et `/projet action:liste` ne montrent que les données de ce serveur ; `/admin`, `/refonte`, `/ia`, `/activite`, `/roles` absents.
 - [ ] `/setup serveur-principal` par un admin qui n'est pas le propriétaire du bot : refus.
 - [ ] Installation de zéro sur une autre machine en suivant [installation.md](installation.md), avec seulement `DISCORD_BOT_TOKEN` dans `.env`.
 
@@ -278,7 +278,7 @@ variables `MUSIC_*` / `LAVALINK_*` (elles doivent être ignorées).
 - [ ] Le bot démarre sans Lavalink ; journal : aucune ligne « Musique » ni « Lavalink » ; aucun secret.
 - [ ] Commandes : `/play`, `/search`, `/join`, `/audiocheck`, `/skip`, `/queue`… ont disparu (redémarrer Discord si besoin) ; `/setup` ne propose plus que `etat` et `serveur-principal`.
 - [ ] `/aide` : plus de catégorie « Musique » ; `/etat` et `/setup etat` : plus de ligne « Musique ».
-- [ ] `/reunion`, `/projet liste`, `/admin action:config`, `/etat` fonctionnent comme avant.
+- [ ] `/reunion`, `/projet action:liste`, `/admin action:config`, `/etat` fonctionnent comme avant.
 
 
 ## 1.14.0 : idées, tier lists, débats, suivi Excel, `/samae`

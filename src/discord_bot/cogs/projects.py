@@ -1,4 +1,4 @@
-"""Groupe /projet : projets GitHub et GitLab suivis par Samae sur ce serveur (multi-projets, étapes B1 et B2).
+"""Commande /projet (option action depuis 1.17.0) : projets GitHub et GitLab suivis par Samae sur ce serveur (multi-projets, étapes B1 et B2).
 
 ``liste`` et ``details`` sont ouvertes à tous les membres, en réponse éphémère :
 un membre ne voit que les salons auxquels il a accès, et un projet dont il ne voit
@@ -29,7 +29,6 @@ from discord.ext import commands
 
 from src.config import ConfigError, load_server_layout
 from src.discord_bot.bot import SaeBot, send_error
-from src.discord_bot.cogs.admin import admin_only
 from src.discord_bot.embeds import (
     github_connect_embed,
     github_connect_preview_embed,
@@ -47,6 +46,7 @@ from src.discord_bot.meeting_ui import PagesView
 from src.discord_bot.project_views import MAX_OPTIONS, GithubConnectView, GitlabConnectView, RepositorySelectView, TestMessageView
 from src.discord_bot.views import ConfirmView
 from src.discord_bot.permissions import is_bot_admin
+from src.discord_bot.single_command import Action, action_choices, run
 from src.github.dispatcher import CHANNEL_KEY as GITHUB_CHANNEL_KEY
 from src.gitlab.rules import load_gitlab_rules
 from src.providers.github_app import STATE_TTL
@@ -76,13 +76,63 @@ CATEGORY_CHOICES = [app_commands.Choice(name=label, value=key) for key, label in
 NOTIFY_PERMISSIONS = {"view_channel": "Voir le salon", "send_messages": "Envoyer des messages", "embed_links": "Intégrer des liens"}
 
 
+PROJET_ACTIONS = {
+    "liste": Action("list_projects", 'Projets GitHub et GitLab suivis sur ce serveur'),
+    "details": Action("details", "Détails d'un projet suivi : dépôt, état, salons des notifications", ("projet",), ("projet",)),
+    "ajouter": Action("add", "Admins : enregistrer un projet GitHub ou GitLab à partir de son adresse", ("url", "nom"), ("url",),
+                      admin=True),
+    "modifier": Action("modify", "Admins : salon et filtres d'une catégorie de notifications d'un projet",
+                       ("projet", "categorie", "salon", "branches", "filtre", "retirer"), ("projet", "categorie"), admin=True),
+    "configurer": Action("configure", "Admins : connecter un dépôt GitHub ou un projet GitLab à Samae, sans aucun token dans Discord",
+                         ("depot", "projet"), admin=True),
+    "diagnostic": Action("diagnostic", "Admins : pourquoi un projet ne reçoit pas ses notifications (aucune modification)",
+                         ("projet",), ("projet",), admin=True),
+}
+
+
 class ProjectsCog(commands.Cog):
-    projet = app_commands.Group(name="projet", description="Projets GitHub et GitLab suivis par Samae sur ce serveur", guild_only=True)
 
     def __init__(self, bot: SaeBot) -> None:
         self.bot = bot
 
     # --- Données ------------------------------------------------------------------------------
+
+
+    @app_commands.command(
+        name='projet', description='Projets GitHub et GitLab suivis par Samae sur ce serveur',
+        extras={"actions": PROJET_ACTIONS},
+    )
+    @app_commands.guild_only()
+    @app_commands.describe(
+        action="Ce qu'il faut faire : liste, details ; admins : ajouter, modifier, configurer, diagnostic",
+        projet='[details, modifier, diagnostic] Projet · [configurer] projet GitLab (référence de action:liste)',
+        url='[ajouter] Adresse du dépôt, ex. https://github.com/equipe/jeu ou https://gitlab.com/groupe/projet',
+        nom='[ajouter] Nom affiché dans Samae (par défaut : le nom du dépôt)',
+        categorie='[modifier] Catégorie de notifications',
+        salon='[modifier] Salon où publier cette catégorie',
+        branches=f"[modifier] Branches suivies, séparées par des virgules (jokers acceptés) ; « {CLEAR_FILTER} » : tout",
+        filtre=f"[modifier] Actions ou statuts notifiés, séparés par des virgules ; « {CLEAR_FILTER} » : tout notifier",
+        retirer='[modifier] Ne plus publier cette catégorie (supprime son salon et ses filtres)',
+        depot="[configurer] GitHub : dépôt déjà autorisé à connecter (sinon : lien d'installation, puis menu)",
+    )
+    @app_commands.choices(action=action_choices(PROJET_ACTIONS), categorie=CATEGORY_CHOICES)
+    async def projet(
+        self,
+        interaction: discord.Interaction,
+        action: app_commands.Choice[str],
+        projet: app_commands.Range[str, 1, REF_MAX] | None = None,
+        url: app_commands.Range[str, 1, URL_MAX] | None = None,
+        nom: app_commands.Range[str, 1, NAME_MAX] | None = None,
+        categorie: app_commands.Choice[str] | None = None,
+        salon: discord.TextChannel | None = None,
+        branches: app_commands.Range[str, 1, FILTER_TEXT_MAX] | None = None,
+        filtre: app_commands.Range[str, 1, FILTER_TEXT_MAX] | None = None,
+        retirer: bool | None = None,
+        depot: app_commands.Range[str, 1, REPOSITORY_MAX] | None = None,
+    ) -> None:
+        values = {"projet": projet, "url": url, "nom": nom, "categorie": categorie, "salon": salon, "branches": branches,
+                  "filtre": filtre, "retirer": retirer, "depot": depot}
+        await run(self, interaction, action.value, values, PROJET_ACTIONS)
 
     def projects_open(self, guild_id: int) -> bool:
         """/projet est ouvert sur tous les serveurs où le bot est invité : chaque serveur ne voit et ne modifie
@@ -151,7 +201,6 @@ class ProjectsCog(commands.Cog):
 
     # --- Commandes ----------------------------------------------------------------------------
 
-    @projet.command(name="liste", description="Projets GitHub et GitLab suivis sur ce serveur")
     async def list_projects(self, interaction: discord.Interaction) -> None:
         guild = await self._guild_or_error(interaction)
         if guild is None:
@@ -165,8 +214,6 @@ class ProjectsCog(commands.Cog):
         view.original = interaction
         await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
 
-    @projet.command(name="details", description="Détails d'un projet suivi : dépôt, état, salons des notifications")
-    @app_commands.describe(projet="Projet (référence affichée par /projet liste)")
     async def details(self, interaction: discord.Interaction, projet: app_commands.Range[str, 1, REF_MAX]) -> None:
         guild = await self._guild_or_error(interaction)
         if guild is None:
@@ -175,18 +222,12 @@ class ProjectsCog(commands.Cog):
         # Un projet masqué reçoit exactement la même réponse qu'une référence inconnue.
         project = next((p for p in self.visible_projects(guild, interaction.user) if p.ref == ref), None)
         if project is None:
-            await send_error(interaction, "Projet introuvable sur ce serveur. Les références sont affichées par `/projet liste`.", title="Projet introuvable")
+            await send_error(interaction, "Projet introuvable sur ce serveur. Les références sont affichées par `/projet action:liste`.", title="Projet introuvable")
             return
         can_view = self._can_view(guild, interaction.user)
         embed = project_detail_embed(project, can_view=can_view, admin=self._is_admin(interaction))
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    @projet.command(name="ajouter", description="Admins : enregistrer un projet GitHub ou GitLab à partir de son adresse", extras={"admin": True})
-    @app_commands.describe(
-        url="Adresse du dépôt, par exemple https://github.com/equipe/jeu ou https://gitlab.com/groupe/projet",
-        nom="Nom affiché dans Samae (par défaut : le nom du dépôt)",
-    )
-    @admin_only()
     async def add(
         self,
         interaction: discord.Interaction,
@@ -220,7 +261,7 @@ class ProjectsCog(commands.Cog):
             view = registered_view(record, ())
             await confirmation.edit_original_response(content=None, embed=project_added_embed(view), view=None)
 
-        view = ConfirmView(interaction.user.id, confirm, command="/projet ajouter")
+        view = ConfirmView(interaction.user.id, confirm, command="/projet action:ajouter")
         view.original = interaction
         embed = project_add_preview_embed(parsed, name, guild.name, warning=self._legacy_warning(parsed))
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
@@ -233,7 +274,7 @@ class ProjectsCog(commands.Cog):
         """Message d'erreur si ce serveur suit déjà ce projet (en base ou dans .env), sinon vide."""
         existing = self.bot.projects_repo.find(guild_id, parsed.provider, parsed.external_id, parsed.instance_url)
         if existing is not None:
-            return f"Ce projet est déjà suivi sur ce serveur sous le nom « {existing.name} » (référence `{existing.id}`). Voir `/projet details`."
+            return f"Ce projet est déjà suivi sur ce serveur sous le nom « {existing.name} » (référence `{existing.id}`). Voir `/projet action:details`."
         settings = self.bot.settings
         if (
             parsed.provider == "github"
@@ -256,21 +297,6 @@ class ProjectsCog(commands.Cog):
             )
         return ""
 
-    @projet.command(
-        name="modifier",
-        description="Admins : salon et filtres d'une catégorie de notifications d'un projet",
-        extras={"admin": True},
-    )
-    @app_commands.describe(
-        projet="Projet enregistré (référence affichée par /projet liste)",
-        categorie="Catégorie de notifications",
-        salon="Salon où publier cette catégorie",
-        branches=f"Branches suivies, séparées par des virgules (jokers acceptés) ; « {CLEAR_FILTER} » pour tout suivre",
-        filtre=f"Actions ou statuts notifiés, séparés par des virgules ; « {CLEAR_FILTER} » pour tout notifier",
-        retirer="Ne plus publier cette catégorie (supprime son salon et ses filtres)",
-    )
-    @app_commands.choices(categorie=CATEGORY_CHOICES)
-    @admin_only()
     async def modify(
         self,
         interaction: discord.Interaction,
@@ -286,7 +312,7 @@ class ProjectsCog(commands.Cog):
             return
         project = self.find(guild.id, projet)
         if project is None:
-            await send_error(interaction, "Projet introuvable sur ce serveur. Les références sont affichées par `/projet liste`.", title="Projet introuvable")
+            await send_error(interaction, "Projet introuvable sur ce serveur. Les références sont affichées par `/projet action:liste`.", title="Projet introuvable")
             return
         if project.legacy:
             await send_error(
@@ -352,16 +378,6 @@ class ProjectsCog(commands.Cog):
             ) + "."
         return ""
 
-    @projet.command(
-        name="configurer",
-        description="Admins : connecter un dépôt GitHub ou un projet GitLab à Samae, sans aucun token dans Discord",
-        extras={"admin": True},
-    )
-    @app_commands.describe(
-        depot="GitHub : dépôt déjà autorisé à connecter directement (sinon : lien d'installation, puis menu)",
-        projet="GitLab : projet enregistré avec /projet ajouter (référence affichée par /projet liste)",
-    )
-    @admin_only()
     async def configure(
         self,
         interaction: discord.Interaction,
@@ -393,11 +409,11 @@ class ProjectsCog(commands.Cog):
         repo, flow = self.bot.projects_repo, self.bot.gitlab_setup
         record = repo.get(guild.id, int(ref)) if ref.isdigit() else None
         if record is None:
-            await send_error(interaction, "Projet enregistré introuvable sur ce serveur. Les références sont affichées par `/projet liste`.", title="Projet introuvable")
+            await send_error(interaction, "Projet enregistré introuvable sur ce serveur. Les références sont affichées par `/projet action:liste`.", title="Projet introuvable")
             return
         if record.provider != "gitlab":
             await send_error(
-                interaction, f"Ce projet est sur GitHub : utilisez `/projet configurer depot:{record.external_id}`.", title="Projet GitHub", tone="warning"
+                interaction, f"Ce projet est sur GitHub : utilisez `/projet action:configurer depot:{record.external_id}`.", title="Projet GitHub", tone="warning"
             )
             return
         problem = self._gitlab_connection_problem(record)
@@ -444,7 +460,7 @@ class ProjectsCog(commands.Cog):
             reason = f" Configuration refusée : {settings.github_app_error}" if settings.github_app_error else ""
             return (
                 "La connexion GitHub n'est pas encore activée par l'hébergeur de Samae (GitHub App, adresse HTTPS : "
-                f"voir `docs/github-app.md`).{reason} En attendant, `/projet ajouter` enregistre le projet sans le connecter."
+                f"voir `docs/github-app.md`).{reason} En attendant, `/projet action:ajouter` enregistre le projet sans le connecter."
             )
         server = self.bot.projects_server
         if server is None or not server.listening:
@@ -486,7 +502,7 @@ class ProjectsCog(commands.Cog):
             return
         note = ""
         if len(candidates) > MAX_OPTIONS:
-            note = f" Seuls les {MAX_OPTIONS} premiers sont proposés : pour un autre, utilisez `/projet configurer depot:`."
+            note = f" Seuls les {MAX_OPTIONS} premiers sont proposés : pour un autre, utilisez `/projet action:configurer depot:`."
         view = RepositorySelectView(interaction.user.id, candidates, self._preview_connection)
         view.original = interaction
         await interaction.response.send_message(f"Choisissez le dépôt à connecter.{note}", view=view, ephemeral=True)
@@ -496,12 +512,12 @@ class ProjectsCog(commands.Cog):
         if installation is None:
             return (
                 "Ce dépôt n'est couvert par aucune installation de la GitHub App vérifiée pour ce serveur. "
-                "Lancez `/projet configurer` sans option et suivez le lien d'installation."
+                "Lancez `/projet action:configurer` sans option et suivez le lien d'installation."
             )
         external_id = repository.casefold()
         existing = self.bot.projects_repo.find(guild_id, "github", external_id)
         if existing is not None and existing.id in self.bot.projects_repo.linked_ids(guild_id):
-            return f"Ce dépôt est déjà connecté sur ce serveur (projet `{existing.id}`). Voir `/projet details`."
+            return f"Ce dépôt est déjà connecté sur ce serveur (projet `{existing.id}`). Voir `/projet action:details`."
         settings = self.bot.settings
         if guild_id == self.bot.home_guild_id and settings.github_requested and settings.github_repository.casefold() == external_id:
             return (
@@ -548,7 +564,7 @@ class ProjectsCog(commands.Cog):
             self.bot.record_admin_action(confirmation, "projet configurer", str(record.id), f"github {record.external_id}")
             await self._show_connected(confirmation, record, confirmation.edit_original_response, content=None)
 
-        view = ConfirmView(author.id, confirm, command="/projet configurer")
+        view = ConfirmView(author.id, confirm, command="/projet action:configurer")
         view.original = interaction
         embed = github_connect_preview_embed(
             repository, installation.account, guild.name, existing_ref=str(existing.id) if existing else None, name=name
@@ -574,7 +590,7 @@ class ProjectsCog(commands.Cog):
         record = self.bot.projects_repo.get(guild.id, project_id)
         routes = self.bot.projects_repo.routes(guild.id, project_id) if record else ()
         if not routes:
-            await send_error(interaction, "Aucun salon n'est choisi pour ce projet : utilisez d'abord `/projet modifier`.", tone="warning")
+            await send_error(interaction, "Aucun salon n'est choisi pour ce projet : utilisez d'abord `/projet action:modifier`.", tone="warning")
             return
         by_channel: dict[int, list[str]] = {}
         for route in routes:
@@ -605,13 +621,6 @@ class ProjectsCog(commands.Cog):
             lines.append(f"Impossible de publier dans : {', '.join(refused)} (vérifiez le salon et les permissions de Samae).")
         await interaction.followup.send("\n".join(lines), ephemeral=True)
 
-    @projet.command(
-        name="diagnostic",
-        description="Admins : pourquoi un projet ne reçoit pas ses notifications (aucune modification)",
-        extras={"admin": True},
-    )
-    @app_commands.describe(projet="Projet enregistré (référence affichée par /projet liste)")
-    @admin_only()
     async def diagnostic(self, interaction: discord.Interaction, projet: app_commands.Range[str, 1, REF_MAX]) -> None:
         guild = await self._guild_or_error(interaction)
         if guild is None:
@@ -658,7 +667,7 @@ class ProjectsCog(commands.Cog):
         counts, last = self.bot.project_deliveries_repo.project_summary(project_id, DIAGNOSIS_DAYS)
         return DeliveryFacts(counts, last)
 
-    @configure.autocomplete("depot")
+    @projet.autocomplete("depot")
     async def _repository_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         # Autocomplétion appelée sans les vérifications de la commande : administrateurs seulement.
         guild = interaction.guild
@@ -667,7 +676,16 @@ class ProjectsCog(commands.Cog):
         needle = current.casefold()
         return [app_commands.Choice(name=n[:100], value=n[:100]) for n in self._github_candidates(guild.id) if needle in n.casefold()][:25]
 
-    @configure.autocomplete("projet")
+    @projet.autocomplete("projet")
+    async def _projet_option_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+        """L'option projet sert à plusieurs actions : chacune garde sa propre liste (comme ses anciennes sous-commandes)."""
+        action = getattr(interaction.namespace, "action", None)
+        if action == "configurer":
+            return await self._gitlab_autocomplete(interaction, current)
+        if action in ("modifier", "diagnostic"):
+            return await self._registered_autocomplete(interaction, current)
+        return await self._project_autocomplete(interaction, current)
+
     async def _gitlab_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         # Administrateurs seulement, et seulement les projets GitLab enregistrés sur CE serveur.
         guild = interaction.guild
@@ -680,8 +698,6 @@ class ProjectsCog(commands.Cog):
             if p.provider == "gitlab" and (needle in p.name.casefold() or needle in str(p.id) or needle in p.external_id)
         ][:25]
 
-    @diagnostic.autocomplete("projet")
-    @modify.autocomplete("projet")
     async def _registered_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         # Discord appelle l'autocomplétion sans passer par les vérifications de la commande : on refuse ici aussi.
         if not self._is_admin(interaction):
@@ -689,7 +705,6 @@ class ProjectsCog(commands.Cog):
         choices = await self._project_autocomplete(interaction, current)
         return [c for c in choices if c.value.isdigit()]  # les projets historiques ne se modifient pas ici
 
-    @details.autocomplete("projet")
     async def _project_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         guild = interaction.guild
         if guild is None or not self.projects_open(guild.id):

@@ -55,7 +55,7 @@ class SetupCog(commands.Cog):
         me = guild.me
         sections: list[tuple[str, str]] = []
 
-        sections.append(("📅 Réunions et 📁 projets", "✅ disponibles sur ce serveur (`/reunion creer`, `/projet liste`) ; données propres à ce serveur."))
+        sections.append(("📅 Réunions et 📁 projets", "✅ disponibles sur ce serveur (`/reunion creer`, `/projet action:liste`) ; données propres à ce serveur."))
 
         # Espace d'équipe
         home = bot.home_guild_id

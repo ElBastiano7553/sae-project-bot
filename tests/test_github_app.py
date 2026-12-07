@@ -1,7 +1,7 @@
 """Multi-projets, étape B4 : connexion des projets GitHub par la GitHub App.
 
 Les tests de bout en bout suivent le vrai parcours, avec de vraies requêtes HTTP sur des ports
-locaux temporaires : lien d'installation donné par /projet configurer → page /github/setup →
+locaux temporaires : lien d'installation donné par /projet action:configurer → page /github/setup →
 autorisation OAuth → page /github/callback (un faux GitHub local répond aux appels d'API) →
 choix du dépôt et confirmation dans Discord → événement signé reçu par la réception (B3) →
 notification dans le salon du projet. Aucun appel à Internet.
@@ -21,6 +21,7 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import discord
+from discord import app_commands
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
@@ -366,7 +367,7 @@ async def configure(w, user=None, **options) -> tuple[Interaction, dict]:
     cog = w.bot.get_cog("ProjectsCog")
     interaction = Interaction(w.bot, w.guild, user or Member(1, admin=True))
     w.guild.name = "SAE · GAME DEV"
-    await cog.configure.callback(cog, interaction, **options)
+    await cog.configure(interaction, **options)
     return interaction, interaction.response.sent[0]
 
 
@@ -397,7 +398,7 @@ def last_text(interaction) -> str:
 
 
 async def connect_through_discord(w, repository: str = REPO, user=None) -> dict:
-    """/projet configurer → « Choisir le dépôt » → menu → « Confirmer ». Renvoie le dernier affichage."""
+    """/projet action:configurer → « Choisir le dépôt » → menu → « Confirmer ». Renvoie le dernier affichage."""
     _, sent = await configure(w, user=user)
     chooser = await click(w, sent["view"], "choose", user)
     menu = chooser.response.sent[-1]
@@ -445,7 +446,7 @@ async def test_end_to_end_install_verify_connect_receive_and_test_message(world)
     assert (installation.installation_id, installation.account, installation.authorized_by) == (INSTALLATION, "equipe", 1)
     assert set(installation.repositories) == {REPO, SECOND_REPO}
 
-    # Le projet a déjà ses salons (enregistré avant avec /projet ajouter, puis /projet modifier).
+    # Le projet a déjà ses salons (enregistré avant avec /projet action:ajouter, puis /projet action:modifier).
     project = w.bot.projects_repo.create(GUILD, "github", REPO, "Dépôt de test", created_by=1)
     w.bot.projects_repo.set_route(GUILD, project.id, "code", w.channels["code-depot"].id, {"branches": ["main"]})
     w.bot.projects_repo.set_route(GUILD, project.id, "ci", w.channels["ci-depot"].id)
@@ -664,8 +665,9 @@ async def test_no_token_code_or_secret_in_pages_logs_or_database(world, caplog):
 async def test_members_are_refused_and_autocomplete_is_empty_for_them(world):
     w = world
     cog = w.bot.get_cog("ProjectsCog")
-    [check] = cog.configure.checks
-    assert await check(Interaction(w.bot, w.guild, Member(2))) is False
+    refused = Interaction(w.bot, w.guild, Member(2))
+    await cog.projet.callback(cog, refused, action=app_commands.Choice(name="configurer", value="configurer"))
+    assert "réservée aux administrateurs" in embed_text(refused.response.sent[0]["embed"])
     await github_round_trip(w, w.bot.github_setup.install_url(GUILD, 1))
     member = Interaction(w.bot, w.guild, Member(2))
     assert await cog._repository_autocomplete(member, "") == []
@@ -690,13 +692,13 @@ async def test_connection_unavailable_without_configuration_or_reception(make_bo
     bot = await make_bot()
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, FakeGuild(), Member(1, admin=True))
-    await cog.configure.callback(cog, interaction)
+    await cog.configure(interaction)
     text = embed_text(interaction.response.sent[0]["embed"])
-    assert "pas encore activée" in text and "/projet ajouter" in text
+    assert "pas encore activée" in text and "/projet action:ajouter" in text
 
     bot = await make_bot(**APP_ENV)
     interaction = Interaction(bot, FakeGuild(), Member(1, admin=True))
-    await cog_of(bot).configure.callback(cog_of(bot), interaction)
+    await cog_of(bot).configure(interaction)
     assert "réception" in embed_text(interaction.response.sent[0]["embed"])
 
 
@@ -710,20 +712,20 @@ async def test_legacy_env_repository_and_already_connected_repository_are_refuse
     bot.github_setup_repo.save_installation(GUILD, INSTALLATION, "ElBastiano7553", ["ElBastiano7553/game-project", REPO], authorized_by=1)
     cog = cog_of(bot)
     interaction = Interaction(bot, FakeGuild(), Member(1, admin=True))
-    await cog.configure.callback(cog, interaction, depot="ElBastiano7553/game-project")
+    await cog.configure(interaction, depot="ElBastiano7553/game-project")
     assert "env-github" in embed_text(interaction.response.sent[0]["embed"])
 
     project = bot.projects_repo.create(GUILD, "github", REPO, "Déjà là", created_by=1)
     bot.projects_repo.link_github(GUILD, project.id, INSTALLATION)
     interaction = Interaction(bot, FakeGuild(), Member(1, admin=True))
-    await cog.configure.callback(cog, interaction, depot=REPO.lower())
+    await cog.configure(interaction, depot=REPO.lower())
     shown = interaction.response.sent[0]
     assert "Projet connecté : Déjà là" in embed_text(shown["embed"]) and "view" not in shown  # pas de salon : pas de test
     guild = FakeGuild()
     channel = guild.add_channel("code")
     bot.projects_repo.set_route(GUILD, project.id, "code", channel.id)
     interaction = Interaction(bot, guild, Member(1, admin=True))
-    await cog.configure.callback(cog, interaction, depot=REPO)
+    await cog.configure(interaction, depot=REPO)
     assert isinstance(interaction.response.sent[0]["view"], TestMessageView)  # relancer suffit pour tester à nouveau
     assert [c.value for c in await cog._repository_autocomplete(Interaction(bot, FakeGuild(), Member(1, admin=True)), "")] == [
         "ElBastiano7553/game-project"
@@ -738,7 +740,7 @@ async def test_direct_option_creates_and_links_a_new_project_with_github_spellin
     guild = FakeGuild()
     guild.name = "SAE"
     interaction = Interaction(bot, guild, Member(1, admin=True))
-    await cog.configure.callback(cog, interaction, depot="equipe/depot-test")
+    await cog.configure(interaction, depot="equipe/depot-test")
     preview = interaction.response.sent[0]
     assert "nouveau projet « Depot-Test »" in embed_text(preview["embed"])
     confirmation = ConfirmClick(bot, Member(1, admin=True))
@@ -748,7 +750,7 @@ async def test_direct_option_creates_and_links_a_new_project_with_github_spellin
     assert (project.external_id, project.name) == ("equipe/depot-test", "Depot-Test")
     assert bot.projects_repo.link(GUILD, project.id).installation_id == INSTALLATION
     final = confirmation.edits[-1]
-    assert "/projet modifier" in embed_text(final["embed"]) and final["view"] is None  # pas de salon : pas de bouton de test
+    assert "/projet action:modifier" in embed_text(final["embed"]) and final["view"] is None  # pas de salon : pas de bouton de test
     assert bot.projects_repo.routes(GUILD, project.id) == ()
 
 

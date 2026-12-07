@@ -604,7 +604,7 @@ def _project_line(project: ProjectView) -> str:
     return f"{project.provider_label} · `{design.escape_markdown(project.target)}` · {project.status_label}\nRéférence : `{project.ref}`"
 
 
-# Projets par page de /projet liste : bien en dessous de la limite de 25 champs et de 6000 caractères
+# Projets par page de /projet action:liste : bien en dessous de la limite de 25 champs et de 6000 caractères
 # (un nom fait au plus 80 caractères, un dépôt GitHub 140).
 PROJECTS_PER_PAGE = 10
 
@@ -616,7 +616,7 @@ def projects_list_pages(projects: list[ProjectView], *, admin: bool = True) -> l
     """
     if not projects:
         text = (
-            "Aucun projet n'est suivi sur ce serveur. Ajoutez-en avec `/projet ajouter` ; les webhooks configurés "
+            "Aucun projet n'est suivi sur ce serveur. Ajoutez-en avec `/projet action:ajouter` ; les webhooks configurés "
             "dans `.env` apparaissent ici dès qu'ils sont activés."
             if admin
             else "Aucun projet à afficher pour vous sur ce serveur."
@@ -626,7 +626,7 @@ def projects_list_pages(projects: list[ProjectView], *, admin: bool = True) -> l
     pages = []
     for number, chunk in enumerate(chunks, start=1):
         title = "📦 Projets suivis" + (f" ({number}/{len(chunks)})" if len(chunks) > 1 else "")
-        embed = make_embed(title, f"{design.plural(len(projects), 'projet')} sur ce serveur. Détails : `/projet details`.")
+        embed = make_embed(title, f"{design.plural(len(projects), 'projet')} sur ce serveur. Détails : `/projet action:details`.")
         for project in chunk:
             add_field(embed, design.escape_markdown(project.name), _project_line(project))
         if any(p.legacy for p in projects):
@@ -675,7 +675,7 @@ def project_route_embed(
     previous: ProjectRoute | None = None,
     removed: bool = False,
 ) -> discord.Embed:
-    """Résultat de /projet modifier : la catégorie avant et après le changement."""
+    """Résultat de /projet action:modifier : la catégorie avant et après le changement."""
     label = PROJECT_CATEGORIES[category]
     if removed:
         embed = make_embed(f"{label} : plus publiée", f"Projet **{design.escape_markdown(project.name)}**.", tone=Tone.SUCCESS)
@@ -695,20 +695,20 @@ def project_route_embed(
 # Ce que l'ajout d'un projet permet à ce stade (aucune connexion GitHub App / OAuth GitLab avant B4 et B5).
 CONNECTION_NOT_READY = (
     "**Ajout possible : oui.** Le projet sera enregistré sur ce serveur et vous pourrez choisir ses salons "
-    "et ses filtres avec `/projet modifier`.\n"
+    "et ses filtres avec `/projet action:modifier`.\n"
     "**Surveillance : pas encore.** La connexion à {provider} n'est pas encore disponible dans Samae : "
     "aucune notification ne sera publiée pour ce projet tant qu'elle n'est pas en place. "
     "Aucun token ni mot de passe ne vous sera demandé dans Discord."
 )
-CONNECTION_GITHUB_NEXT = "\n**Connexion :** ensuite, `/projet configurer` relie le dépôt à la GitHub App de Samae."
+CONNECTION_GITHUB_NEXT = "\n**Connexion :** ensuite, `/projet action:configurer` relie le dépôt à la GitHub App de Samae."
 CONNECTION_GITLAB_NEXT = (
-    "\n**Connexion :** ensuite, `/projet configurer projet:<référence>` relie le projet par l'application OAuth "
+    "\n**Connexion :** ensuite, `/projet action:configurer projet:<référence>` relie le projet par l'application OAuth "
     "GitLab de Samae (rôle Maintainer, secret du webhook affiché une seule fois)."
 )
 
 
 def project_add_preview_embed(parsed: ParsedRepository, name: str, guild_name: str, *, warning: str = "") -> discord.Embed:
-    """Récapitulatif de /projet ajouter, avant confirmation."""
+    """Récapitulatif de /projet action:ajouter, avant confirmation."""
     provider = PROVIDERS[parsed.provider]
     target = parsed.external_id + (f" · {parsed.instance_url}" if parsed.instance_url else "")
     embed = make_embed("Ajouter ce projet ?", "Rien n'est encore enregistré. Vérifiez puis confirmez.", tone=Tone.INFO)
@@ -728,14 +728,14 @@ def project_added_embed(project: ProjectView) -> discord.Embed:
     embed = make_embed(
         f"Projet ajouté : {design.escape_markdown(project.name)}",
         f"Référence `{project.ref}`. État : {project.status_label}.\n"
-        f"Étape suivante : choisir ses salons avec `/projet modifier projet:{project.ref}`.",
+        f"Étape suivante : choisir ses salons avec `/projet action:modifier projet:{project.ref}`.",
         tone=Tone.SUCCESS,
     )
     embed.set_footer(text=design.footer(f"référence {project.ref}"))
     return fit_embed(embed)
 
 
-# --- Connexion des projets GitHub (/projet configurer, étape B4) ---------------------------------
+# --- Connexion des projets GitHub (/projet action:configurer, étape B4) ---------------------------------
 
 
 def github_connect_embed(installations, *, expires_minutes: int) -> discord.Embed:
@@ -777,7 +777,7 @@ def github_connect_preview_embed(repository: str, account: str, guild_name: str,
     add_field(
         embed,
         "Ensuite",
-        "Les événements de ce dépôt seront publiés dans les salons choisis avec `/projet modifier`, "
+        "Les événements de ce dépôt seront publiés dans les salons choisis avec `/projet action:modifier`, "
         "et seulement sur ce serveur.",
     )
     embed.set_footer(text=design.footer("expiration : 2 minutes"))
@@ -788,7 +788,7 @@ def github_connected_embed(project: ProjectView) -> discord.Embed:
     if project.routes:
         next_step = "Vous pouvez envoyer un message de test dans ses salons avec le bouton ci-dessous."
     else:
-        next_step = f"Étape suivante : choisir ses salons avec `/projet modifier projet:{project.ref}`, puis tester."
+        next_step = f"Étape suivante : choisir ses salons avec `/projet action:modifier projet:{project.ref}`, puis tester."
     embed = make_embed(
         f"Projet connecté : {design.escape_markdown(project.name)}",
         f"Référence `{project.ref}`. État : {project.status_label}.\n{next_step}",
@@ -806,7 +806,7 @@ def gitlab_connect_embed(project: ProjectView, *, expires_minutes: int, replacin
         "en lecture seule. Il faut le rôle **Maintainer** ou **Owner** sur le projet.\n"
         "2. La page suivante affiche **une seule fois** l'adresse et le secret du webhook à coller dans GitLab "
         "(Paramètres → Webhooks). Samae n'en garde qu'une empreinte.\n"
-        "3. Bouton « Tester » de GitLab : la notification arrive dans les salons choisis avec `/projet modifier`.",
+        "3. Bouton « Tester » de GitLab : la notification arrive dans les salons choisis avec `/projet action:modifier`.",
         tone=Tone.INFO,
     )
     add_field(embed, "Projet", f"`{design.escape_markdown(project.target)}` · référence `{project.ref}`")
@@ -839,7 +839,7 @@ def project_test_embed(project_name: str, categories) -> discord.Embed:
 
 
 def project_diagnosis_embed(project: ProjectView, diagnosis: Diagnosis) -> discord.Embed:
-    """Résultat de /projet diagnostic : contrôles dans l'ordre du trajet d'un événement, puis la piste à suivre."""
+    """Résultat de /projet action:diagnostic : contrôles dans l'ordre du trajet d'un événement, puis la piste à suivre."""
     status = diagnosis.status
     embed = make_embed(f"{HEALTH_ICONS[status]} Diagnostic : {design.escape_markdown(project.name)}", tone=HEALTH_TONES[status])
     for check in diagnosis.checks:

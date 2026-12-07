@@ -1,20 +1,20 @@
 # Connexion des projets GitLab par une application OAuth (étape B5, version 1.10.0)
 
-`/projet configurer projet:<référence>` relie un projet GitLab déjà enregistré (avec `/projet ajouter`)
+`/projet action:configurer projet:<référence>` relie un projet GitLab déjà enregistré (avec `/projet action:ajouter`)
 à Samae **sans aucun token dans Discord**. L'administrateur se connecte à GitLab, GitLab confirme qu'il
 est **Maintainer ou Owner** du projet, puis une page affiche **une seule fois** l'adresse et le secret
 du webhook à coller dans GitLab. Les événements du projet arrivent ensuite par la réception commune
 (étape B3, [projets-reception.md](projets-reception.md)) et sont publiés dans les salons du projet.
 
-**Rien n'est activé par défaut.** Tant que les variables ci-dessous sont vides, `/projet configurer
+**Rien n'est activé par défaut.** Tant que les variables ci-dessous sont vides, `/projet action:configurer
 projet:` répond que la connexion n'est pas activée, et tout le reste de Samae fonctionne comme en 1.9.0.
 Le webhook GitLab historique du `.env` (`GITLAB_WEBHOOK_SECRET`, port 8080) ne change pas.
 
 ## 1. Le parcours
 
-1. Le projet est enregistré : `/projet ajouter url:https://gitlab.com/groupe/projet`, puis ses salons
-   avec `/projet modifier`.
-2. Un administrateur lance `/projet configurer projet:<référence>` (l'autocomplétion ne propose que les
+1. Le projet est enregistré : `/projet action:ajouter url:https://gitlab.com/groupe/projet`, puis ses salons
+   avec `/projet action:modifier`.
+2. Un administrateur lance `/projet action:configurer projet:<référence>` (l'autocomplétion ne propose que les
    projets GitLab de ce serveur, et seulement aux administrateurs). Samae répond, visible par lui seul,
    avec un bouton **Se connecter avec GitLab**. Le lien porte un jeton personnel : signé, valable
    15 minutes, utilisable une seule fois, lié à ce serveur Discord, à cette personne et **à ce projet**.
@@ -33,7 +33,7 @@ Le webhook GitLab historique du `.env` (`GITLAB_WEBHOOK_SECRET`, port 8080) ne c
 6. Dans GitLab : projet → **Paramètres → Webhooks → Ajouter un webhook**. Coller l'URL et le jeton
    secret ; déclencheurs **Push**, **Merge request**, **Pipeline**, **Deployment** ; vérification SSL
    activée. Puis **Tester → Événements de poussée** : la notification arrive dans le salon « Code ».
-7. `/projet configurer projet:<référence>` montre ensuite un bouton **Envoyer un message de test** (si
+7. `/projet action:configurer projet:<référence>` montre ensuite un bouton **Envoyer un message de test** (si
    le projet a des salons), qui vérifie la publication dans chaque salon de ce serveur.
 
 Relancer la connexion d'un projet déjà relié crée un **nouveau secret** : l'ancien cesse aussitôt de
@@ -98,9 +98,9 @@ instance est refusé avec un message clair.
 ## 4. Vérifier
 
 - `/etat` : « connexion GitLab active ».
-- `/projet configurer projet:<référence>` → connexion → page avec URL et secret → webhook dans GitLab →
+- `/projet action:configurer projet:<référence>` → connexion → page avec URL et secret → webhook dans GitLab →
   **Tester** : notification dans le salon « Code ».
-- `/projet diagnostic projet:<référence>` : chaque étape au vert.
+- `/projet action:diagnostic projet:<référence>` : chaque étape au vert.
 - En cas d'échec côté GitLab : **Paramètres → Webhooks → Modifier → Événements récents** montre le code
   HTTP reçu (401 : mauvais secret ; 403 : projet différent ; 404 : Nginx ; 502 : Samae arrêté). GitLab
   désactive un webhook qui échoue plusieurs fois de suite : réactivez-le après correction.
@@ -110,7 +110,7 @@ Plan de test complet : [test-manuel.md, section 1.10.0](test-manuel.md).
 ## 5. Retour arrière
 
 Vider `GITLAB_APP_CLIENT_ID` et `GITLAB_APP_CLIENT_SECRET`, redémarrer : la page `/gitlab/callback`
-disparaît (404) et `/projet configurer projet:` répond que la connexion n'est pas activée. Les projets
+disparaît (404) et `/projet action:configurer projet:` répond que la connexion n'est pas activée. Les projets
 déjà reliés continuent de recevoir leurs événements tant que leur webhook existe dans GitLab ; pour les
 arrêter, supprimez le webhook dans GitLab (la déconnexion depuis Discord est l'étape B6). La migration
 v12 ne fait qu'ajouter une table : une version 1.9.0 refuse de démarrer sur une base v12 (comme pour

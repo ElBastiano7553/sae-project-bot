@@ -38,7 +38,7 @@ SECRET_ENV_VARS = (
 )
 # Webhooks GitHub hérités du .env (seulement si GITHUB_WEBHOOK_SECRET est rempli) : dépôt accepté par défaut,
 # gardé pour l'installation existante de l'équipe. Une autre installation indique le sien dans
-# GITHUB_WEBHOOK_REPOSITORY, ou mieux, utilise /projet ajouter (aucun dépôt à écrire dans .env).
+# GITHUB_WEBHOOK_REPOSITORY, ou mieux, utilise /projet action:ajouter (aucun dépôt à écrire dans .env).
 DEFAULT_GITHUB_REPOSITORY = "ElBastiano7553/game-project"
 DEFAULT_GITHUB_WEBHOOK_PORT = 8081
 # Réception commune des projets enregistrés (multi-projets, étape B3) : interface locale seulement.
@@ -189,12 +189,12 @@ class Settings:
 
     @property
     def github_app_enabled(self) -> bool:
-        """Connexion des projets GitHub (/projet configurer, pages /github/setup et /github/callback)."""
+        """Connexion des projets GitHub (/projet action:configurer, pages /github/setup et /github/callback)."""
         return bool(self.github_app_client_secret)
 
     @property
     def gitlab_app_enabled(self) -> bool:
-        """Connexion des projets GitLab (/projet configurer projet:, page /gitlab/callback)."""
+        """Connexion des projets GitLab (/projet action:configurer projet:, page /gitlab/callback)."""
         return bool(self.gitlab_app_client_secret)
 
     @property

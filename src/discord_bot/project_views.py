@@ -1,4 +1,4 @@
-"""Boutons et menus de /projet configurer (connexion des projets GitHub, étape B4, et GitLab, étape B5).
+"""Boutons et menus de /projet action:configurer (connexion des projets GitHub, étape B4, et GitLab, étape B5).
 
 Chaque vue est réservée à la personne qui a lancé la commande ; l'action appelée revérifie
 ensuite, côté bot, qu'elle est toujours administratrice de ce serveur.

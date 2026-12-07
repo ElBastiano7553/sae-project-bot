@@ -1,4 +1,4 @@
-"""Diagnostic d'un projet enregistré : pourquoi ses notifications n'arrivent pas (``/projet diagnostic``).
+"""Diagnostic d'un projet enregistré : pourquoi ses notifications n'arrivent pas (``/projet action:diagnostic``).
 
 Les contrôles suivent le chemin d'un événement, dans l'ordre : réception de Samae, lien avec le
 fournisseur, salons, puis ce qui a réellement été reçu pour CE projet. Chaque ligne ne dit que ce
@@ -46,7 +46,7 @@ class DeliveryFacts:
 class ProjectFacts:
     provider: str  # github ou gitlab
     status: str  # projects.status (active, suspended…)
-    linked: bool  # lien créé par /projet configurer (GitHub, ou GitLab avec projet:)
+    linked: bool  # lien créé par /projet action:configurer (GitHub, ou GitLab avec projet:)
     installation_known: bool  # GitHub : l'installation reliée est vérifiée pour CE serveur
     legacy_duplicate: bool  # même dépôt que le webhook historique du .env encore actif
     routes: Sequence[tuple[str, str]]  # (catégorie, problème du salon ou "")
@@ -80,12 +80,12 @@ def _link(project: ProjectFacts) -> HealthCheck:
     if project.status != "active":
         return HealthCheck(name, HealthStatus.ERROR, f"projet « {project.status} » : ses événements sont ignorés")
     if not project.linked:
-        how = "`/projet configurer`" if project.provider == "github" else "`/projet configurer projet:`"
+        how = "`/projet action:configurer`" if project.provider == "github" else "`/projet action:configurer projet:`"
         return HealthCheck(name, HealthStatus.ERROR, f"projet enregistré mais jamais connecté : utilisez {how}")
     if project.provider == "github" and not project.installation_known:
         return HealthCheck(
             name, HealthStatus.WARNING,
-            "relié à une installation de la GitHub App qui n'est plus vérifiée pour ce serveur : relancez `/projet configurer`",
+            "relié à une installation de la GitHub App qui n'est plus vérifiée pour ce serveur : relancez `/projet action:configurer`",
         )
     if project.legacy_duplicate:
         return HealthCheck(
@@ -98,7 +98,7 @@ def _link(project: ProjectFacts) -> HealthCheck:
 def _routes(project: ProjectFacts) -> HealthCheck:
     name = "Salons"
     if not project.routes:
-        return HealthCheck(name, HealthStatus.ERROR, "aucun salon choisi : `/projet modifier` (les événements sans salon ne sont pas enregistrés)")
+        return HealthCheck(name, HealthStatus.ERROR, "aucun salon choisi : `/projet action:modifier` (les événements sans salon ne sont pas enregistrés)")
     problems = [f"{CATEGORIES.get(category, category)} : {problem}" for category, problem in project.routes if problem]
     if problems:
         return HealthCheck(name, HealthStatus.ERROR, " ; ".join(problems))
@@ -136,8 +136,8 @@ def _hint(provider: str, checks: Sequence[HealthCheck], deliveries: DeliveryFact
             "une erreur montre que GitLab n'atteint pas Samae ; GitLab désactive un webhook qui échoue plusieurs fois de suite."
         )
     if counts.get("filtered") and not counts.get("sent"):
-        return "Tout ce qui a été reçu a été écarté par les filtres : vérifiez-les avec `/projet details`, puis `/projet modifier`."
-    return "Rien d'anormal vu par Samae. Le message de test de `/projet configurer` vérifie la publication de bout en bout."
+        return "Tout ce qui a été reçu a été écarté par les filtres : vérifiez-les avec `/projet action:details`, puis `/projet action:modifier`."
+    return "Rien d'anormal vu par Samae. Le message de test de `/projet action:configurer` vérifie la publication de bout en bout."
 
 
 def diagnose(project: ProjectFacts, reception: ReceptionFacts, deliveries: DeliveryFacts) -> Diagnosis:

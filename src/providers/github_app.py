@@ -2,7 +2,7 @@
 
 Parcours (aucun secret ne passe par Discord) :
 
-1. ``/projet configurer`` (administrateur) donne un lien d'installation de l'App qui porte un
+1. ``/projet action:configurer`` (administrateur) donne un lien d'installation de l'App qui porte un
    jeton ``state`` signé, à usage unique, valable ``STATE_TTL`` et lié à ce serveur Discord et
    à cette personne ;
 2. après l'installation, GitHub renvoie la personne sur ``GET /github/setup`` avec le numéro
@@ -254,7 +254,7 @@ def page(status: int, title: str, *paragraphs: str) -> web.Response:
     )
 
 
-_RESTART = "Relancez /projet configurer dans Discord pour obtenir un nouveau lien."
+_RESTART = "Relancez /projet action:configurer dans Discord pour obtenir un nouveau lien."
 
 
 class GitHubSetupFlow:
@@ -363,7 +363,7 @@ class GitHubSetupFlow:
         return page(
             200, "Installation vérifiée",
             f"L'App est installée sur le compte {access.account}. Vous pourrez relier {count} dépôt(s) que vous administrez.{ignored}",
-            "Retournez sur Discord et cliquez sur « Choisir le dépôt » (ou relancez /projet configurer).",
+            "Retournez sur Discord et cliquez sur « Choisir le dépôt » (ou relancez /projet action:configurer).",
             "Vous pouvez fermer cette page.",
         )
 

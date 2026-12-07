@@ -1,4 +1,4 @@
-"""Multi-projets, étape B1 : migration v9, dépôt des projets, projets historiques (.env), /projet liste et details."""
+"""Multi-projets, étape B1 : migration v9, dépôt des projets, projets historiques (.env), /projet action:liste et details."""
 
 from __future__ import annotations
 
@@ -200,7 +200,7 @@ def test_visible_routes_hide_private_and_missing_channels():
     assert shown == (Route("code", 1),) and hidden == 2
 
 
-# --- /projet liste et /projet details ---------------------------------------------------------
+# --- /projet action:liste et /projet action:details ---------------------------------------------------------
 
 
 class Member:
@@ -260,7 +260,7 @@ async def run(bot, command: str, guild, user, **options) -> dict:
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, guild, user)
     callback = cog.list_projects if command == "liste" else cog.details
-    await callback.callback(cog, interaction, **options)
+    await callback(interaction, **options)
     return interaction.response.sent[0]
 
 

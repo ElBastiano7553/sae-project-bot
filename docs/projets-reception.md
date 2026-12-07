@@ -1,13 +1,13 @@
 # Réception des événements des projets (étape B3, version 1.8.0)
 
 Cette étape ajoute à Samae une **réception commune** des événements GitHub et GitLab pour les
-projets enregistrés avec `/projet ajouter`. Elle est **désactivée par défaut** et n'écoute que
+projets enregistrés avec `/projet action:ajouter`. Elle est **désactivée par défaut** et n'écoute que
 sur l'interface locale du serveur (`127.0.0.1`) : rien n'est visible depuis Internet tant que le
 propriétaire du VPS n'a pas, de lui-même, ajouté le site Nginx décrit plus bas.
 
 **Ce que B3 ne fait pas encore :** relier un projet à GitHub ou GitLab. Ce lien (installation de la
 GitHub App en B4, webhook GitLab à secret unique en B5) est la seule façon pour un projet de
-recevoir quelque chose. Tant qu'il n'existe pas, `/projet liste` continue d'afficher « enregistré,
+recevoir quelque chose. Tant qu'il n'existe pas, `/projet action:liste` continue d'afficher « enregistré,
 pas encore connecté : aucune notification », et c'est exact.
 
 ## 1. Ce qui est reçu, et comment
@@ -24,7 +24,7 @@ changement, par les webhooks historiques du `.env`.
 Ensuite, pour **chaque** projet visé :
 
 1. la catégorie de l'événement (code, revues, tickets, CI, déploiements) doit avoir un salon pour
-   ce projet (`/projet modifier`), sinon rien ;
+   ce projet (`/projet action:modifier`), sinon rien ;
 2. les filtres de cette catégorie (branches, actions, statuts) sont appliqués ; un événement écarté
    est noté « filtré », sans message ;
 3. anti-doublons **par projet** : la même livraison, ou le même fait renvoyé sous un autre

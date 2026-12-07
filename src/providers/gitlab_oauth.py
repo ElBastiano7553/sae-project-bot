@@ -2,8 +2,8 @@
 
 Parcours (aucun secret ne passe par Discord) :
 
-1. ``/projet configurer projet:<référence>`` (administrateur, projet GitLab déjà enregistré avec
-   ``/projet ajouter``) donne un lien d'autorisation GitLab qui porte un jeton ``state`` signé, à
+1. ``/projet action:configurer projet:<référence>`` (administrateur, projet GitLab déjà enregistré avec
+   ``/projet action:ajouter``) donne un lien d'autorisation GitLab qui porte un jeton ``state`` signé, à
    usage unique, valable ``STATE_TTL`` et lié à ce serveur Discord, à cette personne et à CE projet ;
 2. GitLab renvoie la personne sur ``GET /gitlab/callback`` : Samae vérifie le jeton, échange le code
    contre un accès temporaire, demande à GitLab le rôle de cette personne sur ce projet (Maintainer
@@ -176,7 +176,7 @@ def same_project(external_id: str, access: ProjectAccess) -> bool:
     return external_id == access.path.casefold()
 
 
-_RESTART = "Relancez /projet configurer dans Discord pour obtenir un nouveau lien."
+_RESTART = "Relancez /projet action:configurer dans Discord pour obtenir un nouveau lien."
 
 
 def _secret_page(webhook_url: str, secret: str, path: str, replaced: bool) -> web.Response:
@@ -292,7 +292,7 @@ class GitLabSetupFlow:
             return page(
                 403, "Droits insuffisants",
                 f"Votre rôle sur ce projet est « {role} » : il faut Maintainer ou Owner pour le relier. Rien n'a été relié.",
-                "Demandez à un Maintainer de lancer /projet configurer, ou connectez-vous avec un tel compte.",
+                "Demandez à un Maintainer de lancer /projet action:configurer, ou connectez-vous avec un tel compte.",
             )
         if self._legacy_project_id(claim.guild_id) == access.project_id:
             return page(

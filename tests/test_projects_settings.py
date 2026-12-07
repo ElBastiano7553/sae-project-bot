@@ -1,8 +1,9 @@
-"""Multi-projets, étape B2 : salons et filtres par projet (/projet modifier, administrateurs)."""
+"""Multi-projets, étape B2 : salons et filtres par projet (/projet action:modifier, administrateurs)."""
 
 from __future__ import annotations
 
 import discord
+from discord import app_commands
 import pytest
 
 from src.services.projects import CLEAR_FILTER, ProjectError, Route, describe_filters, update_filters
@@ -58,7 +59,7 @@ def test_describe_filters():
     assert describe_filters({"branches": ["main"], "statuts": ["echoue", "annule"]}) == "branches : `main` · statuts : echoue, annule"
 
 
-# --- /projet modifier -------------------------------------------------------------------------
+# --- /projet action:modifier -------------------------------------------------------------------------
 
 
 async def modify(bot, guild, user=None, **options) -> dict:
@@ -66,7 +67,7 @@ async def modify(bot, guild, user=None, **options) -> dict:
     interaction = Interaction(bot, guild, user or Member(1, admin=True))
     category = options.pop("categorie", "code")
     choice = discord.app_commands.Choice(name=category, value=category)
-    await cog.modify.callback(cog, interaction, options.pop("projet"), choice, **options)
+    await cog.modify(interaction, options.pop("projet"), choice, **options)
     return interaction.response.sent[0]
 
 
@@ -82,8 +83,9 @@ async def setup(make_bot):  # noqa: F811
 async def test_members_are_refused_by_the_bot_side_check(setup):
     bot, guild, channel, project = setup
     cog = bot.get_cog("ProjectsCog")
-    [check] = cog.modify.checks
-    assert await check(Interaction(bot, guild, Member(2))) is False
+    refused = Interaction(bot, guild, Member(2))
+    await cog.projet.callback(cog, refused, action=app_commands.Choice(name="modifier", value="modifier"))
+    assert "réservée aux administrateurs" in embed_text(refused.response.sent[0]["embed"])
     assert bot.projects_repo.routes(GUILD, project.id) == ()
 
 
@@ -182,7 +184,7 @@ async def test_details_show_the_filters(setup):
     await modify(bot, guild, projet=str(project.id), categorie="ci", salon=channel, filtre="echoue", branches="main")
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, guild, Member())
-    await cog.details.callback(cog, interaction, projet=str(project.id))
+    await cog.details(interaction, projet=str(project.id))
     assert "statuts : echoue" in embed_text(interaction.response.sent[0]["embed"])
 
 

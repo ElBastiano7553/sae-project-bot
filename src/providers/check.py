@@ -3,7 +3,7 @@
 Envoie de faux événements de la GitHub App, signés avec ``GITHUB_APP_WEBHOOK_SECRET``, à la
 réception locale de Samae (``http://127.0.0.1:<PROJECTS_HTTP_PORT>/github/webhook``), puis
 compare chaque réponse à celle attendue. Le bot doit tourner, et le dépôt indiqué doit déjà être
-connecté avec ``/projet configurer`` (salon « Code » choisi avec ``/projet modifier``) :
+connecté avec ``/projet action:configurer`` (salon « Code » choisi avec ``/projet action:modifier``) :
 
     python -m src.providers.check --depot equipe/depot-de-test --installation 12345678
 
@@ -104,7 +104,7 @@ async def run_checks(url: str, secret: str, repository: str, installation_id: in
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Contrôle de bout en bout de la réception des projets GitHub (local).")
-    parser.add_argument("--depot", required=True, help="dépôt connecté avec /projet configurer, par exemple equipe/depot-de-test")
+    parser.add_argument("--depot", required=True, help="dépôt connecté avec /projet action:configurer, par exemple equipe/depot-de-test")
     parser.add_argument("--installation", required=True, type=int, help="numéro de l'installation de la GitHub App (visible dans son adresse sur GitHub)")
     parser.add_argument(
         "--filtre", action="store_true",

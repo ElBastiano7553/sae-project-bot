@@ -370,7 +370,7 @@ async def test_malformed_requests_are_refused(client, game):
 
 
 async def test_channel_of_another_server_is_never_used(client, dispatcher, sender, deliveries, db, game):
-    # Salon d'un autre serveur écrit directement en base (contournement de /projet modifier).
+    # Salon d'un autre serveur écrit directement en base (contournement de /projet action:modifier).
     db.conn.execute("UPDATE project_routes SET channel_id = ? WHERE project_id = ? AND category = 'code'", (OTHER_CHANNEL, game.id))
     await post_github(client, app_payload(gh.push_payload), delivery="d-x")
     await dispatcher.drain()

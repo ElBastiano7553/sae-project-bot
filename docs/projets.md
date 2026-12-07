@@ -8,29 +8,29 @@ ce qui existe aujourd'hui (étape **B1**, version 1.5.0) et ce qui suit.
 
 | Commande | Qui | Effet |
 |---|---|---|
-| `/projet liste` | tout le monde | projets suivis sur **ce** serveur : fournisseur, dépôt, état, référence ; au-delà de 10 projets, pages avec boutons « Précédente » / « Suivante » |
-| `/projet details projet:<référence>` | tout le monde | dépôt, état et salons des notifications (autocomplétion sur la référence) |
+| `/projet action:liste` | tout le monde | projets suivis sur **ce** serveur : fournisseur, dépôt, état, référence ; au-delà de 10 projets, pages avec boutons « Précédente » / « Suivante » |
+| `/projet action:details projet:<référence>` | tout le monde | dépôt, état et salons des notifications (autocomplétion sur la référence) |
 
 * Un **membre** ne voit que les salons auxquels il a accès ; les autres sont comptés
   (« 1 salon(s) masqué(s) ») sans être nommés.
 * **Projets masqués (1.7.1)** : un membre ne voit un projet que s'il a accès à **au moins un** de ses
   salons de notifications. Un projet sans salon, dont tous les salons lui sont fermés, ou dont le salon
   a été supprimé, n'apparaît pas pour lui :
-  * absent de `/projet liste` (le nombre de projets ne compte que ceux qu'il voit ; s'il n'en voit
+  * absent de `/projet action:liste` (le nombre de projets ne compte que ceux qu'il voit ; s'il n'en voit
     aucun, il reçoit la même page qu'un serveur sans projet) ;
-  * `/projet details` répond « Projet introuvable », exactement comme pour une référence qui n'existe pas ;
-  * absent de l'autocomplétion de `/projet details` ; celle de `/projet modifier` ne répond rien aux membres.
+  * `/projet action:details` répond « Projet introuvable », exactement comme pour une référence qui n'existe pas ;
+  * absent de l'autocomplétion de `/projet action:details` ; celle de `/projet action:modifier` ne répond rien aux membres.
   La règle s'applique aussi aux projets historiques du `.env` et est vérifiée par le bot à chaque
   appel (pas seulement par Discord).
 * Un **administrateur** (permission « Gérer le serveur » ou rôle `ADMIN_ROLE_NAME`) voit tous les
   projets et tous les salons, y compris ceux qui ne sont pas associés, qui a ajouté le projet et où se trouve sa configuration.
 * Toutes les réponses sont éphémères. Aucune commande n'affiche de secret, de token ni de valeur du `.env`.
 
-Les projets s'enregistrent avec `/projet ajouter` (ci-dessous) ; la réception de leurs événements
+Les projets s'enregistrent avec `/projet action:ajouter` (ci-dessous) ; la réception de leurs événements
 existe depuis l'étape B3 ([projets-reception.md](projets-reception.md)), leur connexion à GitHub ou
 GitLab arrive aux étapes B4 et B5, leur suppression à l'étape B6.
 
-## 1 ter. Ajouter un projet (`/projet ajouter`, version 1.7.0)
+## 1 ter. Ajouter un projet (`/projet action:ajouter`, version 1.7.0)
 
 Réservée aux **administrateurs** (vérifié par le bot à chaque appel). Options : `url` (adresse du
 dépôt) et `nom` (facultatif, par défaut le nom du dépôt).
@@ -51,16 +51,16 @@ dépôt) et `nom` (facultatif, par défaut le nom du dépôt).
 3. Récapitulatif privé : fournisseur, nom du projet, serveur concerné, dépôt, et ce que l'ajout permet
    **à ce stade**. Boutons Confirmer / Annuler, réservés à l'auteur, expiration 2 minutes ; rien n'est
    enregistré avant la confirmation (le doublon est revérifié à ce moment-là).
-4. Après confirmation, le projet apparaît dans `/projet liste` avec l'état « enregistré, pas encore
+4. Après confirmation, le projet apparaît dans `/projet action:liste` avec l'état « enregistré, pas encore
    connecté : aucune notification ». L'ajout est noté dans `/admin action:historique`.
 
-L'ajout, puis les salons et filtres (`/projet modifier`), restent deux opérations distinctes.
+L'ajout, puis les salons et filtres (`/projet action:modifier`), restent deux opérations distinctes.
 **Aucune surveillance n'a lieu** tant que la connexion (GitHub App en B4, OAuth GitLab en B5) n'existe
 pas, et aucun token ni mot de passe n'est jamais demandé dans Discord.
 
 ## 1 bis. Salons et filtres par projet (étape B2, version 1.6.0)
 
-`/projet modifier` est réservée aux **administrateurs** : le bot le vérifie à chaque appel, et
+`/projet action:modifier` est réservée aux **administrateurs** : le bot le vérifie à chaque appel, et
 la commande n'apparaît pas dans l'aide des membres. Elle ne s'applique qu'aux projets
 enregistrés : un projet historique répond « Projet historique » et rien n'est changé.
 
@@ -141,16 +141,16 @@ restaurer cette sauvegarde avec l'ancienne version (voir [deployment-vps.md](dep
 Les serveurs où `/projet` est ouvert sont donnés par `ProjectsCog.project_guilds()` : pour
 l'instant, seulement `DISCORD_GUILD_ID`. L'ouverture à d'autres serveurs est l'étape B7.
 
-## 2 bis. Un projet ne reçoit pas ses notifications (`/projet diagnostic`)
+## 2 bis. Un projet ne reçoit pas ses notifications (`/projet action:diagnostic`)
 
-`/projet diagnostic projet:<référence>` (administrateurs, réponse visible par vous seul) suit le
+`/projet action:diagnostic projet:<référence>` (administrateurs, réponse visible par vous seul) suit le
 trajet d'un événement et s'arrête sur le premier problème trouvé. Il ne modifie rien.
 
 | Ligne | Ce que Samae vérifie lui-même | Si c'est rouge |
 |---|---|---|
 | Réception de Samae | `PROJECTS_HTTP_ENABLED`, serveur local en écoute, `GITHUB_APP_WEBHOOK_SECRET` (GitHub) | corriger le `.env` du serveur qui héberge Samae, voir `/etat` |
-| Connexion au fournisseur | projet actif, lien créé par `/projet configurer`, installation encore vérifiée pour ce serveur, pas de doublon avec le webhook historique du `.env` | relancer `/projet configurer` |
-| Salons | au moins un salon choisi ; chaque salon existe, est dans ce serveur, et Samae peut y voir, écrire et intégrer des liens | `/projet modifier`, permissions du salon |
+| Connexion au fournisseur | projet actif, lien créé par `/projet action:configurer`, installation encore vérifiée pour ce serveur, pas de doublon avec le webhook historique du `.env` | relancer `/projet action:configurer` |
+| Salons | au moins un salon choisi ; chaque salon existe, est dans ce serveur, et Samae peut y voir, écrire et intégrer des liens | `/projet action:modifier`, permissions du salon |
 | Reçu ces 7 derniers jours | livraisons enregistrées pour **ce** projet : publiées, écartées par les filtres, salon refusé, envoi impossible | voir la « Piste » |
 
 Ce que Samae **ne peut pas voir** est donné comme une piste, jamais comme un fait : Nginx, le DNS, le
@@ -169,11 +169,11 @@ compteurs. Aucun secret, jeton ni contenu d'événement n'est affiché.
 
 | Étape | Contenu | Besoin côté VPS ou fournisseur |
 |---|---|---|
-| ✅ B1 | socle des projets, `/projet liste` et `details` | non |
-| ✅ B2 | salons et filtres par projet, `/projet modifier` (admins) | non |
+| ✅ B1 | socle des projets, `/projet action:liste` et `details` | non |
+| ✅ B2 | salons et filtres par projet, `/projet action:modifier` (admins) | non |
 | ✅ B3 | réception commune des événements (serveur 127.0.0.1:8090, modules GitHub et GitLab), guide Nginx/DNS/certificat ([projets-reception.md](projets-reception.md)) | non (tests locaux) |
-| ✅ B4 | connexion GitHub par GitHub App en lecture seule (`/projet configurer`), vérification OAuth, message de test ([github-app.md](github-app.md)) | App de test + adresse HTTPS (à mettre en place par le propriétaire du VPS) |
-| ✅ B5 | connexion GitLab par application OAuth en lecture seule (`/projet configurer projet:`), rôle Maintainer vérifié, secret de webhook affiché une seule fois dans le navigateur ([gitlab-app.md](gitlab-app.md)) | application OAuth + adresse HTTPS |
+| ✅ B4 | connexion GitHub par GitHub App en lecture seule (`/projet action:configurer`), vérification OAuth, message de test ([github-app.md](github-app.md)) | App de test + adresse HTTPS (à mettre en place par le propriétaire du VPS) |
+| ✅ B5 | connexion GitLab par application OAuth en lecture seule (`/projet action:configurer projet:`), rôle Maintainer vérifié, secret de webhook affiché une seule fois dans le navigateur ([gitlab-app.md](gitlab-app.md)) | application OAuth + adresse HTTPS |
 | B6 | `/projet deconnecter` avec confirmation, masquage des secrets dans les journaux | non |
 | B7 | autres serveurs Discord (liste autorisée) | un serveur de test |
 

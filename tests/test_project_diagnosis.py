@@ -1,4 +1,4 @@
-"""/projet diagnostic : pourquoi un projet ne reçoit pas ses notifications (administrateurs, aucune modification)."""
+"""/projet action:diagnostic : pourquoi un projet ne reçoit pas ses notifications (administrateurs, aucune modification)."""
 
 from __future__ import annotations
 
@@ -76,8 +76,8 @@ def test_gitlab_project_does_not_need_the_github_secret():
 @pytest.mark.parametrize(
     ("changes", "status", "expected"),
     [
-        ({"linked": False}, HealthStatus.ERROR, "/projet configurer"),
-        ({"linked": False, "provider": "gitlab"}, HealthStatus.ERROR, "/projet configurer projet:"),
+        ({"linked": False}, HealthStatus.ERROR, "/projet action:configurer"),
+        ({"linked": False, "provider": "gitlab"}, HealthStatus.ERROR, "/projet action:configurer projet:"),
         ({"status": "suspended"}, HealthStatus.ERROR, "ignorés"),
         ({"installation_known": False}, HealthStatus.WARNING, "plus vérifiée"),
         ({"legacy_duplicate": True}, HealthStatus.WARNING, "double"),
@@ -144,7 +144,7 @@ def test_summary_counts_only_this_project(db):
 async def run(bot, guild, ref: str, user=None) -> dict:
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, guild, user or Member(1, admin=True))
-    await cog.diagnostic.callback(cog, interaction, ref)
+    await cog.diagnostic(interaction, ref)
     return interaction.response.sent[0]
 
 

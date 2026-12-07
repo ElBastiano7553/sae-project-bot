@@ -92,7 +92,7 @@ class ProjectDeliveryRepository:
         return row["last"] if row else None
 
     def project_summary(self, project_id: int, days: int) -> tuple[dict[str, int], str | None]:
-        """Livraisons de CE projet par statut sur ``days`` jours, et date de la dernière (``/projet diagnostic``)."""
+        """Livraisons de CE projet par statut sur ``days`` jours, et date de la dernière (``/projet action:diagnostic``)."""
         rows = self._conn.execute(
             """
             SELECT status, COUNT(*) AS n FROM project_deliveries

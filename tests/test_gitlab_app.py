@@ -1,7 +1,7 @@
 """Multi-projets, étape B5 : connexion des projets GitLab par une application OAuth en lecture seule.
 
 Les tests de bout en bout suivent le vrai parcours, avec de vraies requêtes HTTP sur des ports
-locaux temporaires : lien d'autorisation donné par /projet configurer projet: → retour sur
+locaux temporaires : lien d'autorisation donné par /projet action:configurer projet: → retour sur
 /gitlab/callback (un faux GitLab local répond aux appels d'API) → page qui affiche une seule fois
 l'adresse et le secret du webhook → événement GitLab envoyé avec ce secret, reçu par la réception
 (B3) → notification dans le salon du projet. Aucun appel à Internet.
@@ -308,7 +308,7 @@ async def world(make_bot):  # noqa: F811
 async def configure(w, ref=None, user=None) -> dict:
     cog = w.bot.get_cog("ProjectsCog")
     interaction = Interaction(w.bot, w.guild, user or Member(1, admin=True))
-    await cog.configure.callback(cog, interaction, projet=ref or str(w.project.id))
+    await cog.configure(interaction, projet=ref or str(w.project.id))
     return interaction.response.sent[0]
 
 
@@ -489,7 +489,7 @@ async def test_legacy_env_webhook_on_the_same_project_is_refused(make_bot):  # n
     project = bot.projects_repo.create(GUILD, "gitlab", str(PROJECT_NUMBER), "Jeu", created_by=1, instance_url="https://gitlab.com")
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, FakeGuild(), Member(1, admin=True))
-    await cog.configure.callback(cog, interaction, projet=str(project.id))
+    await cog.configure(interaction, projet=str(project.id))
     assert "env-gitlab" in embed_text(interaction.response.sent[0]["embed"])
     assert bot.gitlab_setup_repo.pending_states() == 0
 
@@ -522,7 +522,7 @@ async def test_disabled_connection_says_so_and_creates_nothing(make_bot):  # noq
     project = bot.projects_repo.create(GUILD, "gitlab", PROJECT_PATH, "Jeu", created_by=1)
     cog = bot.get_cog("ProjectsCog")
     interaction = Interaction(bot, FakeGuild(), Member(1, admin=True))
-    await cog.configure.callback(cog, interaction, projet=str(project.id))
+    await cog.configure(interaction, projet=str(project.id))
     assert "pas encore activée" in embed_text(interaction.response.sent[0]["embed"])
     assert bot.gitlab_setup_repo.pending_states() == 0
 
