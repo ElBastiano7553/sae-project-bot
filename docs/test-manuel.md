@@ -328,6 +328,29 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
 
 
+## 1.18.0 : enregistrement et transcription des réunions
+
+Préparation : `MEETING_VOICE_*` dans le `.env` de Samae, `voice-engine.env` sur le PC, moteur lancé
+(voir [reunion-enregistrement.md](reunion-enregistrement.md)). Deux personnes prévenues, dans un salon vocal de test.
+
+- [ ] Démarrage de Samae : « Enregistrement des réunions : activée » ; moteur : « pont connecté ».
+- [ ] Membre non admin : `/reunion action:enregistrer` refusé.
+- [ ] Admin hors salon vocal : « Rejoignez d'abord le salon vocal… ».
+- [ ] Moteur arrêté : « Le moteur vocal du PC n'est pas connecté ».
+- [ ] Admin dans le salon, réunion créée : annonce + boutons dans le chat du salon vocal, Samae rejoint le salon (muet).
+- [ ] Chacun parle ; un nouvel arrivant reçoit l'avis avec les boutons.
+- [ ] « Ne pas m'enregistrer » puis parler : rien de cette personne dans la transcription ; « Annuler mon refus » : de nouveau transcrite.
+- [ ] Un bot (s'il y en a un) dans le salon : jamais transcrit.
+- [ ] Couper la liaison (tunnel ou Tailscale) 30 s pendant qu'on parle, puis la rétablir : le moteur revient, aucune phrase perdue ni en double.
+- [ ] `Ctrl+C` puis relance du moteur pendant la réunion : Samae se reconnecte au salon dans les 30 s.
+- [ ] `/reunion action:arreter-enregistrement` (responsable) : Samae quitte le salon, message de fin dans le chat.
+- [ ] `/reunion action:transcription` (responsable) : fichier texte lisible, noms et heures ; refusé pour un simple participant.
+- [ ] Relancer l'enregistrement, quitter tous le salon : arrêt automatique après 1 minute.
+- [ ] Relancer, puis terminer la réunion : l'enregistrement s'arrête.
+- [ ] `/reunion action:supprimer-transcription` (admin) : confirmation, puis transcription vide ; le journal de la réunion garde la trace.
+- [ ] Redémarrer Samae pendant un enregistrement : au démarrage, l'enregistrement est « interrompu » et Samae ne reste pas dans le salon.
+- [ ] Aucun fichier audio sur le PC ni sur le VPS ; aucun jeton dans `logs/`.
+
 ## 1.17.0 : une seule commande par système (option `action`)
 
 Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si les anciennes sous-commandes restent affichées.

@@ -146,6 +146,15 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
     HelpEntry("reunion terminer", "reunions", "Termine la réunion après confirmation, fige et publie le compte rendu (responsable ou admin).", "/reunion action:terminer"),
     HelpEntry("reunion annuler", "reunions", "Annule une réunion prévue ou en cours, après confirmation ; l'historique est conservé.", "/reunion action:annuler reunion:4"),
     HelpEntry("reunion compte-rendu", "reunions", "Compte rendu paginé (aperçu provisoire si la réunion n'est pas terminée).", "/reunion action:compte-rendu reunion:3"),
+    HelpEntry(
+        "reunion enregistrer", "reunions",
+        "Enregistre et transcrit la réunion dans votre salon vocal (texte seulement, transcription locale, aucun audio conservé ; "
+        "chacun peut refuser avec le bouton « Ne pas m'enregistrer »).",
+        "/reunion action:enregistrer", admin=True,
+    ),
+    HelpEntry("reunion arreter-enregistrement", "reunions", "Arrête l'enregistrement en cours (responsable ou admin ; automatique si le salon se vide ou si la réunion est close).", "/reunion action:arreter-enregistrement"),
+    HelpEntry("reunion transcription", "reunions", "Télécharge la transcription de la réunion en fichier texte (responsable ou admin).", "/reunion action:transcription reunion:3"),
+    HelpEntry("reunion supprimer-transcription", "reunions", "Supprime définitivement la transcription de la réunion, après confirmation.", "/reunion action:supprimer-transcription reunion:3", admin=True),
     HelpEntry("reunion aide", "reunions", "Guide pas à pas des réunions : créer, participer, animer, décisions, compte rendu, dépannage.", "/reunion action:aide sujet:Terminer"),
     HelpEntry("idee proposer", "idees", "Propose une idée de jeu par un formulaire (nom, style, genre, description) ; 5 idées en attente au plus par membre.", "/idee action:proposer"),
     HelpEntry("idee catalogue", "idees", "Catalogue collectif : idées regroupées par famille et par genre, filtrables par statut.", "/idee action:catalogue statut:Retenues"),

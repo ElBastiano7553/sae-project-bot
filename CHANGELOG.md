@@ -3,6 +3,24 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
+## 1.18.0 (07/12/2026, branche `feature/reunion-enregistrement`, non fusionnée)
+
+- **Enregistrement et transcription des réunions** (désactivé par défaut, `MEETING_VOICE_*`) :
+  `/reunion action:enregistrer` (admin), `arreter-enregistrement` (responsable ou admin), `transcription`
+  (responsable ou admin, fichier texte), `supprimer-transcription` (admin, confirmation). Guide :
+  `docs/reunion-enregistrement.md`.
+- Architecture validée en phase 0 : Samae garde l'unique connexion Gateway et relaie sa session vocale
+  (`BridgeVoiceProtocol`) au moteur vocal du PC par un pont WebSocket authentifié (protocole v1, adresse
+  locale ou Tailscale seulement) ; transcription locale faster-whisper, aucun audio conservé, texte acquitté
+  segment par segment (aucune perte ni doublon après une coupure du pont).
+- Accord : le lancement par un administrateur vaut accord pour la réunion ; annonce dans le chat du salon,
+  avis aux arrivants, bouton persistant « Ne pas m'enregistrer » / « Annuler mon refus », bots jamais écoutés.
+- Arrêt automatique : salon vide (1 min), réunion close, Samae retiré du salon, moteur absent (5 min) ;
+  enregistrement resté actif noté « interrompu » au redémarrage.
+- Migration v17 (création de tables seulement) : `meeting_recordings`, `meeting_transcript_segments`,
+  `meeting_recording_optouts`. La suppression de transcription est une exception encadrée à la règle
+  « aucune suppression de données » (admin, confirmation, trace).
+
 ## 1.17.0 (07/12/2026, branche `claude/commandes-uniques`, non fusionnée)
 
 - `/admin`, `/refonte`, `/ia`, `/projet`, `/idee`, `/tierlist`, `/debat`, `/reunion` et `/suivi` deviennent

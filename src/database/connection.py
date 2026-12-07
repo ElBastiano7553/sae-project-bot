@@ -593,6 +593,49 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX repo_sync_items_seen ON repo_sync_items (repository, seen_at);
     """,
+    # v17 (1.18.0, enregistrement et transcription des réunions, docs/reunion-enregistrement.md). Création seulement.
+    # * meeting_recordings : un enregistrement vocal rattaché à une réunion (lancé par un administrateur : le
+    #   lancement vaut accord pour la réunion) ; aucun audio n'est jamais stocké, seulement l'état ;
+    # * meeting_transcript_segments : texte transcrit sur le PC (faster-whisper), un segment par prise de parole,
+    #   numéroté par le moteur (seq) pour ignorer un renvoi après une coupure du pont ;
+    # * meeting_recording_optouts : personnes qui ont cliqué « Ne pas m'enregistrer » (jamais écoutées ensuite).
+    """
+    CREATE TABLE meeting_recordings (
+        id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+        meeting_id            INTEGER NOT NULL REFERENCES meetings (id),
+        guild_id              INTEGER,
+        voice_channel_id      INTEGER NOT NULL,
+        started_by            INTEGER NOT NULL,
+        started_by_name       TEXT    NOT NULL,
+        status                TEXT    NOT NULL DEFAULT 'starting'
+                                      CHECK (status IN ('starting', 'recording', 'stopped', 'failed', 'interrupted')),
+        stop_reason           TEXT,
+        started_at            TEXT    NOT NULL DEFAULT (datetime('now')),
+        ended_at              TEXT,
+        transcript_deleted_at TEXT,
+        transcript_deleted_by INTEGER
+    );
+    CREATE INDEX meeting_recordings_meeting ON meeting_recordings (meeting_id);
+    CREATE INDEX meeting_recordings_status ON meeting_recordings (status);
+    CREATE TABLE meeting_transcript_segments (
+        recording_id INTEGER NOT NULL REFERENCES meeting_recordings (id),
+        seq          INTEGER NOT NULL,
+        user_id      INTEGER NOT NULL,
+        speaker_name TEXT    NOT NULL,
+        started_at   TEXT    NOT NULL,
+        duration_ms  INTEGER NOT NULL,
+        language     TEXT,
+        text         TEXT    NOT NULL,
+        received_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (recording_id, seq)
+    );
+    CREATE TABLE meeting_recording_optouts (
+        recording_id INTEGER NOT NULL REFERENCES meeting_recordings (id),
+        user_id      INTEGER NOT NULL,
+        created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (recording_id, user_id)
+    );
+    """,
 ]
 
 

@@ -5,6 +5,7 @@ Tout est lu et validé par ``Settings.from_env`` ; aucune dépendance à Discord
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 from collections.abc import Mapping
@@ -34,7 +35,7 @@ MAX_WELCOME_DELETE_HOURS = 168
 SECRET_ENV_VARS = (
     "DISCORD_BOT_TOKEN", "GITLAB_WEBHOOK_SECRET", "GITLAB_ACCESS_TOKEN", "AI_API_KEY", "ALERT_WEBHOOK_URL", "GITHUB_WEBHOOK_SECRET",
     "GITHUB_APP_WEBHOOK_SECRET", "GITHUB_APP_CLIENT_SECRET", "GITLAB_APP_CLIENT_SECRET", "LAVALINK_PASSWORD",
-    "GITHUB_SYNC_TOKEN",
+    "GITHUB_SYNC_TOKEN", "MEETING_VOICE_TOKEN",
 )
 # Webhooks GitHub hérités du .env (seulement si GITHUB_WEBHOOK_SECRET est rempli) : dépôt accepté par défaut,
 # gardé pour l'installation existante de l'équipe. Une autre installation indique le sien dans
@@ -44,6 +45,11 @@ DEFAULT_GITHUB_WEBHOOK_PORT = 8081
 # Réception commune des projets enregistrés (multi-projets, étape B3) : interface locale seulement.
 DEFAULT_PROJECTS_HTTP_PORT = 8090
 LOOPBACK_HOSTS = ("127.0.0.1", "::1", "localhost")
+# Pont vocal des réunions (1.18.0) : le moteur vocal du PC s'y connecte (WebSocket + jeton). Jamais public :
+# adresse locale (tunnel SSH) ou adresse Tailscale du serveur (100.64.0.0/10).
+DEFAULT_MEETING_VOICE_PORT = 8095
+MIN_MEETING_VOICE_TOKEN_LENGTH = 32
+_TAILSCALE_NET = ipaddress.ip_network("100.64.0.0/10")
 # Connexion des projets GitHub (étape B4) : nom court de la GitHub App et identifiant OAuth (publics).
 _GITHUB_APP_SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62})$")
 _GITHUB_CLIENT_ID = re.compile(r"^[A-Za-z0-9.]{8,64}$")
@@ -139,6 +145,13 @@ class Settings:
     gitlab_app_client_secret: str = field(default="", repr=False)
     # Erreur dans GITLAB_APP_* (ou PROJECTS_PUBLIC_URL) : seule la connexion GitLab est désactivée.
     gitlab_app_error: str | None = None
+    # Enregistrement vocal des réunions (1.18.0) : pont vers le moteur vocal du PC. Désactivé par défaut.
+    meeting_voice_enabled: bool = False
+    meeting_voice_host: str = "127.0.0.1"
+    meeting_voice_port: int = DEFAULT_MEETING_VOICE_PORT
+    meeting_voice_token: str = field(default="", repr=False)
+    # Erreur dans MEETING_VOICE_* : seul l'enregistrement des réunions est désactivé.
+    meeting_voice_error: str | None = None
 
     def feature_summary(self) -> list[tuple[str, str]]:
         """(fonction, état) de chaque fonction FACULTATIVE, pour le journal de démarrage. Aucun secret, aucune valeur.
@@ -160,6 +173,8 @@ class Settings:
             ("Webhooks GitLab", state(self.gitlab_webhooks_enabled, self.gitlab_config_error, "GITLAB_WEBHOOK_SECRET vide")),
             ("Webhooks GitHub", state(self.github_webhooks_enabled, self.github_config_error, "GITHUB_WEBHOOK_SECRET vide")),
             ("Réception des projets", state(self.projects_http_enabled, self.projects_http_error, "PROJECTS_HTTP_ENABLED=false")),
+            ("Enregistrement des réunions", state(self.meeting_voice_enabled, self.meeting_voice_error,
+                                                  "MEETING_VOICE_ENABLED=false")),
             ("Accueil des nouveaux membres", "activé" if self.welcome_on_join else "désactivé (WELCOME_ON_JOIN=false)"),
         ]
 
@@ -300,6 +315,9 @@ class Settings:
         projects_http = _parse_projects_http(env, used_ports=used_ports, legacy_github_secret=github["github_webhook_secret"])
         github_app = _parse_github_app(env, projects_http)
         gitlab_app = _parse_gitlab_app(env, projects_http)
+        if projects_http["projects_http_enabled"]:
+            used_ports[projects_http["projects_http_port"]] = "PROJECTS_HTTP_PORT"
+        meeting_voice = _parse_meeting_voice(env, used_ports=used_ports)
         if gitlab_app.pop("public_url"):
             github_app["projects_public_url"] = gitlab_app_public_url(env)
         gitlab_base_url = (env.get("GITLAB_BASE_URL", "").strip() or "https://gitlab.com").rstrip("/")
@@ -349,6 +367,7 @@ class Settings:
             **projects_http,
             **github_app,
             **gitlab_app,
+            **meeting_voice,
         )
 
 
@@ -441,6 +460,56 @@ def _parse_projects_http(env: Mapping[str, str], *, used_ports: Mapping[int, str
         "github_app_webhook_secret": "" if problems else secret,
         "projects_http_error": " ; ".join(problems) if problems else None,
     }
+
+
+def _parse_meeting_voice(env: Mapping[str, str], *, used_ports: Mapping[int, str]) -> dict:
+    """Pont vocal des réunions (1.18.0). Une erreur le désactive (``meeting_voice_error``) sans bloquer le bot.
+
+    Le pont n'écoute jamais sur une adresse publique : locale (le moteur passe par un tunnel SSH)
+    ou Tailscale (100.64.0.0/10). Le jeton partagé avec le moteur fait au moins 32 caractères
+    et ne sert à rien d'autre.
+    """
+    problems: list[str] = []
+    flag_errors: list[str] = []
+    enabled = _parse_bool(env, "MEETING_VOICE_ENABLED", False, flag_errors)
+    host = env.get("MEETING_VOICE_HOST", "").strip() or "127.0.0.1"
+    port_raw = env.get("MEETING_VOICE_PORT", "").strip() or str(DEFAULT_MEETING_VOICE_PORT)
+    token = env.get("MEETING_VOICE_TOKEN", "").strip()
+    port = DEFAULT_MEETING_VOICE_PORT
+    if host not in LOOPBACK_HOSTS and not _is_tailscale(host):
+        problems.append(
+            f"MEETING_VOICE_HOST doit être une adresse locale ({', '.join(LOOPBACK_HOSTS)}) ou l'adresse Tailscale "
+            "du serveur (100.64.0.0/10) : le pont vocal n'est jamais exposé sur Internet."
+        )
+    if port_raw.isdigit() and 1 <= int(port_raw) <= 65535:
+        port = int(port_raw)
+    else:
+        problems.append(f"MEETING_VOICE_PORT doit être un nombre entre 1 et 65535 (valeur actuelle : {port_raw!r}).")
+    if port in used_ports:
+        problems.append(f"MEETING_VOICE_PORT ({port}) est déjà utilisé par {used_ports[port]} : choisissez un autre port, par exemple {DEFAULT_MEETING_VOICE_PORT}.")
+    if len(token) < MIN_MEETING_VOICE_TOKEN_LENGTH:
+        problems.append(
+            f"MEETING_VOICE_TOKEN est vide ou trop court (minimum {MIN_MEETING_VOICE_TOKEN_LENGTH} caractères) : "
+            "générez-en un avec la commande indiquée dans .env.example."
+        )
+    elif token in {env.get(var, "").strip() for var in SECRET_ENV_VARS if var != "MEETING_VOICE_TOKEN"}:
+        problems.append("MEETING_VOICE_TOKEN doit être un secret à part, différent des autres secrets du .env.")
+    if not enabled:
+        problems = flag_errors  # enregistrement non demandé : les autres variables ne comptent pas
+    return {
+        "meeting_voice_enabled": enabled and not problems,
+        "meeting_voice_host": host,
+        "meeting_voice_port": port,
+        "meeting_voice_token": "" if problems or not enabled else token,
+        "meeting_voice_error": " ; ".join(problems) if problems else None,
+    }
+
+
+def _is_tailscale(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host) in _TAILSCALE_NET
+    except ValueError:
+        return False
 
 
 GITHUB_APP_VARS = ("PROJECTS_PUBLIC_URL", "GITHUB_APP_SLUG", "GITHUB_APP_CLIENT_ID", "GITHUB_APP_CLIENT_SECRET")

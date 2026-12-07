@@ -36,6 +36,8 @@ cours au moment où elle est enregistrée.
 | Rejoindre, quitter | tous les membres (le responsable ne peut pas quitter sa réunion) |
 | Ajouter un point, une réserve, un désaccord, une action | participants, responsable, admins du bot |
 | Démarrer, changer d'étape, enregistrer une décision, inviter, terminer, annuler, déplacer le panneau, republier le compte rendu | **responsable** de la réunion ou **admin du bot** |
+| Lancer l'enregistrement vocal, supprimer une transcription (1.18.0, [guide](reunion-enregistrement.md)) | **admin du bot** |
+| Arrêter l'enregistrement, télécharger la transcription | **responsable** de la réunion ou **admin du bot** |
 
 « Admin du bot » : permission « Gérer le serveur » ou « Administrateur », ou rôle
 `ADMIN_ROLE_NAME` (même règle que les autres commandes d'administration).

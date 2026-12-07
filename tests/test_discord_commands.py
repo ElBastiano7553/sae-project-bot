@@ -89,6 +89,8 @@ ADMIN_SUBCOMMANDS = {
     "suivi importer", "suivi analyse", "suivi exporter", "suivi valider",
     # 1.15.0 : synchronisation avec le dépôt GitHub.
     "suivi synchroniser", "suivi enregistrer",
+    # 1.18.0 : enregistrement vocal des réunions.
+    "reunion enregistrer", "reunion supprimer-transcription",
 }
 
 

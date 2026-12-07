@@ -33,6 +33,7 @@ from src.discord_bot.alerts import send_alert
 from src.discord_bot.embeds import error_embed
 from src.discord_bot.gateway import DiscordMessageGateway
 from src.discord_bot.gitlab_sender import DiscordNotificationSender
+from src.discord_bot.meeting_voice import MeetingVoice
 from src.discord_bot.snapshot import snapshot_guild
 from src.database.github import GitHubDeliveryRepository
 from src.database.project_deliveries import ProjectDeliveryRepository
@@ -56,7 +57,9 @@ from src.services.alerts import Alert, AlertManager
 from src.services.backup import BackupError, BackupInfo, create_backup, list_backups
 from src.services.content import Announcement, EmbedField, MessagePayload, load_message_templates, render_message
 from src.database.ideas import DebateRepository, IdeaRepository, TierListRepository
+from src.database.meeting_recordings import MeetingRecordingRepository
 from src.services.ideas import DebateService, IdeaService, TierListService, meeting_sections
+from src.services.meeting_recording import MeetingRecordingService
 from src.services.meetings import MeetingService
 from src.services.project_assistant import ProjectAssistant
 from src.services.repo_sync import RepoSyncService
@@ -171,6 +174,11 @@ class SaeBot(commands.Bot):
                 detail.meeting.id, detail.meeting.guild_id, self.ideas_repo, self.tierlists_repo, self.debates_repo
             ),
         )
+        # Enregistrement vocal des réunions (1.18.0) : règles dans services.meeting_recording ; pont vers le moteur
+        # vocal du PC démarré dans setup_hook (None si MEETING_VOICE_ENABLED n'est pas à true ou en cas d'erreur).
+        self.meeting_recordings = MeetingRecordingService(MeetingRecordingRepository(database), self.meetings)
+        self.meeting_voice: MeetingVoice | None = None
+        self.meeting_voice_error: str | None = None
         # IA (lot 3) : None si désactivée. Aucun appel n'est fait au démarrage.
         self.ai_provider = build_provider(settings.ai_provider, settings.ai_api_key, settings.ai_model)
         self.assistant = (
@@ -275,6 +283,7 @@ class SaeBot(commands.Bot):
         await self.start_gitlab_webhooks()
         await self.start_github_webhooks()
         await self.start_project_reception()
+        await self.start_meeting_voice()
 
     def commands_fingerprint(self, guild: discord.abc.Snowflake | None) -> str:
         """Empreinte de ce qui serait envoyé à Discord : change dès qu'une commande, une option ou un texte change."""
@@ -479,6 +488,31 @@ class SaeBot(commands.Bot):
             if self.projects_server is not None:
                 await self.projects_server.stop()
 
+    async def start_meeting_voice(self) -> None:
+        """Démarre le pont vocal des réunions. Une erreur ici n'arrête jamais le reste du bot."""
+        # Un enregistrement resté actif ne l'est plus : Samae a redémarré, sa session vocale est perdue.
+        for recording in self.meeting_recordings.interrupt_leftovers():
+            log.warning("Enregistrement %s (réunion %s) marqué interrompu : Samae a redémarré", recording.id, recording.meeting_id)
+        if self.settings.meeting_voice_error:
+            self.meeting_voice_error = f"configuration invalide : {self.settings.meeting_voice_error}"
+            log.error("Enregistrement des réunions désactivé, %s", self.meeting_voice_error)
+            return
+        if not self.settings.meeting_voice_enabled:
+            log.info("Enregistrement des réunions désactivé : MEETING_VOICE_ENABLED n'est pas à true.")
+            return
+        voice = MeetingVoice(self, self.meeting_recordings, host=self.settings.meeting_voice_host,
+                             port=self.settings.meeting_voice_port, token=self.settings.meeting_voice_token)
+        try:
+            started = await voice.start()
+        except Exception as exc:
+            self.meeting_voice_error = f"erreur inattendue au démarrage ({type(exc).__name__}), voir logs/bot.log"
+            log.exception("Enregistrement des réunions désactivé : erreur inattendue au démarrage du pont vocal")
+            return
+        if not started:
+            self.meeting_voice_error = voice.bridge.error
+            return
+        self.meeting_voice = voice
+
     def _on_projects_task_done(self, task: asyncio.Task) -> None:
         if not task.cancelled() and task.exception() is not None:
             self.projects_error = "la tâche d'envoi des notifications des projets s'est arrêtée, voir logs/bot.log"
@@ -507,6 +541,12 @@ class SaeBot(commands.Bot):
         self._alert_tasks.clear()
         self._background.clear()
         self._dashboard_task = self._maintenance_task = None
+        if self.meeting_voice is not None:  # quitte le salon vocal et note l'enregistrement interrompu
+            try:
+                await self.meeting_voice.stop()
+            except Exception:
+                log.warning("Arrêt du pont vocal incomplet", exc_info=True)
+            self.meeting_voice = None
         # Ports fermés d'abord (plus aucun nouvel événement), puis files arrêtées en laissant finir l'envoi
         # en cours : un message déjà parti sur Discord mais pas encore noté « sent » serait renvoyé au redémarrage.
         for server in (self.gitlab_server, self.github_server, self.projects_server):

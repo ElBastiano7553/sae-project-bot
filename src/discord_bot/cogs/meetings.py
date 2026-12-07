@@ -9,6 +9,7 @@ et le compte rendu final sont publics, et aucune mention ne notifie personne.
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
 from collections import defaultdict
 from collections.abc import Callable
@@ -21,6 +22,7 @@ from src.database.meetings import MeetingDetail
 from src.discord_bot.bot import SaeBot, send_error
 from src.discord_bot.embeds import error_embed, success_embed
 from src.discord_bot.help_ui import HelpView, collect_commands, render_pages
+from src.discord_bot.meeting_voice import RecordingOptOutButton
 from src.discord_bot.meeting_ui import (
     MeetingButton,
     PagesView,
@@ -36,6 +38,7 @@ from src.discord_bot.single_command import Action, action_choices, run
 from src.discord_bot.views import ConfirmView
 from src.services import text_limits as limits
 from src.services.help import MEETING_PAGES
+from src.services.meeting_recording import render_transcript
 from src.services.meetings import (
     CANCELLED,
     DECISION,
@@ -123,6 +126,16 @@ REUNION_ACTIONS = {
     "aide": Action("aide", 'Guide des réunions : créer, participer, animer, décisions, compte rendu', ("sujet",)),
     "compte-rendu": Action("compte_rendu", "Lire le compte rendu (aperçu si la réunion n'est pas terminée)",
                            ("reunion", "publier")),
+    # Enregistrement vocal (1.18.0) : transcription locale sur le PC de l'équipe, aucun audio conservé.
+    "enregistrer": Action("enregistrer", "Enregistrer et transcrire la réunion dans votre salon vocal (admin)",
+                          ("reunion",), admin=True),
+    "arreter-enregistrement": Action("arreter_enregistrement", "Arrêter l'enregistrement en cours (responsable ou admin)",
+                                     ("reunion",)),
+    "transcription": Action("transcription", "Télécharger la transcription de la réunion (responsable ou admin)",
+                            ("reunion",)),
+    "supprimer-transcription": Action("supprimer_transcription",
+                                      "Supprimer définitivement la transcription de la réunion (admin, confirmation)",
+                                      ("reunion",), admin=True),
 }
 
 
@@ -138,7 +151,7 @@ class MeetingsCog(commands.Cog):
     )
     @app_commands.guild_only()
     @app_commands.describe(
-        action="Ce qu'il faut faire : creer, voir, animer, ajouter-point, ajouter-decision, terminer…",
+        action="Ce qu'il faut faire : creer, voir, animer, ajouter-decision, enregistrer, terminer…",
         titre='[creer] Titre de la réunion',
         objectifs='[creer] Objectifs (facultatif)',
         etapes='[creer] Ordre du jour : étapes séparées par « ; » (ex. : Bilan ; Démo ; Plan)',
@@ -191,10 +204,16 @@ class MeetingsCog(commands.Cog):
 
     async def cog_load(self) -> None:
         # Boutons persistants : reconnus d'après leur identifiant, même après un redémarrage.
-        self.bot.add_dynamic_items(MeetingButton)
+        self.bot.add_dynamic_items(MeetingButton, RecordingOptOutButton)
 
     async def cog_unload(self) -> None:
-        self.bot.remove_dynamic_items(MeetingButton)
+        self.bot.remove_dynamic_items(MeetingButton, RecordingOptOutButton)
+
+    @commands.Cog.listener()
+    async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:
+        voice = self.bot.meeting_voice
+        if voice is not None:
+            await voice.on_voice_state_update(member, before, after)
 
     @property
     def service(self):
@@ -370,6 +389,11 @@ class MeetingsCog(commands.Cog):
             await interaction.edit_original_response(content=None, embed=error_embed(str(exc), title=exc.title, tone="warning"), view=None)
             return
         lines = [f"Réunion {meeting_label(detail.meeting)} {'terminée' if finish else 'annulée'}."]
+        if self.bot.meeting_voice is not None:  # la réunion close arrête son enregistrement
+            try:
+                await self.bot.meeting_voice.on_meeting_closed(meeting_id, "terminée" if finish else "annulée")
+            except Exception:
+                log.exception("Arrêt de l'enregistrement de la réunion %s impossible", meeting_id)
         if finish:
             url, problem = await self.publish_report(self.service.get(meeting_id, interaction.guild_id))
             if url:
@@ -642,6 +666,127 @@ class MeetingsCog(commands.Cog):
         await self.refresh_panel(detail)
         text = f"[Compte rendu]({url})" + (f"\nAttention : {problem}" if problem else "")
         await interaction.followup.send(embed=success_embed(text, "Compte rendu publié"), ephemeral=True)
+
+
+    # --- Enregistrement vocal (1.18.0) -------------------------------------------------
+
+    def _voice_unavailable(self) -> str | None:
+        if self.bot.meeting_voice is not None:
+            return None
+        if self.bot.meeting_voice_error:
+            return f"L'enregistrement des réunions est désactivé ({self.bot.meeting_voice_error})."
+        return "L'enregistrement des réunions n'est pas activé sur ce bot (MEETING_VOICE_ENABLED, voir docs/reunion-enregistrement.md)."
+
+    async def enregistrer(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
+        problem = self._voice_unavailable()
+        member = interaction.user
+        if problem is None and (not isinstance(member, discord.Member) or member.voice is None
+                                or not isinstance(member.voice.channel, discord.VoiceChannel)):
+            problem = "Rejoignez d'abord le salon vocal de la réunion (un salon vocal classique, pas une scène)."
+        if problem:
+            await send_error(interaction, problem, title="Enregistrement impossible", tone="warning")
+            return
+        voice = self.bot.meeting_voice
+        assert voice is not None and isinstance(member, discord.Member) and member.voice is not None
+        channel = member.voice.channel
+        try:
+            detail = self._resolve(interaction, reunion)
+        except MeetingError as exc:
+            await self._fail(interaction, exc)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            await voice.begin(detail, self._actor(interaction), channel, meeting_label(detail.meeting))  # type: ignore[arg-type]
+        except MeetingError as exc:
+            await interaction.followup.send(embed=error_embed(str(exc), title=exc.title, tone="warning"), ephemeral=True)
+            return
+        await interaction.followup.send(
+            embed=success_embed(
+                f"Enregistrement de la réunion {meeting_label(detail.meeting)} lancé dans {channel.mention}. "
+                "L'annonce et le bouton « Ne pas m'enregistrer » sont dans le chat du salon vocal.\n"
+                "Arrêt : `/reunion action:arreter-enregistrement` (automatique si le salon se vide ou si la réunion est close).",
+                "Enregistrement lancé"),
+            ephemeral=True)
+
+    async def arreter_enregistrement(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
+        voice = self.bot.meeting_voice
+        try:
+            detail = self._resolve(interaction, reunion)
+            recording = self.bot.meeting_recordings.active_for(detail.meeting.id)
+            if recording is None:
+                raise MeetingError(f"Aucun enregistrement en cours pour la réunion {meeting_label(detail.meeting)}.")
+            actor = self._actor(interaction)
+            if voice is None:  # pont arrêté entre-temps : on note seulement la fin
+                self.bot.meeting_recordings.stop(recording, actor)
+            else:
+                await interaction.response.defer(ephemeral=True, thinking=True)
+                await voice.stop_by(recording, actor)
+        except MeetingError as exc:
+            if interaction.response.is_done():
+                await interaction.followup.send(embed=error_embed(str(exc), title=exc.title, tone="warning"), ephemeral=True)
+            else:
+                await self._fail(interaction, exc)
+            return
+        count = self.bot.meeting_recordings.repo.segment_count(recording.id)
+        text = (f"Enregistrement arrêté : {count} prise(s) de parole transcrite(s). "
+                "Lecture : `/reunion action:transcription`.")
+        if interaction.response.is_done():
+            await interaction.followup.send(embed=success_embed(text, "Enregistrement arrêté"), ephemeral=True)
+        else:
+            await interaction.response.send_message(embed=success_embed(text, "Enregistrement arrêté"), ephemeral=True)
+
+    async def transcription(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
+        try:
+            detail = self._resolve(interaction, reunion)
+            transcripts = self.bot.meeting_recordings.transcripts(detail, self._actor(interaction))
+        except MeetingError as exc:
+            await self._fail(interaction, exc)
+            return
+        if not transcripts:
+            await send_error(interaction, f"La réunion {meeting_label(detail.meeting)} n'a jamais été enregistrée.",
+                             title="Aucune transcription", tone="info")
+            return
+        text = render_transcript(detail, transcripts)
+        file = discord.File(io.BytesIO(text.encode("utf-8")), filename=f"transcription-reunion-{detail.meeting.id}.txt")
+        segments = sum(len(t.segments) for t in transcripts)
+        await interaction.response.send_message(
+            f"Transcription de la réunion {meeting_label(detail.meeting)} : {len(transcripts)} enregistrement(s), "
+            f"{segments} prise(s) de parole. Document réservé au responsable et aux administrateurs : ne le partagez "
+            "pas sans l'accord des participants.",
+            file=file, ephemeral=True, allowed_mentions=NO_MENTIONS)
+
+    async def supprimer_transcription(self, interaction: discord.Interaction, reunion: int | None = None) -> None:
+        actor = self._actor(interaction)
+        try:
+            detail = self._resolve(interaction, reunion)
+            recordings = self.bot.meeting_recordings.ensure_can_delete(detail, actor)
+        except MeetingError as exc:
+            await self._fail(interaction, exc)
+            return
+        meeting_id = detail.meeting.id
+        count = sum(self.bot.meeting_recordings.repo.segment_count(r.id) for r in recordings)
+
+        async def confirmed(confirm: discord.Interaction) -> None:
+            try:
+                removed = self.bot.meeting_recordings.delete_transcripts(self.service.get(meeting_id, actor.guild_id), actor)
+            except MeetingError as exc:
+                await confirm.edit_original_response(content=None, embed=error_embed(str(exc), title=exc.title, tone="warning"), view=None)
+                return
+            log.info("Transcription de la réunion %s supprimée par l'administrateur %s (%d segments)", meeting_id, actor.user_id, removed)
+            await confirm.edit_original_response(
+                content=None,
+                embed=success_embed(f"Transcription supprimée : {removed} prise(s) de parole effacée(s). Le journal de la "
+                                    "réunion garde seulement qui l'a supprimée et quand.", "Transcription supprimée"),
+                view=None)
+
+        view = ConfirmView(interaction.user.id, confirmed, command="/reunion action:supprimer-transcription")
+        view.original = interaction
+        await interaction.response.send_message(
+            content=(f"**Supprimer définitivement la transcription de la réunion {meeting_label(detail.meeting)} ?**\n"
+                     f"{count} prise(s) de parole dans {len(recordings)} enregistrement(s) seront effacées. "
+                     "C'est irréversible (les sauvegardes automatiques de la base peuvent encore les contenir jusqu'à "
+                     "leur rotation). (Expiration : 2 minutes.)"),
+            view=view, ephemeral=True)
 
 
 async def setup(bot: SaeBot) -> None:

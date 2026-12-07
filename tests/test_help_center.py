@@ -125,7 +125,12 @@ async def test_guide_pages_only_cite_existing_commands(bot):
 
 async def test_member_pages_never_cite_admin_commands(bot):
     commands = collect_commands(bot.tree)
-    admin_commands = {c.name for c in commands if c.admin} | {c.name.split()[0] for c in commands if c.admin}
+    # Une commande nommée seule (« /reunion ») n'est réservée que si TOUTES ses actions le sont
+    # (1.18.0 : /reunion, publique, a désormais des actions d'administration, comme /projet).
+    by_root: dict[str, list[bool]] = {}
+    for c in commands:
+        by_root.setdefault(c.name.split()[0], []).append(c.admin)
+    admin_commands = {c.name for c in commands if c.admin} | {root for root, flags in by_root.items() if all(flags)}
     for page in (*GUIDE_PAGES, *MEETING_PAGES):
         text = "\n".join(f"{s.title} {s.body}" for s in visible_sections(page, admin=False)) + page.intro
         assert not (mentioned_commands(text, groups(bot)) & admin_commands), page.key
