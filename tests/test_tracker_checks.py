@@ -1,4 +1,4 @@
-"""Vérification du classeur (1.15.0) : src/tracker/checks.py, src/tracker/google.py, src/tracker/verify.py, /suivi verifier."""
+"""Vérification du classeur (1.15.0) : src/tracker/checks.py, src/tracker/google.py, src/tracker/verify.py, /suivi action:verifier."""
 
 from __future__ import annotations
 

@@ -575,8 +575,8 @@ MIGRATIONS: list[str] = [
     CREATE INDEX tracker_changes_status ON tracker_changes (status, id);
     """,
     # v16 (1.15.0, synchronisation avec le dépôt GitHub, docs/synchronisation-depot.md). Création seulement.
-    # repo_sync_items : commits et pull requests lus par /suivi synchroniser (un par dépôt, type et référence),
-    # avec les éléments du suivi qu'ils citent (FEAT-002…). Sert à /suivi code et à ne rien proposer deux fois.
+    # repo_sync_items : commits et pull requests lus par /suivi action:synchroniser (un par dépôt, type et référence),
+    # avec les éléments du suivi qu'ils citent (FEAT-002…). Sert à /suivi action:code et à ne rien proposer deux fois.
     """
     CREATE TABLE repo_sync_items (
         repository  TEXT    NOT NULL,

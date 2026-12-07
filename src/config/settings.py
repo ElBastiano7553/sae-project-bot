@@ -82,11 +82,11 @@ class Settings:
     # Assistant de projet (1.14.0) : répondre aussi quand on mentionne @Samae (aucun intent privilégié :
     # Discord transmet le texte des messages qui mentionnent le bot). Désactivé par défaut.
     assistant_on_mention: bool = False
-    # Google Sheet du suivi (1.15.0, /suivi verifier) : identifiant, lu par son lien de partage. Vide = non utilisé.
+    # Google Sheet du suivi (1.15.0, /suivi action:verifier) : identifiant, lu par son lien de partage. Vide = non utilisé.
     tracker_google_sheet: str = ""
     # Copie locale du classeur (1.15.0) : lue, vérifiée et mise à jour par Samae, sans Internet. Vide = non utilisée.
     tracker_workbook_path: str = ""
-    # Dépôt Git local du jeu (1.15.0) : lu par /suivi synchroniser, sans Internet. Prioritaire sur GitHub.
+    # Dépôt Git local du jeu (1.15.0) : lu par /suivi action:synchroniser, sans Internet. Prioritaire sur GitHub.
     game_repo_path: str = ""
     # Synchronisation avec le dépôt GitHub (1.15.0, /github synchroniser) : propriétaire/dépôt, jeton facultatif.
     github_sync_repository: str = ""

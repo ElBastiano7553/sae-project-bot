@@ -28,7 +28,7 @@ Règles :
 
 - **Lecture automatique, écriture validée.** `/samae` ne modifie jamais rien lui-même : l'ajout d'idée
   passe par le formulaire `/idee action:proposer`, les changements du suivi par une proposition validée par un
-  administrateur (`/suivi valider`), les décisions par `/debat action:confirmer`.
+  administrateur (`/suivi action:valider`), les décisions par `/debat action:confirmer`.
 - Samae **ne lit pas les messages des salons** (pas d'intent « Message Content », privilégié) : le
   « résumé de la semaine » porte sur ce qui est enregistré dans Samae (réunions, décisions, idées,
   débats), pas sur les conversations.

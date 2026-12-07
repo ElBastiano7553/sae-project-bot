@@ -172,10 +172,10 @@ class ProjectAssistant:
                 lines.append("Par statut : " + ", ".join(f"{_md(k)} {v}" for k, v in p["by_status"].items()))
             lines.append(f"Idées au classeur : {p['ideas']} · décisions : {p['decisions']} · questions ouvertes : {p['open_questions']}")
             if p["pending_changes"]:
-                lines.append(f"{p['pending_changes']} modification(s) du suivi en attente de validation (`/suivi en-attente`).")
+                lines.append(f"{p['pending_changes']} modification(s) du suivi en attente de validation (`/suivi action:en-attente`).")
             sources.append("classeur de suivi (FEATURES, IDEAS, DECISIONS, OPEN_QUESTIONS)")
         else:
-            lines.append("Le classeur de suivi n'est pas encore importé : pas de compte des fonctionnalités (`/suivi importer`).")
+            lines.append("Le classeur de suivi n'est pas encore importé : pas de compte des fonctionnalités (`/suivi action:importer`).")
         active = self.ideas.list(actor.guild_id, statuses=(ACTIVE,))
         open_tl = self.tierlists.list(actor.guild_id, statuses=("open",))
         open_debates = self.debates.list(actor.guild_id, statuses=("open", "voting", "proposed"))
@@ -188,7 +188,7 @@ class ProjectAssistant:
     def _remaining(self, question: str, actor: Actor) -> AssistantReply:
         if not self._tracker_ready():
             return AssistantReply("Fonctionnalités restantes", [
-                "Je n'ai pas encore le classeur de suivi : un administrateur doit l'importer avec `/suivi importer`."
+                "Je n'ai pas encore le classeur de suivi : un administrateur doit l'importer avec `/suivi action:importer`."
             ], "remaining")
         rows = self.tracker.by_status(FEATURES, remaining=True)
         lines = [f"`{_md(r.key)}` {_md(r.title)} · {_md(r.status or 'sans statut')}" for r in rows]

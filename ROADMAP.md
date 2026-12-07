@@ -41,7 +41,7 @@ un serveur de test. Ordre proposé, à valider par l'équipe.
 
 - **Objectif** : qu'une proposition de la synchronisation ou d'un membre ne reste pas oubliée.
 - **Fonctionnement** : un message récapitulatif dans le salon du staff (au plus un par jour), avec
-  boutons « Voir » ; la validation reste dans `/suivi valider`.
+  boutons « Voir » ; la validation reste dans `/suivi action:valider`.
 - **Modules** : `src/services/tracker.py`, boucle de maintenance de `bot.py`, `cogs/tracker.py`.
 - **Tests** : regroupement, aucun message sans proposition, boutons persistants (`DynamicItem`).
 
@@ -77,7 +77,7 @@ un serveur de test. Ordre proposé, à valider par l'équipe.
 
 ### 7. Importer automatiquement le classeur local quand il change
 
-- **Objectif** : quand quelqu'un enregistre le classeur dans Excel, Samae le relit sans `/suivi importer`.
+- **Objectif** : quand quelqu'un enregistre le classeur dans Excel, Samae le relit sans `/suivi action:importer`.
 - **Fonctionnement** : surveillance de la date et de l'empreinte du fichier dans la boucle de maintenance ;
   aperçu envoyé aux admins, import après confirmation (jamais d'import silencieux qui écraserait des
   modifications validées non encore écrites).

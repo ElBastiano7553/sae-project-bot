@@ -6,7 +6,7 @@ plus une dépendance : aucune synchronisation distante n'est faite automatiqueme
 
 ## Fonctionnement
 
-`/suivi synchroniser` (administrateurs), ou automatiquement toutes les `GAME_REPO_SYNC_MINUTES` :
+`/suivi action:synchroniser` (administrateurs), ou automatiquement toutes les `GAME_REPO_SYNC_MINUTES` :
 
 1. Samae lance des commandes Git **de lecture seule** sur `GAME_REPO_PATH` (`rev-parse`, `log`), sans shell,
    avec un délai maximal, sans `fetch` ni `pull` (c'est l'équipe qui met son dépôt à jour) et sans prendre
@@ -19,7 +19,7 @@ plus une dépendance : aucune synchronisation distante n'est faite automatiqueme
    - du code arrive sur une ligne **VALIDÉ** → proposition **EN COURS** ;
    - un commit annonce la fin (« termine FEAT-002 », « Closes FEAT-002 », « fix GP-003 ») d'une ligne
      VALIDÉ ou EN COURS → proposition **TERMINÉ** ;
-4. un administrateur valide (`/suivi valider`) ou refuse (`/suivi refuser`) ; puis `/suivi enregistrer`
+4. un administrateur valide (`/suivi action:valider`) ou refuse (`/suivi action:refuser`) ; puis `/suivi action:enregistrer`
    écrit les modifications validées dans la copie locale du classeur (voir [suivi-excel.md](suivi-excel.md)).
 
 Garde-fous : rien n'est proposé pour une ligne non validée par l'équipe (PROPOSÉ, À DISCUTER, À CLARIFIER),
@@ -27,13 +27,13 @@ ni pour une ligne TERMINÉ ou ABANDONNÉ ; un commit n'est lu qu'une fois ; une 
 en attente n'est pas refaite ; un identifiant absent du suivi est signalé ; la synchronisation automatique
 n'écrit rien sur Discord.
 
-`/suivi code cle:FEAT-002` liste les commits qui citent une ligne.
+`/suivi action:code cle:FEAT-002` liste les commits qui citent une ligne.
 
 ## Cas particuliers
 
 | Situation | Comportement |
 |---|---|
-| `GAME_REPO_PATH` vide | `/suivi synchroniser` explique quoi remplir ; le reste du bot fonctionne |
+| `GAME_REPO_PATH` vide | `/suivi action:synchroniser` explique quoi remplir ; le reste du bot fonctionne |
 | Dossier absent (disque débranché, chemin changé) | Message « Dépôt du jeu introuvable » ; rien n'est modifié |
 | Dossier qui n'est pas un dépôt Git | Message explicite |
 | Git non installé | Message explicite |

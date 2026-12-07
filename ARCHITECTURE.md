@@ -14,7 +14,7 @@ dans [docs/architecture.md](docs/architecture.md) ; les guides par domaine sont 
    IA, Google Sheets) démarre dans un bloc protégé ; son état apparaît dans `/etat`.
 4. **Rien d'important sans un humain.** Décisions, changements du suivi, refonte du serveur : aperçu
    puis confirmation d'un administrateur. Le Google Sheet n'est jamais modifié ; la copie locale du
-   classeur ne l'est qu'avec `/suivi enregistrer` ou la ligne de commande, après confirmation.
+   classeur ne l'est qu'avec `/suivi action:enregistrer` ou la ligne de commande, après confirmation.
 6. **Local d'abord** (1.15.0). Classeur et dépôt du jeu sont lus sur la machine de Samae ; aucune
    synchronisation distante automatique, GitHub n'est plus une dépendance. Seule la connexion à
    Discord demande Internet ; les outils en ligne de commande (`src.tracker.feat`, `src.tracker.verify`)
@@ -61,9 +61,9 @@ forme → enregistrement avec anti-doublon → réponse immédiate au fournisseu
 en cours peut finir.
 
 **Suivi du projet** : classeur importé (copie gardée telle quelle) → lignes en base → consultation et
-propositions → validation d'un admin → export dans une nouvelle copie. `/suivi verifier` contrôle le
-classeur (local, fichier ou Google Sheet) sans rien écrire. `/suivi synchroniser` lit le dépôt Git local
-du jeu, relie les commits aux lignes citées et propose des statuts ; une fois validés, `/suivi enregistrer`
+propositions → validation d'un admin → export dans une nouvelle copie. `/suivi action:verifier` contrôle le
+classeur (local, fichier ou Google Sheet) sans rien écrire. `/suivi action:synchroniser` lit le dépôt Git local
+du jeu, relie les commits aux lignes citées et propose des statuts ; une fois validés, `/suivi action:enregistrer`
 les écrit dans la copie locale du classeur.
 
 **Écriture dans le classeur local** : lecture (empreinte SHA-256) → préparation des cellules et du
@@ -90,9 +90,9 @@ CHANGELOG (`Planner`) → modification ciblée du XML (`patch_workbook`, graphiq
 | IA | `/ia action:question`, `bilan`, `relecture` | Partiellement : facultatif (clé), `bilan` et `relecture` ne couvrent que GitLab |
 | Idées, tier lists, débats | `/idee`, `/tierlist`, `/debat` (27) | À valider sur Discord (1.14.0, PR #26 ouverte) |
 | Suivi du projet | `/suivi` (19), `/samae` | À valider sur Discord ; import vérifié sur la structure réelle du classeur |
-| Vérification du classeur | `/suivi verifier`, `python -m src.tracker.verify` | Fonctionnel hors Discord (1.15.0), vérifié sur le vrai Google Sheet |
-| Synchronisation avec le dépôt du jeu | `/suivi synchroniser`, `/suivi code` | Fonctionnel hors Discord sur un dépôt Git local de test ; le dépôt du jeu n'est pas encore sur le PC |
-| Écriture dans le classeur local | `/suivi enregistrer`, `python -m src.tracker.feat` | Fonctionnel hors Discord, essayé sur une copie du vrai classeur (graphique conservé) |
+| Vérification du classeur | `/suivi action:verifier`, `python -m src.tracker.verify` | Fonctionnel hors Discord (1.15.0), vérifié sur le vrai Google Sheet |
+| Synchronisation avec le dépôt du jeu | `/suivi action:synchroniser`, `/suivi action:code` | Fonctionnel hors Discord sur un dépôt Git local de test ; le dépôt du jeu n'est pas encore sur le PC |
+| Écriture dans le classeur local | `/suivi action:enregistrer`, `python -m src.tracker.feat` | Fonctionnel hors Discord, essayé sur une copie du vrai classeur (graphique conservé) |
 | Musique | — | Retirée en 1.13.0 (il reste `LAVALINK_PASSWORD` dans la liste des secrets masqués, sans effet) |
 | Exploitation | sauvegardes, verrou d'instance, systemd, contrôle périodique, Docker | Fonctionnel |
 

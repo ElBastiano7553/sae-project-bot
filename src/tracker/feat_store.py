@@ -170,7 +170,7 @@ class Planner:
         """Prépare une nouvelle ligne ; renvoie son identifiant.
 
         ``strict`` : refuser une ligne dont un champ obligatoire est vide. Une proposition déjà validée par un
-        admin sur Discord est écrite même incomplète (``/suivi verifier`` le signalera ensuite).
+        admin sur Discord est écrite même incomplète (``/suivi action:verifier`` le signalera ensuite).
         """
         table = self.table(sheet)
         spec = table.spec

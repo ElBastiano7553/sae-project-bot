@@ -148,7 +148,7 @@ class TrackerService:
         if snapshot.sha256 != info.sha256:
             raise TrackerError(
                 f"{workbook.path.name} a changé depuis le dernier import (enregistré par quelqu'un d'autre ?). "
-                "Réimportez-le avec /suivi importer : les modifications validées dans Samae sont gardées, puis recommencez."
+                "Réimportez-le avec /suivi action:importer : les modifications validées dans Samae sont gardées, puis recommencez."
             )
         planner = Planner(sheets_from_xlsx(snapshot.data), today=self._now().date())
         changes = [c for c in self._changes_to_write() if c.sheet != CHANGELOG and c.row_key]
@@ -219,7 +219,7 @@ class TrackerService:
         info = self.info()
         if info is None:
             raise TrackerError(
-                "Le classeur de suivi n'a pas encore été importé : un administrateur doit lancer `/suivi importer` "
+                "Le classeur de suivi n'a pas encore été importé : un administrateur doit lancer `/suivi action:importer` "
                 "avec le fichier « GAME DESIGN DATABASE — LUNASTEH.xlsx »."
             )
         return info

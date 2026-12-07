@@ -13,7 +13,7 @@ Source du code (1.15.0, Samae local) : le dépôt Git **local** du jeu (``GAME_R
 possible, uniquement à la demande, jamais automatiquement.
 
 Ce ne sont que des **propositions** (``TrackerService.propose_update``) : un administrateur les valide
-ou les refuse avec ``/suivi valider`` / ``/suivi refuser``. Rien n'est proposé pour un élément non
+ou les refuse avec ``/suivi action:valider`` / ``/suivi action:refuser``. Rien n'est proposé pour un élément non
 validé par l'équipe (PROPOSÉ, À DISCUTER…) : il est seulement signalé. Une même proposition n'est
 jamais faite deux fois (commit déjà lu, ou proposition identique déjà en attente). Rien n'est écrit
 sur GitHub.

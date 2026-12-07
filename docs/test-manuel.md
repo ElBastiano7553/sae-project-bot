@@ -292,10 +292,10 @@ Sauvegarde `…-avantv15.sqlite3` créée au démarrage ; `pip install -r requir
 - [ ] `/tierlist action:progression` : aucun vote visible ; `/tierlist action:cloturer` : résultats publiés sans aucun nom de votant.
 - [ ] `/debat action:ouvrir`, `argument`, `departage` (admin), `voter`, `proposer`, puis `confirmer` (admin) : rien ne change avant le clic sur le bouton.
 - [ ] `/reunion action:terminer` sur une réunion liée à une tier list : sections « Tier lists », « Idées retenues », « Décisions issues des débats ».
-- [ ] `/suivi importer` avec **une copie** du vrai classeur : aperçu cohérent (onglets, nombre de lignes), puis import ; `/suivi analyse` : colonnes ID, titre et statut reconnues dans chaque onglet.
-- [ ] `/suivi progression` et `/suivi fonctionnalites` : chiffres identiques au DASHBOARD du classeur.
-- [ ] `/suivi ajouter onglet:DECISIONS` par un membre : « en attente de validation humaine » ; `/suivi valider` par un admin.
-- [ ] `/suivi exporter` : la copie s'ouvre dans Excel, formules et DASHBOARD recalculés ; l'original est inchangé.
+- [ ] `/suivi action:importer` avec **une copie** du vrai classeur : aperçu cohérent (onglets, nombre de lignes), puis import ; `/suivi action:analyse` : colonnes ID, titre et statut reconnues dans chaque onglet.
+- [ ] `/suivi action:progression` et `/suivi action:fonctionnalites` : chiffres identiques au DASHBOARD du classeur.
+- [ ] `/suivi action:ajouter onglet:DECISIONS` par un membre : « en attente de validation humaine » ; `/suivi action:valider` par un admin.
+- [ ] `/suivi action:exporter` : la copie s'ouvre dans Excel, formules et DASHBOARD recalculés ; l'original est inchangé.
 - [ ] `/samae demande:Quelles fonctionnalités restent à développer ?` et « Prépare notre prochaine réunion. » : réponses cohérentes ; « Ajoute cette idée : … » ouvre un formulaire prérempli et n'enregistre rien sans validation.
 - [ ] Second serveur : `/suivi` et `/samae` absents ; `/idee` ne montre que les idées de ce serveur.
 
@@ -306,13 +306,13 @@ Sauvegarde `…-avantv16.sqlite3` créée au démarrage (migration v16 : une tab
 
 - [ ] Arrêt du bot (`sudo systemctl stop samae`) pendant qu'une notification part : au redémarrage, elle n'est pas publiée une deuxième fois.
 - [ ] `/etat` : webhooks GitLab, GitHub et réception des projets « en écoute » comme avant.
-- [ ] `TRACKER_GOOGLE_SHEET` rempli, Google Sheet partagé par lien : `/suivi verifier` donne le même résultat que la ligne de commande sur le PC ; aujourd'hui, 5 avertissements attendus (FEAT-002, 003, 004, 007, 008 VALIDÉ sans décision, voir Q-014).
-- [ ] Google Sheet repassé en privé : `/suivi verifier` explique comment le partager (puis le remettre en partage par lien).
-- [ ] `/suivi verifier fichier:` avec un .xlsx dont un statut est faux : erreur située (onglet, identifiant, cellule).
-- [ ] `GITHUB_SYNC_REPOSITORY` rempli : `/suivi synchroniser` (admin) lit les commits ; un commit « FEAT-00X : … » sur une ligne VALIDÉ donne une proposition EN COURS dans `/suivi en-attente` ; le classeur ne change qu'après `/suivi valider`.
-- [ ] Deuxième `/suivi synchroniser` aussitôt : aucune nouvelle proposition.
-- [ ] `/suivi code cle:FEAT-00X` : le commit apparaît, avec son lien.
-- [ ] Membre non admin : `/suivi synchroniser` refusé ; `/suivi verifier` et `/suivi code` autorisés.
+- [ ] `TRACKER_GOOGLE_SHEET` rempli, Google Sheet partagé par lien : `/suivi action:verifier` donne le même résultat que la ligne de commande sur le PC ; aujourd'hui, 5 avertissements attendus (FEAT-002, 003, 004, 007, 008 VALIDÉ sans décision, voir Q-014).
+- [ ] Google Sheet repassé en privé : `/suivi action:verifier` explique comment le partager (puis le remettre en partage par lien).
+- [ ] `/suivi action:verifier fichier:` avec un .xlsx dont un statut est faux : erreur située (onglet, identifiant, cellule).
+- [ ] `GITHUB_SYNC_REPOSITORY` rempli : `/suivi action:synchroniser` (admin) lit les commits ; un commit « FEAT-00X : … » sur une ligne VALIDÉ donne une proposition EN COURS dans `/suivi action:en-attente` ; le classeur ne change qu'après `/suivi action:valider`.
+- [ ] Deuxième `/suivi action:synchroniser` aussitôt : aucune nouvelle proposition.
+- [ ] `/suivi action:code cle:FEAT-00X` : le commit apparaît, avec son lien.
+- [ ] Membre non admin : `/suivi action:synchroniser` refusé ; `/suivi action:verifier` et `/suivi action:code` autorisés.
 
 
 ## 1.16.0 : `/activite` en une seule commande

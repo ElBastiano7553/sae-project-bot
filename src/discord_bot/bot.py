@@ -700,14 +700,14 @@ class SaeBot(commands.Bot):
 
     async def _periodic_sync(self) -> None:
         """Synchronisation automatique du dépôt LOCAL (GITHUB_SYNC_INTERVAL_MINUTES) : silencieuse, jamais distante ;
-        les propositions attendent /suivi valider."""
+        les propositions attendent /suivi action:valider."""
         try:
             result = await self.repo_sync.sync()
         except RepoSourceError as exc:
             log.warning("Synchronisation automatique du dépôt impossible : %s", exc)
             return
         if result.proposals:
-            log.info("Synchronisation du dépôt : %d proposition(s) de statut à valider (/suivi en-attente)", len(result.proposals))
+            log.info("Synchronisation du dépôt : %d proposition(s) de statut à valider (/suivi action:en-attente)", len(result.proposals))
 
     def purge_history(self) -> dict[str, int]:
         """Oublie l'historique plus ancien que HISTORY_RETENTION_DAYS (jamais moins de 30 jours)."""

@@ -63,7 +63,7 @@ def env(tmp_path):
 async def test_answers_without_tracker_explain_how_to_import(env):
     assistant, *_ = env
     reply = await assistant.answer("Quelles fonctionnalités restent à développer ?", BOB)
-    assert "/suivi importer" in reply.lines[0] and not reply.used_ai
+    assert "/suivi action:importer" in reply.lines[0] and not reply.used_ai
 
 
 async def test_remaining_features_and_progress_come_from_the_tracker(env):

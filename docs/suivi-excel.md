@@ -12,7 +12,7 @@ Pour aller plus loin, il faut l'une de ces deux actions (voir « Mise en route �
 
 1. lancer `python -m src.tracker.inspect "GAME DESIGN DATABASE — LUNASTEH.xlsx"` sur le PC, qui
    produit l'analyse complète **sans modifier le fichier** ;
-2. ou importer le fichier dans Discord avec `/suivi importer` (aperçu avant toute écriture).
+2. ou importer le fichier dans Discord avec `/suivi action:importer` (aperçu avant toute écriture).
 
 ## Choix de l'architecture : une seule source de vérité
 
@@ -23,7 +23,7 @@ Pour aller plus loin, il faut l'une de ces deux actions (voir « Mise en route �
 | **Base centralisée (SQLite de Samae) + import/export** | une seule source de vérité, transactions, historique, sauvegardes déjà en place, validation humaine possible | il faut importer une fois, puis exporter pour avoir un .xlsx à jour | **retenu** |
 
 Après l'import, **la base de Samae fait référence**. Le classeur n'est jamais modifié : on obtient un
-.xlsx à jour par `/suivi exporter`, qui écrit une **nouvelle copie** à partir de l'original.
+.xlsx à jour par `/suivi action:exporter`, qui écrit une **nouvelle copie** à partir de l'original.
 
 ## Ce que fait chaque étape
 
@@ -33,19 +33,19 @@ Après l'import, **la base de Samae fait référence**. Le classeur n'est jamais
   observées et **listes déroulantes** (validation de données), motif des identifiants (« F-### »),
   doublons, références entre onglets (le DASHBOARD qui cite FEATURES…), plages fusionnées, tableaux,
   graphiques et images.
-- **Import** (`/suivi importer`, administrateurs) : aperçu (lignes nouvelles, modifiées, identiques,
+- **Import** (`/suivi action:importer`, administrateurs) : aperçu (lignes nouvelles, modifiées, identiques,
   absentes du fichier, gardées), **sauvegarde de la base** (`backups/suivi/`), copie de l'original
   dans `data/tracker/originals/<empreinte>.xlsx` (jamais réécrite), puis écriture. **Rien n'est
   supprimé** : une ligne absente du nouveau fichier reste dans Samae. Une ligne modifiée par Samae
   depuis le dernier import **garde la version de Samae** (la base fait référence).
 - **Formules** : pour les colonnes calculées, Samae lit le résultat mis en cache par Excel et ne les
   modifie **jamais** (une proposition sur une colonne à formule est refusée).
-- **Consultation** (tout membre) : `/suivi progression`, `chercher`, `fonctionnalites` (restantes par
+- **Consultation** (tout membre) : `/suivi action:progression`, `chercher`, `fonctionnalites` (restantes par
   défaut), `decisions`, `idees`, `questions`, `voir`.
 - **Modifications** :
   - ajout dans **IDEAS** ou **OPEN_QUESTIONS** : direct (peu risqué), historisé ;
   - tout le reste (statut d'une ligne, ajout d'une décision, d'une fonctionnalité…) : **proposition
-    en attente** ; un administrateur l'applique avec `/suivi valider` (bouton de confirmation,
+    en attente** ; un administrateur l'applique avec `/suivi action:valider` (bouton de confirmation,
     sauvegarde avant) ou la refuse ;
   - une **décision officielle n'est jamais ajoutée ou modifiée sans validation humaine**, même
     proposée par un administrateur ; seule exception, une décision de débat déjà confirmée par un
@@ -55,8 +55,8 @@ Après l'import, **la base de Samae fait référence**. Le classeur n'est jamais
 - **Identifiants** : une nouvelle ligne reçoit l'identifiant suivant selon le motif détecté
   (« F-003 » → « F-004 ») ; sans motif, « SAMAE-1 », « SAMAE-2 »…
 - **Historique** : chaque proposition (auteur, date, valeur avant, valeur après, validateur) est
-  conservée (`/suivi historique`) ; l'export ajoute ces modifications au **CHANGELOG** de la copie.
-- **Export** (`/suivi exporter`, administrateurs) : nouvelle copie `data/tracker/exports/…-samae-<date>.xlsx`
+  conservée (`/suivi action:historique`) ; l'export ajoute ces modifications au **CHANGELOG** de la copie.
+- **Export** (`/suivi action:exporter`, administrateurs) : nouvelle copie `data/tracker/exports/…-samae-<date>.xlsx`
   envoyée dans Discord. Seules les cellules de données modifiées ou ajoutées sont écrites ; les
   cellules à formule restent intactes ; les formules des nouvelles lignes sont recopiées de la ligne du
   dessus avec des références décalées ; Excel recalcule tout à l'ouverture (DASHBOARD compris).
@@ -77,8 +77,8 @@ du DASHBOARD ; les formules du DASHBOARD, elles, sont conservées dans l'export.
 2. Si une colonne n'est pas reconnue (identifiant, titre ou statut), le plus simple est de renommer
    son en-tête dans Excel (« ID », « Titre », « Statut ») ; sinon, signalez-la pour ajuster les
    synonymes dans `src/tracker/workbook.py`.
-3. Après le déploiement de la 1.14.0 : `/suivi importer` avec le fichier en pièce jointe, vérifier
-   l'aperçu, confirmer. Puis `/suivi progression` et `/samae demande:Quelles fonctionnalités restent à développer ?`.
+3. Après le déploiement de la 1.14.0 : `/suivi action:importer` avec le fichier en pièce jointe, vérifier
+   l'aperçu, confirmer. Puis `/suivi action:progression` et `/samae demande:Quelles fonctionnalités restent à développer ?`.
 
 ## Fichiers et sécurité
 
@@ -94,10 +94,10 @@ du DASHBOARD ; les formules du DASHBOARD, elles, sont conservées dans l'export.
 Avec `TRACKER_WORKBOOK_PATH`, Samae travaille directement sur la copie du classeur présente sur la
 machine, sans Internet :
 
-- `/suivi importer` sans pièce jointe lit cette copie ;
-- `/suivi verifier` la vérifie ;
-- `/suivi enregistrer` (admins, aperçu puis confirmation) écrit dedans les modifications **validées**
-  (statuts proposés par la synchronisation, lignes ajoutées avec `/suivi ajouter`…) et complète le CHANGELOG ;
+- `/suivi action:importer` sans pièce jointe lit cette copie ;
+- `/suivi action:verifier` la vérifie ;
+- `/suivi action:enregistrer` (admins, aperçu puis confirmation) écrit dedans les modifications **validées**
+  (statuts proposés par la synchronisation, lignes ajoutées avec `/suivi action:ajouter`…) et complète le CHANGELOG ;
 - hors ligne, sans Discord : `python -m src.tracker.feat liste | voir FEAT-002 | ajouter … | statut FEAT-002 "EN COURS" | modifier …`.
 
 Cette règle remplace « le classeur n'est jamais modifié » pour la copie locale, à la demande de Romain
@@ -114,17 +114,17 @@ Cette règle remplace « le classeur n'est jamais modifié » pour la copie loca
 | Erreur humaine | Sauvegarde horodatée de la version remplacée (30 gardées), dans `<BACKUP_DIR>/suivi/classeur/` (ou `.samae-sauvegardes/` à côté du fichier pour la ligne de commande) |
 
 Après une écriture, les compteurs du DASHBOARD gardent leurs anciennes valeurs jusqu'à la prochaine
-ouverture dans Excel ou LibreOffice (recalcul demandé à l'ouverture) ; `/suivi verifier` le signale en
+ouverture dans Excel ou LibreOffice (recalcul demandé à l'ouverture) ; `/suivi action:verifier` le signale en
 simple information.
 
 ## Vérification du classeur (1.15.0)
 
-`/suivi verifier` (tout le monde, réponse privée) et `python -m src.tracker.verify` contrôlent la
+`/suivi action:verifier` (tout le monde, réponse privée) et `python -m src.tracker.verify` contrôlent la
 **cohérence** du classeur, sans rien modifier. Le classeur vérifié est, dans l'ordre :
 
 1. le fichier .xlsx joint à la commande ;
 2. sinon le Google Sheet indiqué dans `TRACKER_GOOGLE_SHEET` (.env) ;
-3. sinon la copie du dernier classeur importé avec `/suivi importer`.
+3. sinon la copie du dernier classeur importé avec `/suivi action:importer`.
 
 ### Lire le Google Sheet sans clé d'API
 

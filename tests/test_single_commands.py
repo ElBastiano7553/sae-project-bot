@@ -18,7 +18,7 @@ from src.discord_bot.bot import EXTENSIONS, SaeBot
 from src.discord_bot.single_command import ignored_options_note, missing_options
 from tests.test_command_handlers import GUILD_ID, FakeInteraction, embed_text
 
-SINGLE_COMMANDS = {"admin", "refonte", "ia", "idee", "tierlist", "debat", "projet", "reunion"}
+SINGLE_COMMANDS = {"admin", "refonte", "ia", "idee", "tierlist", "debat", "projet", "reunion", "suivi"}
 
 
 @pytest.fixture
@@ -174,3 +174,12 @@ async def test_shared_option_keeps_the_length_of_each_action(bot):
     await reunion.reunion.callback(reunion, interaction, action=choice("ajouter-point"), texte="x" * 150)
     text = embed_text(interaction.response.sent[0]["embed"])
     assert "Option trop longue" in text and "de 2 à 100 caractères" in text
+
+
+async def test_tracker_add_refuses_the_changelog_sheet(bot):
+    """/suivi : onglet garde ses 8 choix (CHANGELOG compris) mais l'action ajouter refuse CHANGELOG."""
+    tracker = bot.get_cog("TrackerCog")
+    interaction = FakeInteraction(bot)
+    await tracker.suivi.callback(tracker, interaction, action=choice("ajouter"), onglet=choice("CHANGELOG"), texte="Nouvelle ligne")
+    text = embed_text(interaction.response.sent[0]["embed"])
+    assert "Onglet non modifiable" in text and "CHANGELOG" in text

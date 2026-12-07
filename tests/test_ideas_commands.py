@@ -158,23 +158,23 @@ async def test_tracker_import_preview_then_confirm_then_queries(env):
     bot, channel = env
     cog = bot.get_cog("TrackerCog")
     start = interaction(bot, ADMIN, channel)
-    await cog.import_workbook.callback(cog, start, fichier=FakeAttachment(build_workbook()))
+    await cog.import_workbook(start, fichier=FakeAttachment(build_workbook()))
     preview = start.followup.sent[0]
     assert "11 nouvelle(s) ligne(s)" in text_of(preview["embed"]) and bot.tracker.info() is None
     await preview["view"]._on_confirm(start)
     assert bot.tracker.info() is not None and "Import terminé" in start.edits[-1]["content"]
 
     progress = interaction(bot, BOB, channel)
-    await cog.progress.callback(cog, progress)
+    await cog.progress(progress)
     assert "1/3" in text_of(progress.response.sent[0]["embed"])
 
     add = interaction(bot, BOB, channel)
-    await cog.add.callback(cog, add, onglet=discord.app_commands.Choice(name="DECISIONS", value="DECISIONS"),
+    await cog.add(add, onglet=discord.app_commands.Choice(name="DECISIONS", value="DECISIONS"),
                            texte="Résolution 720p", description=None, statut=None)
     assert "validation humaine" in text_of(add.response.sent[0]["embed"])
 
     wrong = interaction(bot, BOB, channel)
-    await cog.import_workbook.callback(cog, wrong, fichier=FakeAttachment(b"pas un excel", filename="notes.txt"))
+    await cog.import_workbook(wrong, fichier=FakeAttachment(b"pas un excel", filename="notes.txt"))
     assert ".xlsx" in text_of(wrong.response.sent[0]["embed"])
 
 
@@ -214,22 +214,22 @@ async def test_tracker_verify_command_checks_an_attached_file_then_the_last_impo
     bot, channel = env
     cog = bot.get_cog("TrackerCog")
     nothing = interaction(bot, BOB, channel)
-    await cog.verify.callback(cog, nothing, fichier=None)
+    await cog.verify(nothing, fichier=None)
     assert "Aucun classeur à vérifier" in text_of(nothing.followup.sent[0]["embed"])
 
     data = lunasteh_fixture.sheets()
     data["FEATURES"][3][8] = "Fini"  # statut hors liste
     attached = interaction(bot, BOB, channel)
-    await cog.verify.callback(cog, attached, fichier=FakeAttachment(lunasteh_fixture.xlsx(data), filename="lunasteh.xlsx"))
+    await cog.verify(attached, fichier=FakeAttachment(lunasteh_fixture.xlsx(data), filename="lunasteh.xlsx"))
     reply = attached.followup.sent[0]
     assert "Classeur à corriger" in text_of(reply["embed"]) and "FEAT-002" in text_of(reply["embed"])
     assert reply["file"].filename == "verification-classeur.md" and reply["ephemeral"]
 
     start = interaction(bot, ADMIN, channel)
-    await cog.import_workbook.callback(cog, start, fichier=FakeAttachment(lunasteh_fixture.xlsx(), filename="lunasteh.xlsx"))
+    await cog.import_workbook(start, fichier=FakeAttachment(lunasteh_fixture.xlsx(), filename="lunasteh.xlsx"))
     await start.followup.sent[0]["view"]._on_confirm(start)
     latest = interaction(bot, BOB, channel)
-    await cog.verify.callback(cog, latest, fichier=None)
+    await cog.verify(latest, fichier=None)
     embed_text = text_of(latest.followup.sent[0]["embed"])
     assert "dernier import (lunasteh.xlsx)" in embed_text and "aucune erreur" in embed_text
 
@@ -245,11 +245,11 @@ async def test_tracker_sync_commands(env):
     cog = bot.get_cog("TrackerCog")
     assert not bot.repo_sync.enabled  # rien dans .env : la commande l'explique
     disabled = interaction(bot, ADMIN, channel)
-    await cog.synchronize.callback(cog, disabled)
+    await cog.synchronize(disabled)
     assert "GAME_REPO_PATH" in text_of(disabled.response.sent[0]["embed"])
 
     start = interaction(bot, ADMIN, channel)
-    await cog.import_workbook.callback(cog, start, fichier=FakeAttachment(lunasteh_fixture.xlsx(), filename="lunasteh.xlsx"))
+    await cog.import_workbook(start, fichier=FakeAttachment(lunasteh_fixture.xlsx(), filename="lunasteh.xlsx"))
     await start.followup.sent[0]["view"]._on_confirm(start)
     fake = FakeGitHub()
     fake.commits = [commit(1, "FEAT-001 : animations du saut")]
@@ -258,13 +258,13 @@ async def test_tracker_sync_commands(env):
     try:
         bot.repo_sync = RepoSyncService(bot.database, bot.tracker, REPO, api_url=str(server.make_url("")).rstrip("/"))
         run = interaction(bot, ADMIN, channel)
-        await cog.synchronize.callback(cog, run)
+        await cog.synchronize(run)
         text = text_of(run.followup.sent[0]["embed"])
         assert "1 nouveau(x) commit(s)" in text and "Propositions à valider (1)" in text and "EN COURS" in text
     finally:
         await server.close()
     linked = interaction(bot, BOB, channel)
-    await cog.code.callback(cog, linked, cle="feat-001")
+    await cog.code(linked, cle="feat-001")
     assert "animations du saut" in text_of(linked.response.sent[0]["embed"])
 
 
@@ -294,16 +294,16 @@ async def test_local_workbook_import_and_write_back_commands(env, tmp_path):
     bot.tracker = TrackerService(bot.database, tmp_path / "tracker", backup_dir=tmp_path / "backups", workbook_path=path)
     cog = bot.get_cog("TrackerCog")
     start = interaction(bot, ADMIN, channel)
-    await cog.import_workbook.callback(cog, start, fichier=None)  # sans pièce jointe : la copie locale
+    await cog.import_workbook(start, fichier=None)  # sans pièce jointe : la copie locale
     assert "LUNASTEH.xlsx" in text_of(start.followup.sent[0]["embed"])
     await start.followup.sent[0]["view"]._on_confirm(start)
     nothing = interaction(bot, ADMIN, channel)
-    await cog.write_back.callback(cog, nothing)
+    await cog.write_back(nothing)
     assert "Rien à enregistrer" in text_of(nothing.followup.sent[0]["embed"])
     change = bot.tracker.propose_update("FEATURES", "FEAT-002", Actor(BOB.id, "Bob", False, GUILD_ID), "Statut", "VALIDÉ")
     bot.tracker.approve(change.id, Actor(ADMIN.id, "Romain", True, GUILD_ID))
     save = interaction(bot, ADMIN, channel)
-    await cog.write_back.callback(cog, save)
+    await cog.write_back(save)
     preview = save.followup.sent[0]
     assert "FEAT-002" in text_of(preview["embed"])
     await preview["view"]._on_confirm(save)
@@ -312,5 +312,5 @@ async def test_local_workbook_import_and_write_back_commands(env, tmp_path):
 
     assert sheets_from_xlsx(path.read_bytes())["FEATURES"][3][8] == "VALIDÉ"
     verify = interaction(bot, BOB, channel)
-    await cog.verify.callback(cog, verify, fichier=None)
+    await cog.verify(verify, fichier=None)
     assert "classeur local (LUNASTEH.xlsx)" in text_of(verify.followup.sent[0]["embed"])
