@@ -189,3 +189,11 @@ async def test_buttons_validate_then_publish_or_open_modals(ai_bot, monkeypatch)
     assert "validé par Alice" in channel.messages[0][0] and "Brouillon" in channel.messages[1][0]
     assert ai_bot.ai_minutes_repo.get(minutes_id).status == "published"
     assert await publish(ai_bot, minutes_id) == "Ce compte rendu n'est pas (ou plus) prêt à être publié."
+
+
+def test_prompts_forbid_invented_progress_and_off_topic_suggestions():
+    # Constaté avec Qwen sur Ethan (08/12) : avancement du projet inventé, suggestions absurdes hors sujet.
+    from src.services.ai_assistant import ASK_SYSTEM, DISCUSS_SYSTEM
+
+    assert "ne connais PAS l'avancement" in DISCUSS_SYSTEM and "Pas de relance" in DISCUSS_SYSTEM
+    assert "ne concerne pas le projet" in ASK_SYSTEM
