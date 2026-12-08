@@ -47,6 +47,7 @@ Guide : [docs/installation.md](docs/installation.md).
 | Synchronisation avec le dépôt Git **local** du jeu (`/suivi action:synchroniser`, `/suivi action:code`) : commits reliés aux lignes du suivi, propositions EN COURS / TERMINÉ validées par un admin, sans Internet (migration v16) | ✅ 1.15.0, testé sur un dépôt Git de test ([guide](docs/synchronisation-depot.md)) |
 | Copie locale du classeur (`TRACKER_WORKBOOK_PATH`) : import, vérification, `/suivi action:enregistrer` et `python -m src.tracker.feat` pour lire, créer et mettre à jour les FEAT-xxx (graphique et formules conservés, verrou, conflit, sauvegarde) | ✅ 1.15.0, essayé sur une copie du vrai classeur ([guide](docs/suivi-excel.md#copie-locale-du-classeur-1150-samae-local)) |
 | Assistant de projet `/samae` : bilan, fonctionnalités restantes, décisions, préparation de réunion, idées en attente, questions ouvertes ; questions libres par l'IA si elle est configurée | ✅ 1.14.0 ([guide](docs/assistant.md)) |
+| IA locale (préparée, **non déployée**) : fournisseur `local` (Ollama sur 127.0.0.1), routage par tâche (réunions jamais vers une API externe), file de tâches et worker, comptes rendus de réunion vérifiés et validés par le responsable, `/ia action:discuter` et `reunion` (migration v19) | 🧪 1.20.0, testé hors Discord avec un faux moteur ; **banc d'essai sur le VPS à faire** ([architecture](docs/AI_LOCAL_ARCHITECTURE.md)) |
 | Parler à Claude Code depuis Discord (plugin officiel, PC de Romain) | 📄 guide prêt, non configuré ([guide](docs/claude-code-discord.md)) |
 | Multi-projets, étapes B6 et B7 : déconnexion, autres serveurs | ⏳ ([plan](docs/projets.md#suite)) |
 | Sondages, ressources · finitions | ⏳ Samae 2.0 lots 3 et 4 ([plan](docs/samae-2-plan.md)) |
@@ -108,7 +109,7 @@ Les commandes sont regroupées par système : tapez `/` puis le nom du groupe, D
 | `/activite [vue] [periode] [type] [recherche] [details]` (vue : Résumé, Événements, Stats, Contributions) | tout le monde (type « erreurs » : admins) | liens et activité récente, historique GitLab, statistiques, contributions |
 | `/projet action:liste` · `details` | tout le monde (détails complets : admins) | projets GitHub et GitLab suivis sur ce serveur, état et salons des notifications |
 | `/projet action:ajouter` · `modifier` | admins | enregistrer un projet (adresse du dépôt, confirmation), puis choisir le salon et les filtres de chaque catégorie |
-| `/ia action:question` · `bilan` · `relecture` | tout le monde, si l'IA est activée | réponses de l'IA, éphémères, avec leurs sources |
+| `/ia action:question` · `bilan` · `relecture` · `discuter` · `reunion` | tout le monde, si l'IA est activée | réponses de l'IA (éphémères, sauf `discuter` dans un fil), avec leurs sources |
 | `/reunion action:aide` · `creer` · `voir` · `liste` · `rejoindre` · `quitter` · `progression` · `compte-rendu` | tout le monde | réunions, panneau public mis à jour sur place ([guide](docs/meetings.md)) |
 | `/reunion action:ajouter-point` · `ajouter-reserve` · `ajouter-action` | participants | ce qu'on note pendant la réunion |
 | `/reunion action:animer` · `ajouter-decision` · `inviter` · `terminer` · `annuler` | responsable de la réunion ou admins | démarrer, changer d'étape, décisions officielles, clôture avec compte rendu |

@@ -106,6 +106,8 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
     HelpEntry("ia question", "ia", "Question sur le projet : l'IA répond à partir des documents de l'équipe et cite ses sources.", "/ia action:question question:Quand est la prochaine soutenance ?"),
     HelpEntry("ia bilan", "ia", "Bilan de l'activité GitLab de la période, rédigé par l'IA à partir des événements reçus.", "/ia action:bilan periode:7 derniers jours"),
     HelpEntry("ia relecture", "ia", "Relecture d'une merge request par l'IA : bugs probables, tests, sécurité (une aide, pas une validation).", "/ia action:relecture mr:12"),
+    HelpEntry("ia discuter", "ia", "Discussion avec l'IA dans un fil ouvert par Samae (10 derniers messages, oubliés après 7 jours sans activité).", "/ia action:discuter question:Comment organiser nos tests ?"),
+    HelpEntry("ia reunion", "ia", "Question sur les réunions passées : réponse de l'IA locale à partir des comptes rendus officiels et validés.", "/ia action:reunion question:Qu'a-t-on décidé pour le moteur ?"),
     HelpEntry(
         "reunion creer",
         "reunions",

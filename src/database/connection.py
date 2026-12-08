@@ -641,6 +641,75 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE meeting_recordings ADD COLUMN transcript_sent_at TEXT;
     """,
+    # v19 (1.20.0, IA locale, docs/AI_LOCAL_ARCHITECTURE.md). Création seulement :
+    # * ai_jobs : file de tâches d'IA persistante (un calcul à la fois, reprise après redémarrage). L'index unique
+    #   partiel interdit deux tâches non terminées avec la même clé (pas de doublon, même en cas de course) ;
+    # * ai_meeting_minutes : comptes rendus rédigés par l'IA, à part du compte rendu officiel figé (jamais modifié) ;
+    #   brouillon → validé / corrigé / rejeté par le responsable → publié ;
+    # * ai_conversations / ai_conversation_messages : historique court de /ia action:discuter (un fil Discord).
+    """
+    CREATE TABLE ai_jobs (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind            TEXT    NOT NULL,
+        dedup_key       TEXT    NOT NULL,
+        meeting_id      INTEGER REFERENCES meetings (id),
+        payload         TEXT    NOT NULL DEFAULT '{}',
+        status          TEXT    NOT NULL DEFAULT 'pending'
+                                CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+        priority        INTEGER NOT NULL DEFAULT 10,
+        attempts        INTEGER NOT NULL DEFAULT 0,
+        max_attempts    INTEGER NOT NULL DEFAULT 3,
+        progress        TEXT,
+        result_ref      TEXT,
+        error           TEXT,
+        created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+        updated_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+        not_before      TEXT    NOT NULL DEFAULT (datetime('now')),
+        started_at      TEXT,
+        finished_at     TEXT
+    );
+    CREATE UNIQUE INDEX ai_jobs_active_key ON ai_jobs (dedup_key) WHERE status IN ('pending', 'running');
+    CREATE INDEX ai_jobs_status ON ai_jobs (status, priority, id);
+    CREATE TABLE ai_meeting_minutes (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        meeting_id      INTEGER NOT NULL REFERENCES meetings (id),
+        job_id          INTEGER REFERENCES ai_jobs (id),
+        status          TEXT    NOT NULL DEFAULT 'draft'
+                                CHECK (status IN ('draft', 'validated', 'rejected', 'published')),
+        model           TEXT,
+        content_json    TEXT    NOT NULL,
+        draft_markdown  TEXT    NOT NULL,
+        final_markdown  TEXT,
+        stats_json      TEXT    NOT NULL DEFAULT '{}',
+        created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+        reviewed_by     INTEGER,
+        reviewed_by_name TEXT,
+        reviewed_at     TEXT,
+        review_note     TEXT,
+        corrected       INTEGER NOT NULL DEFAULT 0,
+        dm_sent_at      TEXT,
+        published_at    TEXT,
+        published_channel_id INTEGER,
+        published_message_ids TEXT
+    );
+    CREATE INDEX ai_meeting_minutes_meeting ON ai_meeting_minutes (meeting_id);
+    CREATE TABLE ai_conversations (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        thread_id       INTEGER NOT NULL UNIQUE,
+        guild_id        INTEGER,
+        user_id         INTEGER NOT NULL,
+        created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+        last_activity_at TEXT   NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE ai_conversation_messages (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        conversation_id INTEGER NOT NULL REFERENCES ai_conversations (id),
+        role            TEXT    NOT NULL CHECK (role IN ('user', 'assistant')),
+        content         TEXT    NOT NULL,
+        created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX ai_conversation_messages_conv ON ai_conversation_messages (conversation_id, id);
+    """,
 ]
 
 

@@ -3,6 +3,28 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
+## 1.20.0 (08/12/2026, branche locale `claude/ia-locale`, **non déployé**)
+
+- **IA locale préparée** (aucune installation faite sur le VPS) : fournisseur `local` (Ollama sur 127.0.0.1,
+  API compatible OpenAI, `AI_LOCAL_*`), adresse refusée si elle n'est pas locale ; erreurs, délai, réponses
+  tronquées, JSON invalide et réponses trop longues gérés ; journaux sans texte. Guides : `docs/AI_LOCAL_*.md`.
+- **Routage par tâche** (`src/ai/routing.py`) : local par défaut ; API externe seulement pour les tâches listées
+  dans `AI_EXTERNAL_TASKS` (ou toutes avec `AI_PROVIDER=anthropic`, comme avant) ; `reunion` et `compte_rendu`
+  ne peuvent **jamais** partir vers l'extérieur.
+- **File de tâches persistante** `ai_jobs` et **worker IA** : une tâche à la fois, jamais pendant un
+  enregistrement, nouveaux essais (1, 5, 15 min), reprise après redémarrage ; créneau de calcul unique où `/ia`
+  passe avant les tâches de fond.
+- **Comptes rendus de réunion par l'IA** (désactivés par défaut, `AI_MINUTES_ENABLED`) : extraction par morceaux
+  en JSON, citations et horodatages **vérifiés par le code**, responsables et échéances « non précisé » s'ils ne
+  sont pas prononcés, « décisions » au conditionnel rétrogradées, consignes injectées ignorées et signalées,
+  gabarit Python ; brouillon en message privé au responsable (Valider / Corriger / Rejeter), publication après
+  validation seulement. Les décisions officielles viennent uniquement de `/reunion`. Compte rendu officiel intact.
+- `/ia action:discuter` (fil Discord, 10 messages, oubli après 7 jours, réponse progressive) et
+  `/ia action:reunion` (comptes rendus officiels et validés seulement, IA locale seulement).
+- Banc d'essai : `python -m src.ai.bench exporter|mesurer` (export pseudonymisé, mesures, fidélité).
+- Migration v19 (créations seulement) : `ai_jobs`, `ai_meeting_minutes`, `ai_conversations`,
+  `ai_conversation_messages`.
+
 ## 1.19.0 (08/12/2026, branche `feature/moteur-vocal-vps`)
 
 - **Le moteur vocal tourne sur le serveur**, à côté de Samae : plus besoin d'un PC allumé ni d'une carte

@@ -122,6 +122,8 @@ Configuration, coûts et sécurité : [ai.md](ai.md).
 | `/ia action:question question` | Réponse de l'IA à partir des documents de l'équipe (`knowledge/`, planning, liens, messages permanents, docs), avec les sources citées. |
 | `/ia action:bilan [periode]` | Bilan de l'activité GitLab (24 h, 7 jours, 30 jours) rédigé à partir des événements reçus. |
 | `/ia action:relecture mr` | Relecture d'une merge request lue sur GitLab en lecture seule (nécessite `GITLAB_ACCESS_TOKEN`). |
+| `/ia action:discuter question` | Discussion avec l'IA dans un fil ouvert par Samae ; relancer la commande dans le fil pour continuer (10 derniers messages, oubliés après 7 jours sans activité). |
+| `/ia action:reunion question` | Question sur les réunions passées : comptes rendus officiels et comptes rendus IA validés, IA locale seulement. |
 
 Quotas : `AI_DAILY_LIMIT` demandes par jour pour l'équipe, `AI_COOLDOWN_SECONDS` entre
 deux demandes d'un membre, une demande en cours par membre.

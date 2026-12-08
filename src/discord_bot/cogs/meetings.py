@@ -23,6 +23,7 @@ from src.discord_bot.bot import SaeBot, send_error
 from src.discord_bot.embeds import error_embed, success_embed
 from src.discord_bot.help_ui import HelpView, collect_commands, render_pages
 from src.discord_bot.meeting_voice import RecordingOptOutButton, RecordingStopButton
+from src.discord_bot.ai_minutes_ui import MinutesButton
 from src.discord_bot.meeting_ui import (
     MeetingButton,
     PagesView,
@@ -243,10 +244,10 @@ class MeetingsCog(commands.Cog):
 
     async def cog_load(self) -> None:
         # Boutons persistants : reconnus d'après leur identifiant, même après un redémarrage.
-        self.bot.add_dynamic_items(MeetingButton, RecordingOptOutButton, RecordingStopButton)
+        self.bot.add_dynamic_items(MeetingButton, RecordingOptOutButton, RecordingStopButton, MinutesButton)
 
     async def cog_unload(self) -> None:
-        self.bot.remove_dynamic_items(MeetingButton, RecordingOptOutButton, RecordingStopButton)
+        self.bot.remove_dynamic_items(MeetingButton, RecordingOptOutButton, RecordingStopButton, MinutesButton)
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:

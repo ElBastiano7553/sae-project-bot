@@ -328,6 +328,25 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
 
 
+## 1.20.0 : IA locale (seulement après le banc d'essai et l'accord de Romain)
+
+Préparation : Ollama installé et modèle créé sur le serveur (docs/AI_LOCAL_DEPLOYMENT.md), puis dans le `.env` :
+`AI_PROVIDER=local`, `AI_LOCAL_MODEL=…`, et pour les comptes rendus `AI_MINUTES_ENABLED=true`.
+
+- [ ] `/etat` : IA activée ; `ss -ltnp | grep 11434` sur le serveur ne montre que `127.0.0.1:11434`.
+- [ ] `/ia action:question`, `bilan`, `relecture` : mêmes réponses qu'avant (modèle local), message d'attente.
+- [ ] `/ia action:discuter question:Bonjour` dans un salon : un fil s'ouvre, la réponse s'affiche progressivement ;
+  relancer `/ia action:discuter` dans le fil : la suite tient compte de l'échange précédent.
+- [ ] `/ia action:reunion question:Qu'a-t-on décidé ?` : réponse avec sources « compte rendu officiel » ; jamais de
+  citation d'une transcription brute.
+- [ ] Réunion enregistrée puis close : aucun calcul pendant l'enregistrement ; 10 à 25 min après la fin, le
+  responsable reçoit le brouillon (fichier .md + boutons). Chaque élément cite une phrase réellement dite.
+- [ ] **Valider et publier** : le texte arrive dans le salon du compte rendu officiel, sans mention qui notifie ;
+  le compte rendu officiel est inchangé. **Corriger** : le texte corrigé est publié. **Rejeter** : rien n'est publié.
+- [ ] Un membre qui n'est ni responsable ni admin clique sur un bouton du brouillon : refus.
+- [ ] Redémarrer Samae pendant un compte rendu : la tâche reprend au redémarrage, un seul brouillon arrive.
+- [ ] `logs/bot.log` : aucune phrase de transcription, de question ni de réponse.
+
 ## 1.19.0 : moteur vocal sur le serveur, transcription en message privé
 
 Préparation : moteur installé et lancé sur le serveur (`bash deploy/voice-engine.sh installer` puis `demarrer`,

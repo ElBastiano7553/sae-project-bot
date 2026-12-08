@@ -16,7 +16,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from src.ai import build_provider
+from src.ai import build_router
+from src.ai.gate import InferenceGate
 from src.config import ConfigError, Settings, load_link_catalog, load_planning, load_server_layout, secret_values
 from src.database import (
     AdminActionRepository,
@@ -53,6 +54,9 @@ from src.providers.github_app import GitHubSetupFlow, build_flow
 from src.providers.gitlab_oauth import GitLabSetupFlow, build_gitlab_flow
 from src.providers.server import ProjectsHttpServer, create_projects_app
 from src.services.ai_assistant import AIAssistant
+from src.services.ai_worker import AIWorker
+from src.services.meeting_minutes import JOB_KIND as MINUTES_JOB, MeetingMinutesService
+from src.database.ai import AIConversationRepository, AIJobRepository, AIMinutesRepository
 from src.services.alerts import Alert, AlertManager
 from src.services.backup import BackupError, BackupInfo, create_backup, list_backups
 from src.services.content import Announcement, EmbedField, MessagePayload, load_message_templates, render_message
@@ -179,8 +183,11 @@ class SaeBot(commands.Bot):
         self.meeting_recordings = MeetingRecordingService(MeetingRecordingRepository(database), self.meetings)
         self.meeting_voice: MeetingVoice | None = None
         self.meeting_voice_error: str | None = None
-        # IA (lot 3) : None si désactivée. Aucun appel n'est fait au démarrage.
-        self.ai_provider = build_provider(settings.ai_provider, settings.ai_api_key, settings.ai_model)
+        # IA (lot 3, IA locale 1.20.0) : un fournisseur par tâche (src/ai/routing.py), local par défaut, jamais
+        # d'API externe pour les réunions. Aucun appel n'est fait au démarrage.
+        self.ai_router = build_router(settings)
+        self.ai_gate = InferenceGate()  # un seul calcul local à la fois, /ia avant les tâches de fond
+        self.ai_provider = self.ai_router.for_task("question") if self.ai_router.enabled else None
         self.assistant = (
             AIAssistant(
                 self.ai_provider,
@@ -188,10 +195,22 @@ class SaeBot(commands.Bot):
                 daily_limit=settings.ai_daily_limit,
                 cooldown_seconds=settings.ai_cooldown_seconds,
                 secrets=secret_values(),
+                router=self.ai_router,
+                gate=self.ai_gate,
             )
-            if self.ai_provider is not None
+            if self.ai_router.enabled
             else None
         )
+        # File de tâches IA et comptes rendus de réunion (1.20.0) : worker démarré seulement si AI_MINUTES_ENABLED=true.
+        self.ai_jobs_repo = AIJobRepository(database)
+        self.ai_minutes_repo = AIMinutesRepository(database)
+        self.ai_conversations = AIConversationRepository(database)
+        self.meeting_minutes = MeetingMinutesService(
+            self.meetings, self.meeting_recordings.repo, self.ai_minutes_repo, self.ai_jobs_repo,
+            lambda: self.ai_router.for_task("compte_rendu"), gate=self.ai_gate,
+            max_attempts=settings.ai_job_max_attempts, secrets=secret_values(),
+        )
+        self.ai_worker: AIWorker | None = None
         # Assistant de projet (/samae) : fonctionne sans IA ; l'IA, si configurée, ne sert qu'aux questions libres.
         self.project_assistant = ProjectAssistant(
             meetings=self.meetings.repo, ideas=self.ideas_repo, tierlists=self.tierlists_repo, debates=self.debates_repo,
@@ -284,6 +303,7 @@ class SaeBot(commands.Bot):
         await self.start_github_webhooks()
         await self.start_project_reception()
         await self.start_meeting_voice()
+        self.start_ai_worker()
 
     def commands_fingerprint(self, guild: discord.abc.Snowflake | None) -> str:
         """Empreinte de ce qui serait envoyé à Discord : change dès qu'une commande, une option ou un texte change."""
@@ -513,6 +533,29 @@ class SaeBot(commands.Bot):
             return
         self.meeting_voice = voice
 
+    def start_ai_worker(self) -> None:
+        """Worker des comptes rendus IA (1.20.0) : seulement si AI_MINUTES_ENABLED=true et un modèle local configuré."""
+        if not self.settings.ai_minutes_enabled or self.ai_router.for_task("compte_rendu") is None:
+            log.info("Comptes rendus IA désactivés (AI_MINUTES_ENABLED=false ou pas de modèle local).")
+            return
+        from src.discord_bot.ai_minutes_ui import deliver_draft, deliver_pending_drafts
+
+        async def minutes(job, progress):
+            return f"minutes:{await self.meeting_minutes.generate(job, progress)}"
+
+        async def done(job, result):
+            if result and result.startswith("minutes:"):
+                await deliver_draft(self, int(result.split(":", 1)[1]))
+
+        self.ai_worker = AIWorker(
+            self.ai_jobs_repo, {MINUTES_JOB: minutes},
+            is_recording=lambda: self.meeting_recordings.active() is not None,
+            scan=self.meeting_minutes.enqueue_ready, on_done=done,
+        )
+        self.ai_worker.start()
+        self._background.append(asyncio.create_task(deliver_pending_drafts(self), name="ai-minutes-pending"))
+        log.info("Comptes rendus IA activés (modèle local %s).", self.settings.ai_local_model or self.settings.ai_model)
+
     def _on_projects_task_done(self, task: asyncio.Task) -> None:
         if not task.cancelled() and task.exception() is not None:
             self.projects_error = "la tâche d'envoi des notifications des projets s'est arrêtée, voir logs/bot.log"
@@ -541,6 +584,9 @@ class SaeBot(commands.Bot):
         self._alert_tasks.clear()
         self._background.clear()
         self._dashboard_task = self._maintenance_task = None
+        if self.ai_worker is not None:  # une tâche coupée reste « running » et sera reprise au redémarrage
+            await self.ai_worker.stop()
+            self.ai_worker = None
         if self.meeting_voice is not None:  # quitte le salon vocal et note l'enregistrement interrompu
             try:
                 await self.meeting_voice.stop()
@@ -563,7 +609,7 @@ class SaeBot(commands.Bot):
             )
         )
         self._gitlab_task = self._github_task = self._projects_task = None
-        for client in (self.ai_provider, self.gitlab_api):
+        for client in (*self.ai_router.providers(), self.gitlab_api):
             if client is not None:
                 try:
                     await client.close()
@@ -768,6 +814,10 @@ class SaeBot(commands.Bot):
                 continue
             if purged[label]:
                 log.info("Historique : %d %s de plus de %d jours oublié(s)", purged[label], label, days)
+        try:  # conversations /ia discuter : historique court, effacé après AI_CONVERSATION_DAYS d'inactivité
+            purged["conversation(s) IA"] = self.ai_conversations.purge_inactive(self.settings.ai_conversation_days)
+        except Exception:
+            log.exception("Nettoyage des conversations IA impossible")
         return purged
 
     # --- Fiabilité : arrêt propre, fichier de vie, sauvegardes ------------------------

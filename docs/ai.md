@@ -5,6 +5,10 @@ Quand elle est activée, elle sert d'aide à l'équipe. Elle ne prend aucune dé
 modifie rien sur GitLab et ne publie rien dans les salons : toutes ses réponses sont
 éphémères, visibles uniquement par la personne qui a lancé la commande.
 
+> **1.20.0 : IA locale.** Un modèle servi par Ollama sur le serveur (`AI_PROVIDER=local`) peut remplacer Claude,
+> tâche par tâche (`AI_EXTERNAL_TASKS`). Les données de réunion ne partent jamais vers Claude. Voir
+> [AI_LOCAL_ARCHITECTURE.md](AI_LOCAL_ARCHITECTURE.md) et [AI_LOCAL_SECURITY.md](AI_LOCAL_SECURITY.md).
+
 ## 1. Commandes
 
 | Commande | Ce que l'IA reçoit | Ce qu'elle produit |
@@ -24,7 +28,7 @@ Chaque réponse indique :
 
 | Variable | Valeur | Rôle |
 |---|---|---|
-| `AI_PROVIDER` | `none` (défaut), `anthropic`, `fake` | `fake` donne des réponses de test fixes, sans clé ni appel réseau : pratique pour essayer les commandes. |
+| `AI_PROVIDER` | `none` (défaut), `local` (1.20.0, voir [AI_LOCAL_ARCHITECTURE.md](AI_LOCAL_ARCHITECTURE.md)), `anthropic`, `fake` | `fake` donne des réponses de test fixes, sans clé ni appel réseau : pratique pour essayer les commandes. |
 | `AI_API_KEY` | clé d'API Anthropic | Obligatoire avec `anthropic`. Créée sur console.anthropic.com > *API Keys*. **Secret** : seulement dans `.env`. |
 | `AI_MODEL` | vide = `claude-opus-5-5` | Modèle Claude utilisé, par exemple `claude-sonnet-5-5` (moins cher) ou `claude-haiku-5-5` (bien moins cher, moins précis). |
 | `AI_DAILY_LIMIT` | 50 | Nombre maximal de demandes par jour pour toute l'équipe (remise à zéro à minuit UTC). |

@@ -22,7 +22,14 @@ MIN_WEBHOOK_SECRET_LENGTH = 16
 # Conservation de l'historique : jamais moins que la durée pendant laquelle GitLab peut renvoyer un événement.
 MIN_RETENTION_DAYS = 30
 DEFAULT_RETENTION_DAYS = 365
-AI_PROVIDERS = ("none", "anthropic", "fake")
+AI_PROVIDERS = ("none", "local", "anthropic", "fake")
+# IA locale (1.20.0, docs/AI_LOCAL_ARCHITECTURE.md) : moteur Ollama sur la même machine, jamais joint par le réseau.
+DEFAULT_AI_LOCAL_URL = "http://127.0.0.1:11434/v1"
+AI_LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
+DEFAULT_AI_LOCAL_TIMEOUT_SECONDS = 600
+DEFAULT_AI_LOCAL_MAX_PROMPT_CHARS = 24_000
+DEFAULT_AI_JOB_MAX_ATTEMPTS = 3
+DEFAULT_AI_CONVERSATION_DAYS = 7
 DEFAULT_BACKUP_KEEP = 14
 DEFAULT_BACKUP_INTERVAL_HOURS = 24
 DEFAULT_AI_DAILY_LIMIT = 50
@@ -111,6 +118,16 @@ class Settings:
     ai_cooldown_seconds: int = DEFAULT_AI_COOLDOWN_SECONDS  # délai entre deux demandes d'un membre
     # Erreur dans les variables AI_* : l'IA reste désactivée, le reste du bot démarre.
     ai_config_error: str | None = None
+    # IA locale (1.20.0) : modèle servi par Ollama sur 127.0.0.1 ; routage par tâche ; comptes-rendus.
+    ai_local_url: str = DEFAULT_AI_LOCAL_URL
+    ai_local_model: str | None = None
+    ai_local_timeout_seconds: int = DEFAULT_AI_LOCAL_TIMEOUT_SECONDS
+    ai_local_max_prompt_chars: int = DEFAULT_AI_LOCAL_MAX_PROMPT_CHARS
+    ai_local_json_mode: str = "schema"
+    ai_external_tasks: tuple[str, ...] = ()
+    ai_minutes_enabled: bool = False
+    ai_job_max_attempts: int = DEFAULT_AI_JOB_MAX_ATTEMPTS
+    ai_conversation_days: int = DEFAULT_AI_CONVERSATION_DAYS
     gitlab_base_url: str = "https://gitlab.com"
     gitlab_access_token: str = field(default="", repr=False)
     gitlab_api_error: str | None = None
@@ -625,19 +642,57 @@ def _parse_gitlab_app(env: Mapping[str, str], projects_http: Mapping[str, object
 
 
 def _parse_ai(env: Mapping[str, str]) -> dict:
-    """Réglages de l'IA. Une erreur désactive l'IA (``ai_config_error``) sans bloquer le démarrage."""
+    """Réglages de l'IA. Une erreur désactive l'IA (``ai_config_error``) sans bloquer le démarrage.
+
+    ``AI_PROVIDER`` choisit le fournisseur par défaut ; ``local`` : Ollama sur cette machine (AI_LOCAL_*).
+    ``AI_EXTERNAL_TASKS`` autorise l'API externe pour certaines tâches seulement, jamais pour les réunions.
+    """
+    from urllib.parse import urlsplit
+
+    from src.ai.routing import SENSITIVE_TASKS, TASKS
+
     provider = env.get("AI_PROVIDER", "none").strip().lower() or "none"
     key = env.get("AI_API_KEY", "").strip()
     model = env.get("AI_MODEL", "").strip() or None
+    local_url = (env.get("AI_LOCAL_URL", "").strip() or DEFAULT_AI_LOCAL_URL).rstrip("/")
+    local_model = env.get("AI_LOCAL_MODEL", "").strip() or None
+    external = tuple(dict.fromkeys(t.strip().lower() for t in env.get("AI_EXTERNAL_TASKS", "").split(",") if t.strip()))
+    json_mode = env.get("AI_LOCAL_JSON_MODE", "").strip().lower() or "schema"
     problems: list[str] = []
     if provider not in AI_PROVIDERS:
         problems.append(f"AI_PROVIDER doit valoir {', '.join(AI_PROVIDERS)} (valeur actuelle : {provider!r})")
     elif provider == "anthropic" and not key:
         problems.append("AI_API_KEY est vide alors que AI_PROVIDER=anthropic")
+    elif provider == "local" and not local_model:
+        problems.append("AI_LOCAL_MODEL est vide alors que AI_PROVIDER=local")
+    if local_model or provider == "local":
+        parts = urlsplit(local_url)
+        host = (parts.hostname or "").lower()
+        if parts.scheme != "http" or host not in {h.strip("[]") for h in AI_LOCAL_HOSTS} or parts.username or parts.password:
+            problems.append(
+                "AI_LOCAL_URL doit désigner cette machine (http://127.0.0.1:PORT/v1) : le moteur d'IA local ne doit "
+                f"jamais être joint par le réseau (valeur actuelle : {local_url!r})"
+            )
+    unknown = [t for t in external if t not in TASKS]
+    if unknown:
+        problems.append(f"AI_EXTERNAL_TASKS contient des tâches inconnues : {', '.join(unknown)} (connues : {', '.join(TASKS)})")
+    forbidden = [t for t in external if t in SENSITIVE_TASKS]
+    if forbidden:
+        problems.append(
+            f"AI_EXTERNAL_TASKS ne peut pas contenir {', '.join(forbidden)} : les données de réunion ne quittent jamais le serveur"
+        )
+    if external and not key:
+        problems.append("AI_EXTERNAL_TASKS est rempli mais AI_API_KEY est vide")
+    if json_mode not in ("schema", "object"):
+        problems.append(f"AI_LOCAL_JSON_MODE doit valoir schema ou object (valeur actuelle : {json_mode!r})")
     limits = {}
     for name, var, default, minimum in (
         ("ai_daily_limit", "AI_DAILY_LIMIT", DEFAULT_AI_DAILY_LIMIT, 1),
         ("ai_cooldown_seconds", "AI_COOLDOWN_SECONDS", DEFAULT_AI_COOLDOWN_SECONDS, 0),
+        ("ai_local_timeout_seconds", "AI_LOCAL_TIMEOUT_SECONDS", DEFAULT_AI_LOCAL_TIMEOUT_SECONDS, 10),
+        ("ai_local_max_prompt_chars", "AI_LOCAL_MAX_PROMPT_CHARS", DEFAULT_AI_LOCAL_MAX_PROMPT_CHARS, 2000),
+        ("ai_job_max_attempts", "AI_JOB_MAX_ATTEMPTS", DEFAULT_AI_JOB_MAX_ATTEMPTS, 1),
+        ("ai_conversation_days", "AI_CONVERSATION_DAYS", DEFAULT_AI_CONVERSATION_DAYS, 1),
     ):
         raw = env.get(var, "").strip() or str(default)
         if raw.isdigit() and int(raw) >= minimum:
@@ -645,11 +700,21 @@ def _parse_ai(env: Mapping[str, str]) -> dict:
         else:
             limits[name] = default
             problems.append(f"{var} doit être un nombre entier ≥ {minimum} (valeur actuelle : {raw!r})")
+    minutes_raw = env.get("AI_MINUTES_ENABLED", "").strip().lower() or "false"
+    if minutes_raw not in _TRUE_VALUES and minutes_raw not in _FALSE_VALUES:
+        problems.append(f"AI_MINUTES_ENABLED doit valoir true ou false (valeur actuelle : {minutes_raw!r})")
+    minutes = minutes_raw in _TRUE_VALUES
+    if minutes and not local_model and provider != "fake":
+        problems.append("AI_MINUTES_ENABLED=true demande un modèle local (AI_LOCAL_MODEL) : jamais d'API externe pour les réunions")
     if provider == "none":
         problems = []  # IA non demandée : les autres variables AI_* ne comptent pas
     if problems:
         return {"ai_provider": "none", "ai_config_error": " ; ".join(problems), **limits}
-    return {"ai_provider": provider, "ai_api_key": key, "ai_model": model, **limits}
+    return {
+        "ai_provider": provider, "ai_api_key": key, "ai_model": model, "ai_local_url": local_url,
+        "ai_local_model": local_model, "ai_local_json_mode": json_mode, "ai_external_tasks": external,
+        "ai_minutes_enabled": minutes, **limits,
+    }
 
 
 def secret_values(env: Mapping[str, str] | None = None) -> list[str]:

@@ -33,3 +33,6 @@ logs/*
 voice-engine/voice-engine.env
 voice-engine/node_modules/
 voice-engine/models/
+
+# Banc d'essai de l'IA locale : vrais cas de test (transcriptions pseudonymisées), jamais dans Git
+bench/prives/
