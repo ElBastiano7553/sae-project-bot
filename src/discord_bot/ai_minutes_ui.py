@@ -197,7 +197,7 @@ async def publish(bot: SaeBot, minutes_id: int) -> str:
     channel = bot.get_channel(channel_id) if channel_id else None
     if channel is None:
         return ("Compte rendu validé, mais aucun salon de compte rendu n'est connu pour cette réunion : "
-                "il reste enregistré et consultable par /ia action:reunion.")
+                "il reste enregistré et consultable avec /ia.")
     header = (f"🤖 **Compte rendu IA de la réunion #{m.id}**, validé par "
               f"{discord.utils.escape_markdown(minutes.reviewed_by_name or '?')}"
               f"{' (corrigé)' if minutes.corrected else ''}. Le compte rendu officiel ci-dessus reste la référence.")

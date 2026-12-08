@@ -18,7 +18,7 @@ from src.discord_bot.bot import EXTENSIONS, SaeBot
 from src.discord_bot.single_command import ignored_options_note, missing_options
 from tests.test_command_handlers import GUILD_ID, FakeInteraction, embed_text
 
-SINGLE_COMMANDS = {"admin", "refonte", "ia", "idee", "tierlist", "debat", "projet", "reunion", "suivi"}
+SINGLE_COMMANDS = {"admin", "refonte", "idee", "tierlist", "debat", "projet", "reunion", "suivi"}
 
 
 @pytest.fixture
@@ -122,12 +122,12 @@ def as_admin(monkeypatch):
 
 
 async def test_missing_required_option_is_explained(bot, as_admin):
-    ia = bot.get_cog("AICog")
+    suivi = bot.get_cog("TrackerCog")
     interaction = FakeInteraction(bot)
-    await ia.ia.callback(ia, interaction, action=choice("question"))
+    await suivi.suivi.callback(suivi, interaction, action=choice("chercher"))
     sent = interaction.response.sent[0]
     assert sent["ephemeral"] and "Option manquante" in embed_text(sent["embed"])
-    assert "`question`" in embed_text(sent["embed"])
+    assert "`texte`" in embed_text(sent["embed"])
 
     admin = bot.get_cog("AdminCog")
     interaction = FakeInteraction(bot)
@@ -136,12 +136,12 @@ async def test_missing_required_option_is_explained(bot, as_admin):
 
 
 async def test_ignored_option_is_noted_after_the_answer(bot):
-    ia = bot.get_cog("AICog")
+    suivi = bot.get_cog("TrackerCog")
     interaction = FakeInteraction(bot)
-    await ia.ia.callback(ia, interaction, action=choice("bilan"), mr=12)
-    assert "IA est désactivée" in embed_text(interaction.response.sent[0]["embed"])  # même réponse qu'avant
-    assert interaction.followup.sent[0]["content"] == "ℹ️ Option ignorée : l'option `mr` ne sert qu'à l'action relecture."
-    assert interaction.followup.sent[0]["ephemeral"]
+    await suivi.suivi.callback(suivi, interaction, action=choice("decisions"), restantes=True)
+    assert interaction.response.sent  # même réponse qu'avant
+    note = interaction.followup.sent[-1]
+    assert note["content"].startswith("ℹ️ Option ignorée : l'option `restantes` ne sert qu'à") and note["ephemeral"]
 
 
 async def test_action_runs_the_former_subcommand(bot, as_admin):

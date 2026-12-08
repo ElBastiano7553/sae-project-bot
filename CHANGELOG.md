@@ -19,8 +19,8 @@ Format : une entrée par version, la plus récente d'abord. Détail de chaque ve
   sont pas prononcés, « décisions » au conditionnel rétrogradées, consignes injectées ignorées et signalées,
   gabarit Python ; brouillon en message privé au responsable (Valider / Corriger / Rejeter), publication après
   validation seulement. Les décisions officielles viennent uniquement de `/reunion`. Compte rendu officiel intact.
-- `/ia action:discuter` (fil Discord, 10 messages, oubli après 7 jours, réponse progressive) et
-  `/ia action:reunion` (comptes rendus officiels et validés seulement, IA locale seulement).
+- **`/ia demande:…`** : une seule option ; l'IA locale classe la demande (question, état du projet, bilan GitLab, relecture « !12 », réunions passées, discussion) et l'annonce ; mots-clés de secours ; numéro de MR jamais deviné. Remplace `/ia action:… question/periode/mr`.
+- Testé sur PC avec Ollama : `AI_LOCAL_THINK=false` (Qwen3.5 répondait vide), citations vérifiées même avec « [heure] Nom : » recopié, consignes de `/ia` sans avancement inventé.
 - Banc d'essai : `python -m src.ai.bench exporter|mesurer` (export pseudonymisé, mesures, fidélité).
 - Migration v19 (créations seulement) : `ai_jobs`, `ai_meeting_minutes`, `ai_conversations`,
   `ai_conversation_messages`.

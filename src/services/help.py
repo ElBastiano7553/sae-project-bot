@@ -103,11 +103,7 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
         "/projet action:diagnostic projet:1",
         admin=True,
     ),
-    HelpEntry("ia question", "ia", "Question sur le projet : l'IA répond à partir des documents de l'équipe et cite ses sources.", "/ia action:question question:Quand est la prochaine soutenance ?"),
-    HelpEntry("ia bilan", "ia", "Bilan de l'activité GitLab de la période, rédigé par l'IA à partir des événements reçus.", "/ia action:bilan periode:7 derniers jours"),
-    HelpEntry("ia relecture", "ia", "Relecture d'une merge request par l'IA : bugs probables, tests, sécurité (une aide, pas une validation).", "/ia action:relecture mr:12"),
-    HelpEntry("ia discuter", "ia", "Discussion avec l'IA dans un fil ouvert par Samae (10 derniers messages, oubliés après 7 jours sans activité).", "/ia action:discuter question:Comment organiser nos tests ?"),
-    HelpEntry("ia reunion", "ia", "Question sur les réunions passées : réponse de l'IA locale à partir des comptes rendus officiels et validés.", "/ia action:reunion question:Qu'a-t-on décidé pour le moteur ?"),
+    HelpEntry("ia", "ia", "Demandez ce que vous voulez en une phrase : l'IA locale comprend s'il s'agit d'une question sur le projet, de l'avancement, d'un bilan GitLab, d'une relecture de MR (« !12 »), d'une réunion passée ou d'une discussion (fil). Dans un fil /ia, la commande continue la discussion.", "/ia demande:Qu'a-t-on décidé pour le moteur à la dernière réunion ?"),
     HelpEntry(
         "reunion creer",
         "reunions",
@@ -422,7 +418,7 @@ GUIDE_PAGES: tuple[HelpPage, ...] = (
                 "• **Activité des dépôts** : notifications GitLab (pushs, merge requests, pipelines) et GitHub (pull "
                 "requests du jeu) si les webhooks sont configurés ; `/activite` : résumé, événements, statistiques, "
                 "contributions.\n"
-                "• **Assistant IA**, s'il est activé : `/ia action:question`, `/ia action:bilan`, `/ia action:relecture`.\n"
+                "• **Assistant IA**, s'il est activé : `/ia demande:…` (une phrase suffit).\n"
                 "• **Rôles** : chacun choisit ses domaines de travail et ses notifications avec `/roles`.\n"
                 "• **Messages permanents** : bienvenue, règlement, annonces, rôles, planning, liens, tableau de bord.\n"
                 "• **État** : `/etat` pour le bot, `/activite vue:Résumé` pour les liens et l'activité récente.",

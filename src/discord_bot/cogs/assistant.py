@@ -81,8 +81,12 @@ class AssistantCog(commands.Cog):
     @app_commands.describe(demande="Par exemple : « Fais-moi le bilan de notre avancement »")
     @app_commands.guild_only()
     async def samae(self, interaction: discord.Interaction, demande: app_commands.Range[str, 3, 500]) -> None:
-        actor = self._actor(interaction.user, interaction.guild_id)
         await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.respond(interaction, demande)
+
+    async def respond(self, interaction: discord.Interaction, demande: str, *, note: str | None = None) -> None:
+        """Réponse de l'assistant de projet (interaction déjà différée) ; aussi utilisée par /ia (catégorie « projet »)."""
+        actor = self._actor(interaction.user, interaction.guild_id)
         try:
             reply = await self._answer(demande, actor)
         except (QuotaExceeded, AIError) as exc:
@@ -92,6 +96,8 @@ class AssistantCog(commands.Cog):
         if reply.action and reply.action.kind == "add_idea":
             view = AddIdeaView(self, actor.user_id, reply.action.name, reply.action.description)
         kwargs = {"embed": reply_embed(reply, demande), "ephemeral": True}
+        if note:
+            kwargs["content"] = note
         if view is not None:
             kwargs["view"] = view
         await interaction.followup.send(**kwargs)

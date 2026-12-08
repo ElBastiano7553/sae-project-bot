@@ -1,6 +1,9 @@
-"""Commande /ia (lot 3) : option action Question, Bilan, Relecture, Discuter ou Réunion (une seule commande depuis 1.17.0).
+"""Commande /ia : une seule option ``demande`` (1.20.0) ; l'IA locale range la demande (src/services/ai_intent.py).
 
-Ouvertes à tous les membres. Désactivées proprement si AI_PROVIDER=none ; /ia action:relecture demande en plus
+Catégories : question (documents), projet (état du projet, comme /samae), bilan (GitLab), relecture (MR),
+reunion (réunions passées) et discuter (fil). Une demande faite dans un fil de discussion /ia la continue.
+
+Ouvertes à tous les membres. Désactivées proprement si AI_PROVIDER=none ; /ia (relecture) demande en plus
 l'API GitLab en lecture seule. Depuis 1.20.0 (IA locale) :
 
 * ``discuter`` : conversation dans un fil Discord ouvert par Samae ; historique de 10 messages, oublié après
@@ -23,9 +26,9 @@ from src.ai import AIError
 from src.config import load_link_catalog, load_planning
 from src.discord_bot.bot import SaeBot, require_team_space, send_error
 from src.discord_bot.embeds import ai_answer_embed
-from src.discord_bot.single_command import Action, action_choices, run
 from src.gitlab.api import GitLabAPIError
 from src.services.ai_assistant import AIAssistant, QuotaExceeded
+from src.services.ai_intent import Intent, classify
 from src.services.content import load_message_templates
 from src.services.history import PERIOD_LABELS, compute_stats, period_start
 from src.services.knowledge import load_passages, search
@@ -33,17 +36,6 @@ from src.services.meeting_minutes import meeting_sources
 
 log = logging.getLogger(__name__)
 
-SUMMARY_PERIODS = [app_commands.Choice(name=PERIOD_LABELS[key], value=key) for key in ("24h", "7j", "30j")]
-ACTIONS = {
-    "question": Action("ask", "Poser une question sur le projet (réponse de l'IA à partir des documents de l'équipe)",
-                       ("question",), ("question",)),
-    "bilan": Action("summary", "Bilan de l'activité GitLab rédigé par l'IA (événements reçus par le bot)", ("periode",)),
-    "relecture": Action("review", "Relecture d'une merge request GitLab par l'IA (aide, pas une validation)", ("mr",), ("mr",)),
-    "discuter": Action("discuss", "Discuter avec l'IA dans un fil (historique court, effacé après 7 jours d'inactivité)",
-                       ("question",), ("question",)),
-    "reunion": Action("meeting", "Question sur les réunions passées (comptes rendus officiels et validés, IA locale)",
-                      ("question",), ("question",)),
-}
 STREAM_EDIT_SECONDS = 3.0
 THREAD_NAME_MAX = 90
 
@@ -77,33 +69,60 @@ class AICog(commands.Cog):
     async def _reply_error(self, interaction: discord.Interaction, exc: Exception) -> None:
         await send_error(interaction, str(exc), title="L'IA n'a pas pu répondre", tone="warning")
 
-    @app_commands.command(
-        name="ia", description="Assistant IA : question, bilan GitLab, relecture de MR, discussion, réunions passées",
-        extras={"actions": ACTIONS},
-    )
+    @app_commands.command(name="ia", description="Demandez ce que vous voulez à l'IA : Samae comprend s'il s'agit du projet, de GitLab, d'une réunion…")
     @app_commands.guild_only()
-    @app_commands.describe(
-        action="question, bilan (GitLab), relecture (MR), discuter (fil) ou reunion (réunions passées)",
-        question="[question, discuter, reunion] Votre question ou message (500 caractères au plus)",
-        periode="[bilan] Période (7 jours par défaut)",
-        mr="[relecture] Numéro de la merge request (le n de !n)",
-    )
-    @app_commands.choices(action=action_choices(ACTIONS), periode=SUMMARY_PERIODS)
-    async def ia(
-        self,
-        interaction: discord.Interaction,
-        action: app_commands.Choice[str],
-        question: app_commands.Range[str, 3, 500] | None = None,
-        periode: app_commands.Choice[str] | None = None,
-        mr: app_commands.Range[int, 1, 1_000_000] | None = None,
-    ) -> None:
-        await run(self, interaction, action.value, {"question": question, "periode": periode, "mr": mr}, ACTIONS)
-
-    async def ask(self, interaction: discord.Interaction, question: str) -> None:
+    @app_commands.describe(demande="Votre demande, en une phrase (500 caractères au plus)")
+    async def ia(self, interaction: discord.Interaction, demande: app_commands.Range[str, 3, 500]) -> None:
         assistant = await self._assistant(interaction)
         if assistant is None:
             return
+        channel = getattr(interaction, "channel", None)
+        if isinstance(channel, discord.Thread) and self.bot.ai_conversations.by_thread(
+                channel.id, active_days=self.bot.settings.ai_conversation_days) is not None:
+            await self.discuss(interaction, demande)  # suite d'une discussion : réponse immédiate, sans classement
+            return
         await interaction.response.defer(ephemeral=True, thinking=True)
+        router = getattr(assistant, "router", None)
+        # Classement par le modèle LOCAL seulement (« fake » pour les tests) ; sinon règles de secours.
+        classifier = (router.local or router.fake) if router is not None else None
+        intent = await classify(demande, classifier, getattr(assistant, "gate", None))
+        log.info("/ia : demande classée « %s »%s", intent.category, " par l'IA" if intent.by_ai else " par les règles")
+        await self.dispatch(interaction, demande, intent)
+
+    async def dispatch(self, interaction: discord.Interaction, demande: str, intent: Intent) -> None:
+        """Exécute la catégorie choisie (interaction déjà différée)."""
+        note = f"🧭 Compris comme : **{intent.label}**."
+        if intent.category == "relecture" and intent.mr is None:
+            await send_error(interaction, "Pour relire une merge request, donnez son numéro, par exemple « relis la MR !12 ».",
+                             title="Numéro de merge request manquant", tone="warning")
+            return
+        if intent.category == "discuter":
+            await self.discuss(interaction, demande)
+            return
+        if intent.category == "projet":
+            assistant_cog = self.bot.get_cog("AssistantCog")
+            if assistant_cog is not None:
+                await assistant_cog.respond(interaction, demande, note=note)
+                return
+            intent = Intent("question")
+        handlers = {
+            "question": lambda: self.ask(interaction, demande, note=note),
+            "bilan": lambda: self.summary(interaction, intent.period, note=note),
+            "relecture": lambda: self.review(interaction, intent.mr, note=note),
+            "reunion": lambda: self.meeting(interaction, demande, note=note),
+        }
+        await handlers[intent.category]()
+
+    @staticmethod
+    async def _defer(interaction: discord.Interaction) -> None:
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
+
+    async def ask(self, interaction: discord.Interaction, question: str, *, note: str | None = None) -> None:
+        assistant = await self._assistant(interaction)
+        if assistant is None:
+            return
+        await self._defer(interaction)
         passages = search(
             load_passages(planning=load_planning(), catalog=load_link_catalog(), templates=load_message_templates()), question
         )
@@ -112,14 +131,14 @@ class AICog(commands.Cog):
         except AIError as exc:
             await self._reply_error(interaction, exc)
             return
-        await interaction.followup.send(embed=ai_answer_embed(answer, title="Réponse", subject=question), ephemeral=True)
+        await interaction.followup.send(note, embed=ai_answer_embed(answer, title="Réponse", subject=question), ephemeral=True)
 
-    async def summary(self, interaction: discord.Interaction, periode: app_commands.Choice[str] | None = None) -> None:
+    async def summary(self, interaction: discord.Interaction, periode: str | None = None, *, note: str | None = None) -> None:
         assistant = await self._assistant(interaction)
         if assistant is None:
             return
-        period = periode.value if periode else "7j"
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        period = periode if periode in PERIOD_LABELS else "7j"
+        await self._defer(interaction)
         since = period_start(period, dt.datetime.now(dt.UTC))
         records = self.bot.gitlab_events_repo.in_period(since)
         try:
@@ -128,13 +147,13 @@ class AICog(commands.Cog):
             await self._reply_error(interaction, exc)
             return
         embed = ai_answer_embed(answer, title=f"Bilan GitLab : {PERIOD_LABELS[period]}")
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        await interaction.followup.send(note, embed=embed, ephemeral=True)
 
-    async def review(self, interaction: discord.Interaction, mr: int) -> None:
+    async def review(self, interaction: discord.Interaction, mr: int, *, note: str | None = None) -> None:
         if self.bot.gitlab_api is None:
             await send_error(
                 interaction,
-                "/ia action:relecture lit la merge request sur GitLab : il faut GITLAB_ACCESS_TOKEN (scope read_api) et "
+                "La relecture lit la merge request sur GitLab : il faut GITLAB_ACCESS_TOKEN (scope read_api) et "
                 "GITLAB_PROJECT_ID dans la configuration du bot (voir docs/ai.md).",
                 title="API GitLab non configurée",
                 tone="warning",
@@ -143,7 +162,7 @@ class AICog(commands.Cog):
         assistant = await self._assistant(interaction)
         if assistant is None:
             return
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self._defer(interaction)
         try:
             info = await self.bot.gitlab_api.merge_request(mr)
             diffs = await self.bot.gitlab_api.merge_request_diffs(mr)
@@ -152,7 +171,7 @@ class AICog(commands.Cog):
             await self._reply_error(interaction, exc)
             return
         embed = ai_answer_embed(answer, title=f"Relecture de !{info.iid} · {info.title}", url=info.web_url)
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        await interaction.followup.send(note, embed=embed, ephemeral=True)
 
 
     # --- IA locale (1.20.0) ------------------------------------------------------------------
@@ -173,20 +192,25 @@ class AICog(commands.Cog):
             await interaction.response.send_message(self._waiting("discuter"), allowed_mentions=discord.AllowedMentions.none())
             message = await interaction.original_response()
         elif isinstance(channel, discord.TextChannel):
-            await interaction.response.send_message(
-                f"💬 Discussion avec Samae ouverte par {discord.utils.escape_markdown(interaction.user.display_name)}.",
-                allowed_mentions=discord.AllowedMentions.none(),
-            )
-            opener = await interaction.original_response()
+            opening = f"💬 Discussion avec Samae ouverte par {discord.utils.escape_markdown(interaction.user.display_name)}."
+            deferred = interaction.response.is_done()  # demande déjà classée (réponse éphémère différée)
             try:
+                if deferred:
+                    opener = await channel.send(opening, allowed_mentions=discord.AllowedMentions.none())
+                else:
+                    await interaction.response.send_message(opening, allowed_mentions=discord.AllowedMentions.none())
+                    opener = await interaction.original_response()
                 thread = await opener.create_thread(name=f"IA · {question}"[:THREAD_NAME_MAX], auto_archive_duration=1440)
             except discord.HTTPException:
                 await interaction.followup.send("Impossible d'ouvrir un fil ici (droits du salon ?).", ephemeral=True)
                 return
             conversation = repo.open(thread.id, interaction.guild_id, interaction.user.id)
             message = await thread.send(self._waiting("discuter"), allowed_mentions=discord.AllowedMentions.none())
+            if deferred:
+                await interaction.followup.send(f"🧭 Compris comme : **discussion**. Suite dans le fil {thread.mention} "
+                                                "(relancez /ia dans le fil pour continuer).", ephemeral=True)
         else:
-            await send_error(interaction, "Utilisez /ia action:discuter dans un salon textuel du serveur (Samae y ouvre un fil).",
+            await send_error(interaction, "Les discussions avec l'IA se font dans un salon textuel du serveur (Samae y ouvre un fil).",
                              title="Salon non pris en charge", tone="warning")
             return
         history = repo.history(conversation.id)
@@ -211,7 +235,7 @@ class AICog(commands.Cog):
         await message.edit(content=None, embed=ai_answer_embed(answer, title="Samae", subject=question),
                            allowed_mentions=discord.AllowedMentions.none())
 
-    async def meeting(self, interaction: discord.Interaction, question: str) -> None:
+    async def meeting(self, interaction: discord.Interaction, question: str, *, note: str | None = None) -> None:
         assistant = await self._assistant(interaction)
         if assistant is None:
             return
@@ -220,14 +244,15 @@ class AICog(commands.Cog):
                              "les données de réunion ne sont jamais envoyées à une API externe.",
                              title="IA locale non configurée", tone="warning")
             return
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self._defer(interaction)
         sources = meeting_sources(self.bot.meetings, self.bot.ai_minutes_repo, interaction.guild_id, question)
         try:
             answer = await assistant.meeting_question(interaction.user.id, question, sources)
         except AIError as exc:
             await self._reply_error(interaction, exc)
             return
-        await interaction.followup.send(embed=ai_answer_embed(answer, title="Réunions passées", subject=question), ephemeral=True)
+        await interaction.followup.send(note, embed=ai_answer_embed(answer, title="Réunions passées", subject=question),
+                                        ephemeral=True)
 
 
 async def setup(bot: SaeBot) -> None:

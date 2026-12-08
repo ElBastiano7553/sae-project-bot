@@ -165,7 +165,7 @@ def _ai_check(summary: AISummary) -> HealthCheck:
     if summary.provider == "none":
         return HealthCheck(name, HealthStatus.DISABLED, "désactivée (AI_PROVIDER=none)")
     usage = f"{summary.used_today}/{summary.daily_limit} demandes aujourd'hui"
-    review = "" if summary.gitlab_api else " ; /ia action:relecture indisponible (API GitLab non configurée)"
+    review = "" if summary.gitlab_api else " ; /ia relecture indisponible (API GitLab non configurée)"
     if summary.provider == "fake":
         return HealthCheck(name, HealthStatus.WARNING, f"faux fournisseur de test (AI_PROVIDER=fake) : aucune vraie IA, {usage}{review}")
     # La clé n'est pas testée ici : un appel coûterait une demande. Une clé refusée apparaît dans « Dernière erreur ».

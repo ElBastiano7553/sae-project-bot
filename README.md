@@ -109,7 +109,7 @@ Les commandes sont regroupées par système : tapez `/` puis le nom du groupe, D
 | `/activite [vue] [periode] [type] [recherche] [details]` (vue : Résumé, Événements, Stats, Contributions) | tout le monde (type « erreurs » : admins) | liens et activité récente, historique GitLab, statistiques, contributions |
 | `/projet action:liste` · `details` | tout le monde (détails complets : admins) | projets GitHub et GitLab suivis sur ce serveur, état et salons des notifications |
 | `/projet action:ajouter` · `modifier` | admins | enregistrer un projet (adresse du dépôt, confirmation), puis choisir le salon et les filtres de chaque catégorie |
-| `/ia action:question` · `bilan` · `relecture` · `discuter` · `reunion` | tout le monde, si l'IA est activée | réponses de l'IA (éphémères, sauf `discuter` dans un fil), avec leurs sources |
+| `/ia demande:…` | tout le monde, si l'IA est activée | une phrase suffit : l'IA locale range la demande (question sur le projet, état du projet, bilan GitLab, relecture de MR « !12 », réunions passées, discussion dans un fil) et l'indique ; réponses éphémères, sauf la discussion |
 | `/reunion action:aide` · `creer` · `voir` · `liste` · `rejoindre` · `quitter` · `progression` · `compte-rendu` | tout le monde | réunions, panneau public mis à jour sur place ([guide](docs/meetings.md)) |
 | `/reunion action:ajouter-point` · `ajouter-reserve` · `ajouter-action` | participants | ce qu'on note pendant la réunion |
 | `/reunion action:animer` · `ajouter-decision` · `inviter` · `terminer` · `annuler` | responsable de la réunion ou admins | démarrer, changer d'étape, décisions officielles, clôture avec compte rendu |

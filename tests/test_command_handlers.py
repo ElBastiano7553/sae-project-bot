@@ -492,7 +492,7 @@ async def test_status_shows_ai_usage(ai_bot):
     interaction = FakeInteraction(ai_bot)
     await general.status.callback(general, interaction)
     text = embed_text(interaction.response.sent[0]["embed"])
-    assert "faux fournisseur de test" in text and "0/50 demandes" in text and "/ia action:relecture indisponible" in text
+    assert "faux fournisseur de test" in text and "0/50 demandes" in text and "/ia relecture indisponible" in text
 
 
 # --- Lot 4 : sauvegardes et fichier de vie ---------------------------------------------------

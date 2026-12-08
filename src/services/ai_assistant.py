@@ -1,4 +1,4 @@
-"""Assistant IA de l'équipe : /ia action:question, /ia action:bilan, /ia action:relecture (logique sans Discord).
+"""Assistant IA de l'équipe : /ia (question), /ia (bilan), /ia (relecture) (logique sans Discord).
 
 Garanties :
 
@@ -47,7 +47,7 @@ ASK_SYSTEM = (
     f"{TEAM_CONTEXT}\n\n"
     "Réponds à la question uniquement à partir des extraits <sources>. Cite les extraits utilisés par leur numéro "
     "entre crochets, par exemple [2]. Si la question ne concerne pas le projet, réponds seulement en une phrase que "
-    "cette commande sert aux questions sur le projet et que /ia action:discuter convient aux autres questions. Si les "
+    "les documents de l'équipe n'en parlent pas. Pour l'avancement, les décisions ou les idées, renvoie vers /samae. Si les "
     "extraits ne permettent pas de répondre à une question sur le projet, dis-le simplement et suggère où "
     "l'information pourrait être ajoutée (dossier knowledge/, config/planning.toml…). N'invente ni date, ni lien, "
     "ni chiffre, ni décision. Reste bref : 250 mots au plus."
