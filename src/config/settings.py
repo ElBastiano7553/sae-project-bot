@@ -124,6 +124,7 @@ class Settings:
     ai_local_timeout_seconds: int = DEFAULT_AI_LOCAL_TIMEOUT_SECONDS
     ai_local_max_prompt_chars: int = DEFAULT_AI_LOCAL_MAX_PROMPT_CHARS
     ai_local_json_mode: str = "schema"
+    ai_local_think: bool = False
     ai_external_tasks: tuple[str, ...] = ()
     ai_minutes_enabled: bool = False
     ai_job_max_attempts: int = DEFAULT_AI_JOB_MAX_ATTEMPTS
@@ -704,6 +705,9 @@ def _parse_ai(env: Mapping[str, str]) -> dict:
     if minutes_raw not in _TRUE_VALUES and minutes_raw not in _FALSE_VALUES:
         problems.append(f"AI_MINUTES_ENABLED doit valoir true ou false (valeur actuelle : {minutes_raw!r})")
     minutes = minutes_raw in _TRUE_VALUES
+    think_raw = env.get("AI_LOCAL_THINK", "").strip().lower() or "false"
+    if think_raw not in _TRUE_VALUES and think_raw not in _FALSE_VALUES:
+        problems.append(f"AI_LOCAL_THINK doit valoir true ou false (valeur actuelle : {think_raw!r})")
     if minutes and not local_model and provider != "fake":
         problems.append("AI_MINUTES_ENABLED=true demande un modèle local (AI_LOCAL_MODEL) : jamais d'API externe pour les réunions")
     if provider == "none":
@@ -713,6 +717,7 @@ def _parse_ai(env: Mapping[str, str]) -> dict:
     return {
         "ai_provider": provider, "ai_api_key": key, "ai_model": model, "ai_local_url": local_url,
         "ai_local_model": local_model, "ai_local_json_mode": json_mode, "ai_external_tasks": external,
+        "ai_local_think": think_raw in _TRUE_VALUES,
         "ai_minutes_enabled": minutes, **limits,
     }
 

@@ -112,6 +112,9 @@ AI_MINUTES_ENABLED=true
 Si le modèle gère mal la sortie par schéma (erreurs « JSON invalide » répétées dans `ai_jobs.error`) :
 `AI_LOCAL_JSON_MODE=object`.
 
+Qwen3.5 est un modèle « à réflexion » : laissez `AI_LOCAL_THINK=false` (défaut). Sinon il dépense toute la limite
+de longueur à réfléchir et renvoie une réponse vide (constaté sur le PC de test le 08/12/2026).
+
 ## 5. Vérifications après redémarrage
 
 - `/etat` : « IA : activée ». Journal : « Comptes rendus IA activés (modèle local samae-qwen) » (étape 2).

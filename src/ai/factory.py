@@ -44,7 +44,7 @@ def build_router(settings: Any) -> AIRouter:
         local = build_provider(
             "local", model=settings.ai_local_model, base_url=settings.ai_local_url,
             timeout=float(settings.ai_local_timeout_seconds), max_prompt_chars=settings.ai_local_max_prompt_chars,
-            json_mode=settings.ai_local_json_mode,
+            json_mode=settings.ai_local_json_mode, think=settings.ai_local_think,
         )
     external = None
     if settings.ai_api_key and (settings.ai_provider == "anthropic" or settings.ai_external_tasks):

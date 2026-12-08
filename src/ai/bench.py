@@ -162,12 +162,14 @@ def load_avg() -> float | None:
         return None
 
 
-async def native_speed(base_url: str, model: str, timeout: float) -> dict:
+async def native_speed(base_url: str, model: str, timeout: float, think: bool = False) -> dict:
     """Tokens/s en lecture (prompt_eval) et en génération (eval) via l'API native d'Ollama (/api/generate)."""
     import aiohttp
 
     root = base_url.rsplit("/v1", 1)[0]
     payload = {"model": model, "prompt": QUESTION_PROMPT, "stream": False, "options": {"temperature": 0}}
+    if not think:
+        payload["think"] = False  # comme AI_LOCAL_THINK=false dans Samae
     async with aiohttp.ClientSession(trust_env=False) as session:
         async with session.post(f"{root}/api/generate", json=payload, timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
             data = await resp.json()
@@ -217,10 +219,11 @@ async def measure(args: argparse.Namespace) -> dict:
     host = (urlsplit(args.url).hostname or "").lower()
     if host not in LOCAL_HOSTS:
         raise SystemExit("Le banc ne parle qu'à un moteur local (127.0.0.1) : aucune donnée ne doit sortir de la machine.")
-    provider = LocalProvider(args.modele, base_url=args.url, timeout=args.timeout, max_prompt_chars=200_000)
+    provider = LocalProvider(args.modele, base_url=args.url, timeout=args.timeout, max_prompt_chars=200_000,
+                             think=getattr(args, "reflexion", False))
     report: dict = {"modele": args.modele, "ram_ollama_repos_mo": ollama_rss_mb(), "date": time.strftime("%Y-%m-%d %H:%M")}
     try:
-        report["vitesse"] = await native_speed(args.url, args.modele, args.timeout)
+        report["vitesse"] = await native_speed(args.url, args.modele, args.timeout, think=getattr(args, "reflexion", False))
         started = time.monotonic()
         await provider.complete("Réponds en français, brièvement.", QUESTION_PROMPT, max_tokens=400)
         report["temps_question_ia_s"] = round(time.monotonic() - started, 1)
@@ -248,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     mes.add_argument("--morceau", type=int, default=9_000, help="taille des morceaux (caractères)")
     mes.add_argument("--timeout", type=float, default=1800.0)
     mes.add_argument("--sortie", type=Path)
+    mes.add_argument("--reflexion", action="store_true", help="laisse le modèle « réfléchir » (AI_LOCAL_THINK=true)")
     args = parser.parse_args(argv)
     if args.commande == "exporter":
         case = export_meeting(args.db, args.reunion)

@@ -38,6 +38,8 @@ Voir aussi : [AI_LOCAL_ARCHITECTURE](AI_LOCAL_ARCHITECTURE.md), [AI_LOCAL_SECURI
 ### Incompatibilités relevées
 - Ollama ne règle `num_ctx` et `num_thread` que via un **Modelfile** (pas via l'API OpenAI) : contexte par défaut 4096, insuffisant. Le guide de déploiement crée un modèle dérivé (`num_ctx 8192`, `num_thread 4`).
 - Le support de `response_format: json_schema` par Ollama n'est pas garanti par sa documentation : `AI_LOCAL_JSON_MODE=schema|object` permet de repasser en `json_object`, et le code valide de toute façon le JSON reçu.
+- Qwen3.5 « réfléchit » par défaut : réponse vide (`content` vide, tout dans `reasoning`). Corrigé par
+  `AI_LOCAL_THINK=false` (défaut), qui envoie `reasoning_effort: "none"` (et `think: false` dans le banc).
 - Sans intent « contenu des messages », le bot ne lit pas les réponses libres dans un fil : la conversation `/ia discuter` continue en relançant la commande dans le fil.
 
 ### Risques de régression étudiés

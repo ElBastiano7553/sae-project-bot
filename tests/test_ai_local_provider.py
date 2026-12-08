@@ -61,6 +61,10 @@ class FakeOllama:
             return web.json_response({"model": "x", "choices": []})
         if b == "empty":
             return web.json_response(completion("   "))
+        if b == "reasoning_only":  # Qwen3.5 avec réflexion : tout part dans « reasoning », « content » vide
+            data = completion("", finish="length")
+            data["choices"][0]["message"]["reasoning"] = "Réfléchissons d'abord à la question…"
+            return web.json_response(data)
         if b == "length":
             return web.json_response(completion('{"points": [', finish="length"))
         if b == "huge":
@@ -240,6 +244,8 @@ def settings(**env: str) -> Settings:
 def test_local_provider_settings():
     s = settings(AI_PROVIDER="local", AI_LOCAL_MODEL="samae-qwen")
     assert s.ai_enabled and s.ai_config_error is None
+    assert s.ai_local_think is False and build_router(s).local.think is False
+    assert settings(AI_PROVIDER="local", AI_LOCAL_MODEL="m", AI_LOCAL_THINK="true").ai_local_think is True
     assert (s.ai_local_url, s.ai_local_model, s.ai_external_tasks) == ("http://127.0.0.1:11434/v1", "samae-qwen", ())
     assert not s.ai_minutes_enabled and s.ai_local_timeout_seconds == 600
 
@@ -258,6 +264,7 @@ def test_local_provider_settings():
         ({"AI_PROVIDER": "local", "AI_LOCAL_MODEL": "m", "AI_EXTERNAL_TASKS": "magie", "AI_API_KEY": "k" * 30}, "inconnues"),
         ({"AI_PROVIDER": "anthropic", "AI_API_KEY": "k" * 30, "AI_MINUTES_ENABLED": "true"}, "modèle local"),
         ({"AI_PROVIDER": "local", "AI_LOCAL_MODEL": "m", "AI_LOCAL_TIMEOUT_SECONDS": "2"}, "AI_LOCAL_TIMEOUT_SECONDS"),
+        ({"AI_PROVIDER": "local", "AI_LOCAL_MODEL": "m", "AI_LOCAL_THINK": "peut-être"}, "AI_LOCAL_THINK"),
     ],
 )
 def test_invalid_local_settings_disable_ai(env, words):
@@ -268,6 +275,26 @@ def test_invalid_local_settings_disable_ai(env, words):
 def test_local_ipv6_and_localhost_are_accepted():
     for url in ("http://[::1]:11434/v1", "http://localhost:11434/v1"):
         assert settings(AI_PROVIDER="local", AI_LOCAL_MODEL="m", AI_LOCAL_URL=url).ai_config_error is None
+
+
+async def test_reasoning_is_disabled_by_default(provider, ollama):
+    await provider.complete("s", "p", max_tokens=10)
+    assert ollama.requests[-1]["reasoning_effort"] == "none"
+
+
+async def test_reasoning_can_be_left_to_the_model(ollama):
+    p = LocalProvider("qwen-test", base_url=ollama.url, timeout=1.0, think=True)
+    try:
+        await p.complete("s", "p", max_tokens=10)
+    finally:
+        await p.close()
+    assert "reasoning_effort" not in ollama.requests[-1]
+
+
+async def test_reasoning_without_answer_gives_a_clear_error(provider, ollama):
+    ollama.behaviour = "reasoning_only"
+    with pytest.raises(AIError, match="AI_LOCAL_THINK"):
+        await provider.complete("s", "p", max_tokens=10)
 
 
 # --- Routage ------------------------------------------------------------------------------

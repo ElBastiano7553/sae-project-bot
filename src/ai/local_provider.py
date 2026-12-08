@@ -52,6 +52,7 @@ class LocalProvider:
         max_prompt_chars: int = DEFAULT_MAX_PROMPT_CHARS,
         max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS,
         json_mode: str = "schema",  # "schema" (response_format json_schema) ou "object" (json_object)
+        think: bool = False,  # False : « réflexion » coupée (Qwen3.5… répond sinon dans un champ à part)
         session: aiohttp.ClientSession | None = None,
     ) -> None:
         self.model = model
@@ -60,6 +61,7 @@ class LocalProvider:
         self.max_prompt_chars = max_prompt_chars
         self.max_response_chars = max_response_chars
         self.json_mode = json_mode
+        self.think = think
         self._session = session
         self._own_session = session is None
 
@@ -152,13 +154,18 @@ class LocalProvider:
             )
 
     def _payload(self, system: str, prompt: str, max_tokens: int) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
             "temperature": TEMPERATURE,
             "stream": False,
         }
+        if not self.think:
+            # Les modèles « à réflexion » (Qwen3.5) dépensent sinon tout max_tokens dans « reasoning » et
+            # laissent « content » vide ; Ollama ignore ce champ pour les modèles sans réflexion.
+            payload["reasoning_effort"] = "none"
+        return payload
 
     async def _check_status(self, resp: aiohttp.ClientResponse) -> None:
         if resp.status == 404:
@@ -199,6 +206,11 @@ class LocalProvider:
         text = text.strip()
         if not text:
             self._log("chat", started, "vide")
+            if choice["message"].get("reasoning") or choice["message"].get("reasoning_content"):
+                raise AIError(
+                    "L'IA locale a seulement « réfléchi » sans répondre : laissez AI_LOCAL_THINK=false "
+                    "ou augmentez la limite de longueur."
+                )
             raise AIError("L'IA locale n'a renvoyé aucun texte.")
         if len(text) > self.max_response_chars:
             self._log("chat", started, "trop long")
