@@ -24,9 +24,11 @@ from src.services.meeting_minutes import (
     NOT_SPECIFIED,
     MeetingMinutesService,
     NotReady,
+    Turn,
     chunk_turns,
     clean_text,
     prepare_turns,
+    verify_items,
 )
 from src.services.meeting_recording import MeetingRecordingService
 from src.services.meetings import DECISION, Actor, MeetingError, MeetingService, PermissionDenied
@@ -120,6 +122,18 @@ def test_turns_merge_same_speaker_and_clean_fillers():
     assert [(t.time, t.speaker, t.text) for t in turns] == [("10:00:00", "Bob", "bonjour ça va ‹b›"), ("10:00:10", "Léa", "Oui.")]
     assert clean_text("  heu   on  y va ") == "on y va"
     assert len(chunk_turns(turns * 50, max_chars=200)) > 1
+
+
+def test_quote_with_copied_line_prefix_is_still_verified():
+    # Qwen3.5 recopie « [HH:MM:SS] Nom : » devant la citation (constaté au banc sur PC) : seules les paroles comptent.
+    turns = [Turn(1, "18:02:10", "Membre A", "Ok pour tout le monde, on garde Godot pour le moteur.")]
+    raw = {"decisions_a_confirmer": [
+        item("Moteur : Godot", "[18:02:10] Membre A : Ok pour tout le monde, on garde Godot", "18:02:10"),
+        item("Moteur : Godot", "Membre A : on garde Godot pour le moteur", "18:02:10"),
+    ], "actions": [item("Faux", "[18:02:10] Membre A : on abandonne Godot", "18:02:10")]}
+    result = verify_items(raw, turns)
+    assert len(result.kept) == 2
+    assert result.rejected == {"citation introuvable dans la transcription": 1}
 
 
 # --- Conditions -------------------------------------------------------------------------------
