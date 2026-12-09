@@ -65,6 +65,13 @@ _PUBLIC_URL = re.compile(r"^https://[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::[0
 _GITLAB_CLIENT_ID = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
 _GITLAB_URL = re.compile(r"^https://[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::[0-9]{1,5})?(?:/[a-z0-9._~-]+)*$")
 _GITHUB_REPOSITORY = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
+# Compte rendu hebdomadaire du salon #comptes-rendus (1.21.0, docs/comptes-rendus-hebdo.md). Désactivé par défaut.
+DEFAULT_WEEKLY_REPORTS_CHANNEL = "comptes-rendus"
+DEFAULT_WEEKLY_REPORTS_DAY = 6  # 0 = lundi … 6 = dimanche
+DEFAULT_WEEKLY_REPORTS_HOUR = 20  # heure de Paris
+DEFAULT_GDD_SHEET_URL = "https://docs.google.com/spreadsheets/d/1-dr6HEmWGe1JS2kJgS9v5D-xTpDhehgA6QcQKGUChC8/edit"
+WEEK_DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+_WEEK_DAYS_EN = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
 # ---------------------------------------------------------------------------
@@ -170,6 +177,15 @@ class Settings:
     meeting_voice_token: str = field(default="", repr=False)
     # Erreur dans MEETING_VOICE_* : seul l'enregistrement des réunions est désactivé.
     meeting_voice_error: str | None = None
+    # Compte rendu hebdomadaire du salon #comptes-rendus (1.21.0). Demande l'intent « Message Content » sur le portail.
+    weekly_reports_enabled: bool = False
+    weekly_reports_channel: str = DEFAULT_WEEKLY_REPORTS_CHANNEL  # nom ou identifiant du salon (serveur principal)
+    weekly_reports_day: int = DEFAULT_WEEKLY_REPORTS_DAY
+    weekly_reports_hour: int = DEFAULT_WEEKLY_REPORTS_HOUR
+    weekly_reports_dm_user_ids: tuple[int, ...] = ()
+    gdd_sheet_url: str = DEFAULT_GDD_SHEET_URL
+    # Erreur dans WEEKLY_REPORTS_* / GDD_SHEET_URL : seul le compte rendu hebdomadaire est désactivé.
+    weekly_reports_error: str | None = None
 
     def feature_summary(self) -> list[tuple[str, str]]:
         """(fonction, état) de chaque fonction FACULTATIVE, pour le journal de démarrage. Aucun secret, aucune valeur.
@@ -194,6 +210,8 @@ class Settings:
             ("Enregistrement des réunions", state(self.meeting_voice_enabled, self.meeting_voice_error,
                                                   "MEETING_VOICE_ENABLED=false")),
             ("Accueil des nouveaux membres", "activé" if self.welcome_on_join else "désactivé (WELCOME_ON_JOIN=false)"),
+            ("Compte rendu hebdomadaire", state(self.weekly_reports_enabled, self.weekly_reports_error,
+                                                "WEEKLY_REPORTS_ENABLED=false")),
         ]
 
     @property
@@ -324,6 +342,7 @@ class Settings:
         backup_interval = _parse_int(env, "BACKUP_INTERVAL_HOURS", DEFAULT_BACKUP_INTERVAL_HOURS, 0, errors)
 
         ai = _parse_ai(env)
+        weekly = _parse_weekly_reports(env)
         github = _parse_github(env, gitlab_port=webhook_port if webhook_secret and not gitlab_errors else None)
         used_ports = {}
         if webhook_secret and not gitlab_errors:
@@ -386,6 +405,7 @@ class Settings:
             **github_app,
             **gitlab_app,
             **meeting_voice,
+            **weekly,
         )
 
 
@@ -680,7 +700,7 @@ def _parse_ai(env: Mapping[str, str]) -> dict:
     forbidden = [t for t in external if t in SENSITIVE_TASKS]
     if forbidden:
         problems.append(
-            f"AI_EXTERNAL_TASKS ne peut pas contenir {', '.join(forbidden)} : les données de réunion ne quittent jamais le serveur"
+            f"AI_EXTERNAL_TASKS ne peut pas contenir {', '.join(forbidden)} : les données de réunion et les notes de l'équipe ne quittent jamais le serveur"
         )
     if external and not key:
         problems.append("AI_EXTERNAL_TASKS est rempli mais AI_API_KEY est vide")
@@ -719,6 +739,62 @@ def _parse_ai(env: Mapping[str, str]) -> dict:
         "ai_local_model": local_model, "ai_local_json_mode": json_mode, "ai_external_tasks": external,
         "ai_local_think": think_raw in _TRUE_VALUES,
         "ai_minutes_enabled": minutes, **limits,
+    }
+
+
+def parse_week_day(raw: str) -> int | None:
+    """Jour de la semaine : lundi … dimanche (ou en anglais), ou 1 … 7 (1 = lundi). None si inconnu."""
+    value = raw.strip().lower()
+    if value.isdigit() and 1 <= int(value) <= 7:
+        return int(value) - 1
+    for names in (WEEK_DAYS, _WEEK_DAYS_EN):
+        if value in names:
+            return names.index(value)
+    return None
+
+
+def _parse_weekly_reports(env: Mapping[str, str]) -> dict:
+    """Compte rendu hebdomadaire. Une erreur le désactive (``weekly_reports_error``) sans bloquer le démarrage."""
+    enabled_raw = env.get("WEEKLY_REPORTS_ENABLED", "").strip().lower() or "false"
+    problems: list[str] = []
+    if enabled_raw not in _TRUE_VALUES and enabled_raw not in _FALSE_VALUES:
+        problems.append(f"WEEKLY_REPORTS_ENABLED doit valoir true ou false (valeur actuelle : {enabled_raw!r})")
+    enabled = enabled_raw in _TRUE_VALUES
+    channel = env.get("WEEKLY_REPORTS_CHANNEL", "").strip().lstrip("#") or DEFAULT_WEEKLY_REPORTS_CHANNEL
+    day_raw = env.get("WEEKLY_REPORTS_DAY", "").strip()
+    day = DEFAULT_WEEKLY_REPORTS_DAY
+    if day_raw:
+        parsed = parse_week_day(day_raw)
+        if parsed is None:
+            problems.append(f"WEEKLY_REPORTS_DAY doit être un jour (lundi … dimanche) ou un nombre de 1 à 7 (valeur actuelle : {day_raw!r})")
+        else:
+            day = parsed
+    hour_raw = env.get("WEEKLY_REPORTS_HOUR", "").strip()
+    hour = DEFAULT_WEEKLY_REPORTS_HOUR
+    if hour_raw:
+        if hour_raw.isdigit() and 0 <= int(hour_raw) <= 23:
+            hour = int(hour_raw)
+        else:
+            problems.append(f"WEEKLY_REPORTS_HOUR doit être une heure de 0 à 23 (valeur actuelle : {hour_raw!r})")
+    ids: list[int] = []
+    for part in env.get("WEEKLY_REPORTS_DM_USER_IDS", "").replace(";", ",").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if part.isdigit() and 15 <= len(part) <= 21:
+            ids.append(int(part))
+        else:
+            problems.append(f"WEEKLY_REPORTS_DM_USER_IDS doit contenir des identifiants Discord séparés par des virgules ({part!r} n'en est pas un)")
+    sheet = env.get("GDD_SHEET_URL", "").strip() or DEFAULT_GDD_SHEET_URL
+    if not sheet.startswith("https://docs.google.com/spreadsheets/"):
+        problems.append(f"GDD_SHEET_URL doit être l'adresse d'un Google Sheet (https://docs.google.com/spreadsheets/…), valeur actuelle : {sheet!r}")
+    if not enabled:
+        problems = []  # fonction non demandée : les autres variables ne comptent pas
+    if problems:
+        return {"weekly_reports_enabled": False, "weekly_reports_error": " ; ".join(problems)}
+    return {
+        "weekly_reports_enabled": enabled, "weekly_reports_channel": channel, "weekly_reports_day": day,
+        "weekly_reports_hour": hour, "weekly_reports_dm_user_ids": tuple(dict.fromkeys(ids)), "gdd_sheet_url": sheet,
     }
 
 

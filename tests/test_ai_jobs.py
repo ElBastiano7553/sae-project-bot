@@ -21,13 +21,13 @@ def jobs(db):
 
 
 def test_migration_v19_only_creates_tables(tmp_path):
-    assert len(MIGRATIONS) == 19
+    assert len(MIGRATIONS) >= 19
     statements = [part.strip().split()[0].upper() for part in MIGRATIONS[18].split(";") if part.strip()]
     assert set(statements) == {"CREATE"}  # création seulement : ni DROP, ni DELETE, ni UPDATE, ni ALTER
     db = Database(tmp_path / "samae.sqlite3")
     tables = {r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"ai_jobs", "ai_meeting_minutes", "ai_conversations", "ai_conversation_messages"} <= tables
-    assert db.schema_version == 19
+    assert db.schema_version == len(MIGRATIONS)
     db.close()
 
 

@@ -1,5 +1,5 @@
 """Commande /admin (option action) : installation, messages permanents, annonce, configuration, diagnostic,
-journal, sauvegarde. Une seule commande depuis 1.17.0 (sous-commandes avant).
+journal, sauvegarde, compte rendu hebdomadaire de #comptes-rendus (1.21.0). Une seule commande depuis 1.17.0 (sous-commandes avant).
 
 Elle est protégée deux fois : la permission par défaut « Gérer le serveur »
 masque la commande dans Discord, et ``admin_only`` revérifie côté bot à chaque appel
@@ -8,6 +8,7 @@ masque la commande dans Discord, et ``admin_only`` revérifie côté bot à chaq
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import logging
 
@@ -19,6 +20,7 @@ from src.config import ConfigError, load_link_catalog, load_server_layout
 from src.discord_bot.bot import SaeBot, install_error_handler, require_team_space, send_error
 from src.discord_bot.cogs.general import build_status_embed
 from src.discord_bot.embeds import (
+    add_field,
     backup_embed,
     roles_diagnostic_embed,
     config_embed,
@@ -40,6 +42,7 @@ from src.services.backup import BackupError, list_backups
 from src.services.design import Tone
 from src.services.diagnostics import ChannelDiagnostic, channel_uses, missing_permissions, required_permissions
 from src.services.permanent_messages import SyncAction
+from src.services.weekly_reports import WeeklyReportError
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +60,8 @@ ACTIONS = {
     "diagnostic": Action("admin_diagnostic", "Vérifier les permissions du bot dans chaque salon utilisé", admin=True),
     "historique": Action("admin_history", "Dernières actions d'administration (qui, quoi, quand)", admin=True),
     "sauvegarde": Action("admin_backup", "Sauvegarder la base de données maintenant (copie vérifiée)", admin=True),
+    "comptes_rendus": Action("admin_weekly_reports", "Compte rendu hebdomadaire de #comptes-rendus : état, lancer maintenant",
+                             admin=True),
 }
 CHECKED_PERMISSIONS = (
     "view_channel", "send_messages", "embed_links", "read_message_history", "pin_messages", "manage_messages",
@@ -98,7 +103,7 @@ class AdminCog(commands.Cog):
     @app_commands.guild_only()
     @app_commands.default_permissions(manage_guild=True)
     @app_commands.describe(
-        action="Ce qu'il faut faire : installer, actualiser, annonce, diagnostic, sauvegarde…",
+        action="Ce qu'il faut faire : installer, actualiser, annonce, diagnostic, sauvegarde, comptes_rendus…",
         message="[actualiser] un seul message (vide = tous) · [reconstruire] message à reconstruire",
     )
     @app_commands.choices(action=action_choices(ACTIONS))
@@ -301,6 +306,52 @@ class AdminCog(commands.Cog):
         self.bot.record_admin_action(interaction, "admin sauvegarde", info.path.name, "ok")
         backups = list_backups(self.bot.settings.backup_dir)
         await interaction.followup.send(embed=backup_embed(info, backups, self.bot.settings.backup_keep), ephemeral=True)
+
+    async def admin_weekly_reports(self, interaction: discord.Interaction) -> None:
+        """État du compte rendu hebdomadaire, et bouton pour lancer un passage maintenant (aperçu puis confirmation)."""
+        runner = self.bot.weekly_reports
+        embed = make_embed("📥 Compte rendu hebdomadaire de #comptes-rendus", tone=Tone.INFO)
+        for name, value in runner.status_lines():
+            add_field(embed, name, value)
+        if runner.lock.locked():
+            await interaction.response.send_message(content="Un passage est en cours : réessayez dans quelques minutes.",
+                                                    embed=embed, ephemeral=True)
+            return
+        try:
+            runner.check_channel(self._guild(interaction))
+        except WeeklyReportError as exc:
+            await interaction.response.send_message(content=f"Lancement manuel impossible : {exc}", embed=embed, ephemeral=True)
+            return
+        if not self.bot.settings.weekly_reports_enabled:
+            await interaction.response.send_message(
+                content="Le compte rendu hebdomadaire est désactivé (WEEKLY_REPORTS_ENABLED=false).", embed=embed, ephemeral=True
+            )
+            return
+
+        async def confirm(confirm_interaction: discord.Interaction) -> None:
+            await confirm_interaction.edit_original_response(
+                content="⏳ Passage lancé : lecture du salon, compte rendu (l'IA locale peut prendre plusieurs minutes), "
+                        "puis messages privés. Le résultat s'affichera ici.", embed=None,
+            )
+
+            async def background() -> None:
+                outcome = await runner.run(trigger="manual", actor_id=confirm_interaction.user.id)
+                self.bot.record_admin_action(confirm_interaction, "admin comptes_rendus", "lancer", outcome.status)
+                try:
+                    await confirm_interaction.edit_original_response(content=outcome.message[:2000])
+                except discord.HTTPException:
+                    pass  # au-delà de 15 minutes, Discord n'accepte plus la modification : le résultat est dans le journal
+
+            task = asyncio.create_task(background(), name="weekly-report-manual")
+            self.bot._background.append(task)
+
+        view = ConfirmView(interaction.user.id, confirm, command="/admin action:comptes_rendus")
+        view.original = interaction
+        await interaction.response.send_message(
+            content=("« Confirmer » lance un passage **maintenant** : annonce dans le salon, compte rendu dans un fil, "
+                     "messages privés. Les messages déjà traités ne sont pas relus. (Expiration : 2 minutes.)"),
+            embed=embed, view=view, ephemeral=True,
+        )
 
     def _diagnose_channels(self, guild: discord.Guild, bindings: dict[str, int]) -> list[ChannelDiagnostic]:
         # Un message dont le salon facultatif n'existe pas est publié dans le salon de repli : c'est lui qu'on vérifie.

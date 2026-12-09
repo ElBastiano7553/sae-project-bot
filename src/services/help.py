@@ -231,6 +231,7 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
     HelpEntry("admin diagnostic", "administration", "Vérifie les permissions du bot dans chaque salon utilisé et pour les rôles à choisir.", "/admin action:diagnostic", True),
     HelpEntry("admin historique", "administration", "Journal des dernières actions d'administration.", "/admin action:historique", True),
     HelpEntry("admin sauvegarde", "administration", "Sauvegarde immédiate et vérifiée de la base de données (rotation automatique).", "/admin action:sauvegarde", True),
+    HelpEntry("admin comptes_rendus", "administration", "Compte rendu hebdomadaire de #comptes-rendus : état, derniers passages, bouton pour lancer un passage maintenant (annonce, fil, MP avec le prompt du Google Sheet).", "/admin action:comptes_rendus", True),
     HelpEntry(
         "refonte lancer",
         "administration",

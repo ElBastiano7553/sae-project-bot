@@ -36,6 +36,7 @@ from src.discord_bot.gateway import DiscordMessageGateway
 from src.discord_bot.gitlab_sender import DiscordNotificationSender
 from src.discord_bot.meeting_voice import MeetingVoice
 from src.discord_bot.snapshot import snapshot_guild
+from src.discord_bot.weekly_reports import WeeklyReportRunner
 from src.database.github import GitHubDeliveryRepository
 from src.database.project_deliveries import ProjectDeliveryRepository
 from src.database.github_setup import GithubSetupRepository
@@ -133,6 +134,9 @@ class SaeBot(commands.Bot):
         # Messages des salons (intent NON privilégié) : sans « contenu des messages », Discord ne transmet que le
         # texte des messages qui mentionnent le bot, ce qui suffit à l'assistant (ASSISTANT_ON_MENTION).
         intents.guild_messages = True
+        # Compte rendu hebdomadaire (1.21.0) : lire le texte et les pièces jointes du salon #comptes-rendus demande
+        # l'intent privilégié « Message Content », seulement si WEEKLY_REPORTS_ENABLED=true (à activer aussi sur le portail).
+        intents.message_content = settings.weekly_reports_enabled
         super().__init__(
             command_prefix=commands.when_mentioned,
             intents=intents,
@@ -211,6 +215,8 @@ class SaeBot(commands.Bot):
             max_attempts=settings.ai_job_max_attempts, secrets=secret_values(),
         )
         self.ai_worker: AIWorker | None = None
+        # Compte rendu hebdomadaire du salon #comptes-rendus (1.21.0) : tâche démarrée seulement si WEEKLY_REPORTS_ENABLED=true.
+        self.weekly_reports = WeeklyReportRunner(self)
         # Assistant de projet (/samae) : fonctionne sans IA ; l'IA, si configurée, ne sert qu'aux questions libres.
         self.project_assistant = ProjectAssistant(
             meetings=self.meetings.repo, ideas=self.ideas_repo, tierlists=self.tierlists_repo, debates=self.debates_repo,
@@ -304,6 +310,7 @@ class SaeBot(commands.Bot):
         await self.start_project_reception()
         await self.start_meeting_voice()
         self.start_ai_worker()
+        self.start_weekly_reports()
 
     def commands_fingerprint(self, guild: discord.abc.Snowflake | None) -> str:
         """Empreinte de ce qui serait envoyé à Discord : change dès qu'une commande, une option ou un texte change."""
@@ -556,6 +563,19 @@ class SaeBot(commands.Bot):
         self._background.append(asyncio.create_task(deliver_pending_drafts(self), name="ai-minutes-pending"))
         log.info("Comptes rendus IA activés (modèle local %s).", self.settings.ai_local_model or self.settings.ai_model)
 
+    def start_weekly_reports(self) -> None:
+        """Compte rendu hebdomadaire (1.21.0) : vérification du créneau toutes les 10 minutes, une fois le bot prêt."""
+        if not self.settings.weekly_reports_enabled:
+            if self.settings.weekly_reports_error:
+                log.warning("Compte rendu hebdomadaire désactivé : %s", self.settings.weekly_reports_error)
+            return
+        try:
+            self.weekly_reports.start()
+        except Exception:
+            log.exception("Compte rendu hebdomadaire : démarrage impossible (le reste du bot fonctionne)")
+            return
+        log.info("Compte rendu hebdomadaire activé (salon %s).", self.settings.weekly_reports_channel)
+
     def _on_projects_task_done(self, task: asyncio.Task) -> None:
         if not task.cancelled() and task.exception() is not None:
             self.projects_error = "la tâche d'envoi des notifications des projets s'est arrêtée, voir logs/bot.log"
@@ -584,6 +604,7 @@ class SaeBot(commands.Bot):
         self._alert_tasks.clear()
         self._background.clear()
         self._dashboard_task = self._maintenance_task = None
+        self.weekly_reports.stop()  # un passage coupé sera noté « interrupted » au démarrage suivant
         if self.ai_worker is not None:  # une tâche coupée reste « running » et sera reprise au redémarrage
             await self.ai_worker.stop()
             self.ai_worker = None

@@ -140,7 +140,13 @@ def _run(settings: Settings, errors: RecentErrors) -> int:
                 "Discord refuse l'intent « Server Members », nécessaire à WELCOME_ON_JOIN=true. Activez-le dans le portail "
                 "développeur (Bot > Privileged Gateway Intents > Server Members Intent) ou mettez WELCOME_ON_JOIN=false."
             )
-        else:
+        if settings.weekly_reports_enabled:
+            log.error(
+                "Discord refuse peut-être l'intent « Message Content », nécessaire à WEEKLY_REPORTS_ENABLED=true. Activez-le "
+                "dans le portail développeur (Bot > Privileged Gateway Intents > Message Content Intent) ou mettez "
+                "WEEKLY_REPORTS_ENABLED=false."
+            )
+        if not settings.welcome_on_join and not settings.weekly_reports_enabled:
             log.error("Discord refuse un intent privilégié : ce bot n'en a normalement pas besoin, vérifiez le code.")
         return EXIT_CONFIG
     except aiohttp.ClientConnectorError as exc:

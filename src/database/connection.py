@@ -710,6 +710,43 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX ai_conversation_messages_conv ON ai_conversation_messages (conversation_id, id);
     """,
+    # v20 (1.21.0, compte rendu hebdomadaire du salon #comptes-rendus, docs/comptes-rendus-hebdo.md). Création seulement :
+    # point de reprise par salon (dernier message lu) et journal des passages (aucun contenu de message stocké).
+    """
+    CREATE TABLE weekly_report_checkpoints (
+        guild_id        INTEGER NOT NULL,
+        channel_id      INTEGER NOT NULL,
+        last_message_id INTEGER,
+        last_run_at     TEXT,
+        last_slot       TEXT,
+        updated_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (guild_id, channel_id)
+    );
+    CREATE TABLE weekly_report_runs (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        guild_id        INTEGER NOT NULL,
+        channel_id      INTEGER NOT NULL,
+        slot            TEXT,
+        trigger         TEXT    NOT NULL DEFAULT 'auto' CHECK (trigger IN ('auto', 'manual')),
+        triggered_by    INTEGER,
+        status          TEXT    NOT NULL DEFAULT 'running'
+                                CHECK (status IN ('running', 'done', 'empty', 'failed', 'interrupted')),
+        period_start    TEXT,
+        period_end      TEXT,
+        message_count   INTEGER NOT NULL DEFAULT 0,
+        author_count    INTEGER NOT NULL DEFAULT 0,
+        image_count     INTEGER NOT NULL DEFAULT 0,
+        ai_status       TEXT,
+        dm_status       TEXT,
+        announce_message_id INTEGER,
+        thread_id       INTEGER,
+        error           TEXT,
+        started_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+        finished_at     TEXT
+    );
+    CREATE INDEX weekly_report_runs_channel ON weekly_report_runs (guild_id, channel_id, id);
+    CREATE INDEX weekly_report_runs_slot ON weekly_report_runs (slot);
+    """,
 ]
 
 

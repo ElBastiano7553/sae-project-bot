@@ -17,9 +17,10 @@ from dataclasses import dataclass
 from src.ai.base import AIProvider
 
 # Tâches connues (clé de routage = nom de l'action /ia, ou tâche de fond).
-TASKS = ("question", "discuter", "bilan", "relecture", "reunion", "compte_rendu", "projet")
-# Données de réunion (transcriptions, comptes-rendus) : jamais vers l'extérieur.
-SENSITIVE_TASKS = frozenset({"reunion", "compte_rendu"})
+TASKS = ("question", "discuter", "bilan", "relecture", "reunion", "compte_rendu", "projet", "hebdo")
+# Données de réunion (transcriptions, comptes-rendus) et notes de l'équipe du salon #comptes-rendus (« hebdo »,
+# 1.21.0) : jamais vers l'extérieur.
+SENSITIVE_TASKS = frozenset({"reunion", "compte_rendu", "hebdo"})
 EXTERNAL_PROVIDERS = frozenset({"anthropic"})
 
 
