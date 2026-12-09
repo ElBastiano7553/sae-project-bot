@@ -3,7 +3,14 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.20.0 (08/12/2026, branche locale `claude/ia-locale`, **non déployé**)
+## 1.20.1 (09/12/2026, déployé sur le nouveau VPS)
+
+- **Contrôle de structure selon le profil** : au démarrage (et dans `/admin`), un salon réservé à un autre profil
+  que celui de `[refonte] profile` (« projet » par défaut) n'est plus signalé absent. Fin des fausses alertes
+  « présentations » et « modération » sur un serveur refondu en « Projet d'équipe ». Le journal compte les salons
+  du profil : « Structure : 32/32 salons utilisables (profil projet) ».
+
+## 1.20.0 (08/12/2026, déployé le 09/12/2026 sur le nouveau VPS)
 
 - **IA locale préparée** (aucune installation faite sur le VPS) : fournisseur `local` (Ollama sur 127.0.0.1,
   API compatible OpenAI, `AI_LOCAL_*`), adresse refusée si elle n'est pas locale ; erreurs, délai, réponses

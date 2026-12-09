@@ -660,7 +660,11 @@ class SaeBot(commands.Bot):
             log.warning("Salon « %s » : %s", problem.spec.name, problem.note or problem.status)
         for missing in report.missing_categories:
             log.warning("Catégorie « %s » : %s", missing.spec.name, missing.note)
-        log.info("Structure : %d/%d salons utilisables", len(report.bindings), len(report.channels))
+        expected = [res for res in report.channels if report.in_profile(res.spec)]
+        log.info(
+            "Structure : %d/%d salons utilisables (profil %s)",
+            sum(1 for res in expected if res.usable), len(expected), report.profile or "unique",
+        )
         if self.settings.auto_refresh_on_startup and self.setup_confirmed_at:
             await self._refresh_on_startup(report)
         if self.settings.alerts_channel and self.settings.alerts_channel not in report.bindings:

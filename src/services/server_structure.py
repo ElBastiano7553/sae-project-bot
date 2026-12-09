@@ -130,6 +130,15 @@ class ChannelResolution:
 class StructureReport:
     categories: tuple[CategoryResolution, ...] = ()
     channels: tuple[ChannelResolution, ...] = field(default_factory=tuple)
+    # Profil du serveur ([refonte] profile) : un salon d'un autre profil absent n'est pas un problème.
+    profile: str | None = None
+
+    def in_profile(self, spec: ChannelSpec) -> bool:
+        return not spec.profiles or self.profile is None or self.profile in spec.profiles
+
+    def _expected(self, res: ChannelResolution) -> bool:
+        """Salon dont l'absence doit être signalée : ni facultatif, ni d'un autre profil."""
+        return not res.spec.optional and self.in_profile(res.spec)
 
     @property
     def bindings(self) -> dict[str, int]:
@@ -142,7 +151,7 @@ class StructureReport:
         return [
             res
             for res in self.channels
-            if res.status is not ChannelStatus.OK and not (res.spec.optional and res.status is ChannelStatus.MISSING)
+            if res.status is not ChannelStatus.OK and not (res.status is ChannelStatus.MISSING and not self._expected(res))
         ]
 
     @property
@@ -152,7 +161,7 @@ class StructureReport:
     @property
     def missing_categories(self) -> list[CategoryResolution]:
         """Catégories absentes qui devraient contenir au moins un salon non facultatif."""
-        needed = {res.spec.category_key for res in self.channels if not res.spec.optional}
+        needed = {res.spec.category_key for res in self.channels if self._expected(res)}
         return [res for res in self.categories if res.category is None and res.spec.key in needed]
 
     @property
@@ -208,7 +217,11 @@ def resolve_structure(
         )
         for spec in layout.channels.values()
     ]
-    return StructureReport(categories=tuple(categories), channels=tuple(_deduplicate_channels(channels)))
+    return StructureReport(
+        categories=tuple(categories),
+        channels=tuple(_deduplicate_channels(channels)),
+        profile=layout.policy.profile if layout.profiles else None,
+    )
 
 
 def _candidates(name: str, aliases: tuple[str, ...]) -> list[tuple[str, str]]:
