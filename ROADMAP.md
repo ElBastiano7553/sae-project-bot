@@ -11,6 +11,12 @@ un serveur de test. Ordre proposé, à valider par l'équipe.
 4. Remplir `TRACKER_WORKBOOK_PATH` (copie locale du classeur) et `GAME_REPO_PATH` (cloner ou copier le dépôt du jeu sur le PC).
 5. Trancher la question Q-014 du classeur (5 fonctionnalités VALIDÉ sans décision).
 
+## Ajouté hors feuille de route
+
+- **1.21.0, compte rendu hebdomadaire de `#comptes-rendus`** ([guide](docs/comptes-rendus-hebdo.md)) : fait, non
+  déployé. Suites possibles : lecture des croquis par un modèle de vision local (aujourd'hui marqués « non lus
+  par l'IA ») ; mise en service sur le VPS après activation de l'intent « Message Content ».
+
 ## Priorité 1
 
 ### 1. Résumé des modifications du code par l'IA

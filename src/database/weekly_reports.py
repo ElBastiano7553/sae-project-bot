@@ -100,11 +100,13 @@ class WeeklyReportRepository:
 
     # --- Journal --------------------------------------------------------------------------------
 
-    def start_run(self, guild_id: int, channel_id: int, *, slot: str | None, trigger: str, triggered_by: int | None) -> int:
+    def start_run(self, guild_id: int, channel_id: int, *, slot: str | None, trigger: str, triggered_by: int | None,
+                  started_at: str | None = None) -> int:
         with self._conn:
             cur = self._conn.execute(
-                "INSERT INTO weekly_report_runs (guild_id, channel_id, slot, trigger, triggered_by) VALUES (?, ?, ?, ?, ?)",
-                (guild_id, channel_id, slot, trigger, triggered_by),
+                "INSERT INTO weekly_report_runs (guild_id, channel_id, slot, trigger, triggered_by, started_at) "
+                "VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))",
+                (guild_id, channel_id, slot, trigger, triggered_by, started_at),
             )
             return int(cur.lastrowid)
 

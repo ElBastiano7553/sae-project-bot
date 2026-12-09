@@ -3,6 +3,24 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
+## 1.21.0 (09/12/2026, branche locale `claude/comptes-rendus-hebdo`, **non déployé**)
+
+- **Compte rendu hebdomadaire du salon `#comptes-rendus`** (désactivé par défaut, `WEEKLY_REPORTS_*`) : chaque
+  semaine (dimanche 20 h, heure de Paris, par défaut), Samae relit les nouveaux messages (premier passage : 7 jours),
+  annonce le nombre de messages, d'auteurs et d'images, puis publie un compte rendu dans un fil sous l'annonce.
+- Rédaction par l'**IA locale** (tâche `hebdo`, jamais vers une API externe), par morceaux puis fusion, consignes
+  strictes (rien d'inventé, thèmes, auteur cité, images « non lues par l'IA ») et mention « Brouillon généré par IA,
+  à vérifier » ; **compte rendu de secours** sans IA (absente, en échec, trop lente, enregistrement vocal en cours).
+- **Message privé** (`WEEKLY_REPORTS_DM_USER_IDS`) : mises à jour du Google Sheet **suggérées** par onglet, fichier
+  `prompt-gdd-JJ-MM.txt` (prompt complet pour une IA qui a accès au Sheet, `GDD_SHEET_URL`) et jusqu'à 10 images
+  ré-attachées (les liens Discord expirent). Samae n'écrit jamais dans le Sheet.
+- Tâche vérifiée toutes les 10 min : idempotente, rattrape un créneau manqué, un seul passage à la fois, pas pendant un
+  enregistrement vocal ; point de reprise avancé seulement après l'annonce ; MP en échec journalisé sans bloquer.
+- `/admin action:comptes_rendus` : état, derniers passages, lancement manuel après confirmation.
+- Demande l'intent privilégié **Message Content** quand la fonction est activée (message clair si Discord le refuse).
+- Migration v20 (créations seulement) : `weekly_report_checkpoints`, `weekly_report_runs` (aucun texte de message
+  stocké). Essayée sur une copie de la base de production (v18 → v20, données intactes).
+
 ## 1.20.0 (08/12/2026, branche locale `claude/ia-locale`, **non déployé**)
 
 - **IA locale préparée** (aucune installation faite sur le VPS) : fournisseur `local` (Ollama sur 127.0.0.1,

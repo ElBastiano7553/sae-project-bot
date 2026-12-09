@@ -53,7 +53,7 @@ def _matches(name: str, wanted: str) -> bool:
     name, wanted = name.casefold(), wanted.casefold()
     if name == wanted:
         return True
-    return name.endswith(wanted) and not name[-len(wanted) - 1].isalnum()
+    return name.endswith(wanted) and not (name[-len(wanted) - 1].isalnum() or name[-len(wanted) - 1] in "-_")
 
 
 def find_channel(guild: discord.Guild, wanted: str) -> discord.TextChannel | None:
@@ -220,7 +220,8 @@ class WeeklyReportRunner:
         try:
             channel = self.check_channel(guild)
             channel_id = channel.id
-            run_id = self.repo.start_run(guild.id, channel.id, slot=slot, trigger=trigger, triggered_by=actor_id)
+            run_id = self.repo.start_run(guild.id, channel.id, slot=slot, trigger=trigger, triggered_by=actor_id,
+                                         started_at=wr.fmt_utc(self._now()))
             checkpoint = self.repo.checkpoint(guild.id, channel.id)
             last_id = checkpoint.last_message_id if checkpoint else None
             messages, highest = await self.read_messages(channel, last_id, now)
@@ -277,7 +278,8 @@ class WeeklyReportRunner:
         log.warning("Compte rendu hebdomadaire impossible : %s", error)
         if guild is not None:
             if run_id is None:
-                run_id = self.repo.start_run(guild.id, channel_id, slot=slot, trigger=trigger, triggered_by=actor_id)
+                run_id = self.repo.start_run(guild.id, channel_id, slot=slot, trigger=trigger, triggered_by=actor_id,
+                                         started_at=wr.fmt_utc(self._now()))
             self.repo.finish_run(run_id, FAILED, error=error)
         return RunOutcome(run_id, FAILED, f"Passage impossible : {error}")
 

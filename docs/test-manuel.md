@@ -328,6 +328,30 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
 
 
+## 1.21.0 : compte rendu hebdomadaire de #comptes-rendus
+
+Préparation (serveur de test, bot de test) : « Message Content Intent » activé dans le portail développeur du bot,
+puis dans le `.env` : `WEEKLY_REPORTS_ENABLED=true`, `WEEKLY_REPORTS_DM_USER_IDS=<votre identifiant>`, et un salon
+`comptes-rendus` avec quelques messages de 2 ou 3 personnes, dont des images (croquis).
+
+- [ ] Démarrage : `logs/bot.log` indique « Compte rendu hebdomadaire activé » ; `/etat` ne signale pas d'erreur.
+  Sans l'intent sur le portail : Samae refuse de démarrer avec un message qui cite « Message Content ».
+- [ ] `/admin action:comptes_rendus` (admin) : état, salon reconnu, « chaque dimanche à 20 h », prochain créneau.
+  Un membre non admin : refus.
+- [ ] **Confirmer** : dans le salon, « 📥 Samae a enregistré N nouveaux messages… » avec les bons nombres
+  (auteurs, images, dates) ; un fil « Compte rendu semaine du JJ/MM » sous l'annonce, aucune mention qui notifie.
+- [ ] Avec l'IA locale : « Brouillon généré par IA, à vérifier », points rangés par thème avec l'auteur, rien
+  d'inventé, images marquées « non lues par l'IA » et listées avec le lien du message.
+  Sans IA (`AI_PROVIDER=none`) : « Compte rendu de secours », messages recopiés par auteur.
+- [ ] MP : suggestions par onglet (ou explication sans IA), fichier `prompt-gdd-JJ-MM.txt` (gabarit complet, chaque
+  message en entier avec auteur, date, lien), puis les images (10 au plus, au-delà des liens).
+- [ ] Coller le prompt et les images dans une IA qui a accès au Sheet : elle propose les modifications avant d'écrire.
+- [ ] Relancer **Confirmer** aussitôt : « Aucun nouveau message », rien n'est publié.
+- [ ] MP fermés chez le destinataire : l'annonce et le fil sont publiés quand même ; l'état indique « MP refusés ».
+- [ ] Mettre `WEEKLY_REPORTS_DAY`/`HOUR` sur le créneau qui vient de passer, redémarrer : le passage a lieu dans les
+  10 minutes (rattrapage), une seule fois.
+- [ ] `logs/bot.log` : aucun texte de message.
+
 ## 1.20.0 : IA locale (seulement après le banc d'essai et l'accord de Romain)
 
 Préparation : Ollama installé et modèle créé sur le serveur (docs/AI_LOCAL_DEPLOYMENT.md), puis dans le `.env` :

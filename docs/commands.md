@@ -221,12 +221,14 @@ qu'au serveur principal ; le bot les refuse aussi ailleurs. Toutes les autres so
 | `/admin action:diagnostic` | Permissions du bot dans chaque salon utilisé (messages permanents, notifications GitLab et GitHub), rôles proposés dans `/roles` (et pourquoi un rôle est écarté), accueil des nouveaux membres, état des intégrations. | — |
 | `/admin action:historique` | 15 dernières actions d'administration (qui, quoi, quand, résultat). | — |
 | `/admin action:sauvegarde` | Sauvegarde vérifiée de la base, tout de suite (nom, taille, nombre de sauvegardes conservées). Rien n'est supprimé hors des anciennes sauvegardes du bot. | — |
+| `/admin action:comptes_rendus` | **1.21.0.** Compte rendu hebdomadaire de `#comptes-rendus` : état (salon, créneau, prochain passage, destinataires des MP, IA), trois derniers passages, puis **Confirmer** pour lancer un passage maintenant (annonce, fil, MP avec le prompt du Google Sheet). Les messages déjà traités ne sont pas relus. Guide : [comptes-rendus-hebdo.md](comptes-rendus-hebdo.md). | Bouton **Confirmer** (2 min) |
 
 ## Permissions Discord nécessaires au bot
 
 Le bot n'a **pas** besoin de la permission Administrateur. Il n'utilise aucun intent privilégié, sauf
 « Server Members » si l'accueil des nouveaux membres est activé (`WELCOME_ON_JOIN=true`, voir
-[accueil-et-roles.md](accueil-et-roles.md)). Le choix des rôles demande **Gérer les rôles**, avec le rôle
+[accueil-et-roles.md](accueil-et-roles.md)), et « Message Content » si le compte rendu hebdomadaire est activé
+(`WEEKLY_REPORTS_ENABLED=true`, voir [comptes-rendus-hebdo.md](comptes-rendus-hebdo.md)). Le choix des rôles demande **Gérer les rôles**, avec le rôle
 de Samae placé au-dessus des rôles proposés.
 
 Noms des salons : avant / après `/refonte` (par exemple `#decisions-et-comptes-rendus` devient `#✅・décisions`,
@@ -241,6 +243,7 @@ pose sur un salon (voir le détail dans [refonte.md](refonte.md#7-permissions-n�
 | Salons des messages permanents (`#bienvenue`, `#règlement` ou à défaut `#annonces`, `#annonces`, `#rôles` ou à défaut `#bienvenue`, `#planning`, `#décisions`, `#réunions`, `#documentation-et-preuves`, `#activité-git`) | Voir le salon, Envoyer des messages, Intégrer des liens, Voir les anciens messages, Épingler des messages (si `PIN_PERMANENT_MESSAGES=true`) |
 | Salons des notifications GitLab (`#gitlab-activite`, `#builds-et-tests`) | Voir le salon, Envoyer des messages, Intégrer des liens (et Voir les anciens messages, Épingler pour le tableau de bord de `#gitlab-activite`) |
 | Salon des alertes (`ALERTS_CHANNEL`, facultatif) | Voir le salon, Envoyer des messages, Intégrer des liens |
+| `#comptes-rendus` pour le compte rendu hebdomadaire (1.21.0) | Voir le salon, Voir les anciens messages, Envoyer des messages, Créer des fils publics, Envoyer des messages dans les fils |
 | Salons où sont créées les réunions, et `#comptes-rendus` (ou, avant la refonte, `#decisions-et-comptes-rendus`) pour les comptes rendus | Voir le salon, Envoyer des messages, Intégrer des liens, Voir les anciens messages (pour modifier le panneau) |
 
 `/admin action:diagnostic` indique, salon par salon, les permissions qui manquent.
