@@ -121,3 +121,22 @@ def test_missing_category_is_reported_but_channels_still_found():
     res = by_key(report, "reunion")
     assert res.status is ChannelStatus.WRONG_CATEGORY and res.usable
     assert "VOCAL" in res.note
+
+
+def test_channels_of_another_profile_are_not_reported():
+    """Serveur « projet » sans les salons du profil communautaire (présentations, modération…) : rien à signaler."""
+    assert LAYOUT.policy.profile == "projet"
+    snap = full_snapshot()
+    community = {spec.name for spec in LAYOUT.channels.values() if spec.profiles and "projet" not in spec.profiles}
+    assert {"présentations", "modération"} <= community
+    channels = tuple(ch for ch in snap.channels if ch.name not in community)
+    report = resolve_structure(LAYOUT, GuildSnapshot(snap.categories, channels))
+    assert by_key(report, "presentations").status is ChannelStatus.MISSING
+    assert report.problems == []
+    assert report.is_complete
+    assert not report.in_profile(LAYOUT.channels["moderation"])
+    assert report.in_profile(LAYOUT.channels["bilan_ia"])
+    # Un salon du profil choisi qui manque reste signalé.
+    without_logs = tuple(ch for ch in channels if ch.name != "bot-logs")
+    report = resolve_structure(LAYOUT, GuildSnapshot(snap.categories, without_logs))
+    assert [res.spec.key for res in report.problems] == ["logs"]
