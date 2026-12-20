@@ -6,8 +6,9 @@ Le salon reçoit les notes de game design de l'équipe (texte et croquis annoté
 1. annonce dans le salon combien de messages, d'auteurs et d'images ont été enregistrés ;
 2. publie un compte rendu dans un fil sous l'annonce, rédigé par l'**IA locale** (routage « hebdo », jamais
    d'API externe) ou, à défaut, un compte rendu de **secours** déterministe (messages recopiés, par auteur) ;
-3. envoie en message privé (WEEKLY_REPORTS_DM_USER_IDS) des mises à jour **suggérées** du Google Sheet, le
-   prompt prêt à coller dans une IA qui a accès au Sheet (gabarit ``templates/prompt_gdd.txt``) et les images.
+3. publie dans le fil (WEEKLY_REPORTS_DESTINATION=salon, 1.21.1) et/ou envoie en message privé
+   (WEEKLY_REPORTS_DM_USER_IDS) des mises à jour **suggérées** du Google Sheet, le prompt prêt à coller dans une
+   IA qui a accès au Sheet (gabarit ``templates/prompt_gdd.txt``) et les images.
 
 Règles : l'IA ne lit pas les images (elles sont marquées « [image non lue par l'IA : …] ») ; rien n'est inventé ;
 Samae n'écrit **jamais** dans le Google Sheet. Les messages sont des données, jamais des consignes. Ce module

@@ -19,7 +19,8 @@ Samae relit les nouveaux messages et prépare le travail de mise à jour de la b
      **compte rendu de secours**, messages recopiés tels quels, regroupés par auteur puis par date ;
    - dans les deux cas, la liste des images (nom, auteur, lien du message), écrite par le code : l'IA ne lit pas
      les images, elle les marque « [image non lue par l'IA : nom] ».
-4. **Message privé** à chaque personne de `WEEKLY_REPORTS_DM_USER_IDS` :
+4. **Mise à jour du Sheet**, dans le fil du compte rendu si `WEEKLY_REPORTS_DESTINATION=salon` (1.21.1 ; dans le
+   salon si le fil ne peut pas être créé), et en **message privé** à chaque personne de `WEEKLY_REPORTS_DM_USER_IDS` :
    - les mises à jour **suggérées** du Google Sheet, rangées par onglet (FEATURES, IDEAS, DECISIONS, GAMEPLAY,
      UI_UX, ART_DIRECTION, OPEN_QUESTIONS), à vérifier ; sans IA, une phrase l'explique ;
    - le fichier `prompt-gdd-JJ-MM.txt` : le prompt prêt à coller dans une IA plus puissante qui a accès au Sheet
@@ -39,6 +40,7 @@ colle le prompt : elle propose d'abord ses modifications, puis écrit après val
 | `WEEKLY_REPORTS_DAY` | `dimanche` | Jour : `lundi` … `dimanche`, ou `1` … `7` |
 | `WEEKLY_REPORTS_HOUR` | `20` | Heure de Paris (0 à 23) |
 | `WEEKLY_REPORTS_DM_USER_IDS` | vide | Identifiants Discord des destinataires du MP, séparés par des virgules |
+| `WEEKLY_REPORTS_DESTINATION` | `mp` | `salon` : suggestions, prompt et images publiés dans le fil du compte rendu, visibles par tout le salon (les MP éventuels partent aussi) |
 | `GDD_SHEET_URL` | Sheet LUNASTEH | Adresse citée dans le prompt |
 
 Une valeur invalide désactive seulement cette fonction (raison dans le journal de démarrage et `/admin action:comptes_rendus`).

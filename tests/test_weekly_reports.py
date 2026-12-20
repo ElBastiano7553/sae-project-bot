@@ -4,6 +4,7 @@ complet avec un faux Discord (annonce, fil, MP, images, point de reprise) et com
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import datetime as dt
 import re
 
@@ -272,6 +273,12 @@ def test_settings_parse_day_hour_and_recipients():
     assert Settings.from_env({"WEEKLY_REPORTS_ENABLED": "true", "WEEKLY_REPORTS_DAY": "7"}, require_token=False).weekly_reports_day == 6
 
 
+def test_settings_destination_defaults_to_dm_and_accepts_channel():
+    assert Settings.from_env({"WEEKLY_REPORTS_ENABLED": "true"}, require_token=False).weekly_reports_destination == "mp"
+    s = Settings.from_env({"WEEKLY_REPORTS_ENABLED": "true", "WEEKLY_REPORTS_DESTINATION": " Salon "}, require_token=False)
+    assert s.weekly_reports_enabled and s.weekly_reports_destination == "salon"
+
+
 @pytest.mark.parametrize(
     ("env", "fragment"),
     [
@@ -279,6 +286,7 @@ def test_settings_parse_day_hour_and_recipients():
         ({"WEEKLY_REPORTS_HOUR": "24"}, "WEEKLY_REPORTS_HOUR"),
         ({"WEEKLY_REPORTS_DM_USER_IDS": "romain"}, "WEEKLY_REPORTS_DM_USER_IDS"),
         ({"GDD_SHEET_URL": "http://exemple.fr"}, "GDD_SHEET_URL"),
+        ({"WEEKLY_REPORTS_DESTINATION": "partout"}, "WEEKLY_REPORTS_DESTINATION"),
     ],
 )
 def test_invalid_settings_disable_only_the_weekly_report(env, fragment):
@@ -345,10 +353,12 @@ class FakeThread:
     def __init__(self, name: str) -> None:
         self.name = name
         self.sent: list[str] = []
+        self.files: list[tuple[str, bytes]] = []
 
-    async def send(self, content=None, **kwargs):
+    async def send(self, content=None, *, files=(), **kwargs):
         assert content is None or len(content) <= 2000
         self.sent.append(content)
+        self.files.extend((f.filename, f.fp.read()) for f in files)
 
 
 class FakeSent:
@@ -564,6 +574,41 @@ async def test_closed_dms_and_thread_failure_do_not_block(team, db):
     run = WeeklyReportRepository(db).recent(GUILD_ID, 1)[0]
     assert "MP refusés" in run.dm_status and run.status == "done"
     assert WeeklyReportRepository(db).checkpoint(GUILD_ID, CHANNEL_ID).last_message_id == 103
+
+
+def use_destination(instance, runner, destination: str, recipients: tuple[int, ...]) -> None:
+    settings = dataclasses.replace(instance.settings, weekly_reports_destination=destination,
+                                   weekly_reports_dm_user_ids=recipients)
+    instance.settings = runner.settings = settings
+
+
+async def test_destination_salon_posts_the_sheet_update_in_the_thread(team, db):
+    instance, runner, channel, user, _ = team
+    use_destination(instance, runner, "salon", ())
+    outcome = await runner.run()
+    assert outcome.status == "done" and "mise à jour du Sheet : publié dans le salon" in outcome.message
+    thread_text = "\n".join(t for t in channel.thread.sent if t)
+    assert wr.AI_DRAFT_NOTE in thread_text  # le compte rendu d'abord…
+    assert "Mises à jour suggérées pour le Google Sheet" in thread_text  # … puis la mise à jour du Sheet
+    assert "Compte rendu : https://" not in thread_text  # pas de lien vers le fil où l'on est déjà
+    assert [name for name, _ in channel.thread.files] == ["prompt-gdd-06-12.txt", "croquis0.png"]
+    assert user.sent == []
+    run = WeeklyReportRepository(db).recent(GUILD_ID, 1)[0]
+    assert run.dm_status == "publié dans le salon" and run.error is None
+    assert ("Mise à jour du Sheet", "dans le fil du compte rendu") in runner.status_lines()
+
+
+async def test_destination_salon_keeps_dms_and_falls_back_to_the_channel(team, db):
+    instance, runner, channel, user, _ = team
+    use_destination(instance, runner, "salon", (ROMAIN,))
+    channel.thread_error = True
+    outcome = await runner.run()
+    assert outcome.status == "done"
+    # pas de fil : compte rendu et mise à jour du Sheet dans le salon, après l'annonce
+    assert any("Mises à jour suggérées pour le Google Sheet" in (m.content or "") for m in channel.sent[1:])
+    assert [f for s in user.sent for f, _ in s["files"]] == ["prompt-gdd-06-12.txt", "croquis0.png"]
+    run = WeeklyReportRepository(db).recent(GUILD_ID, 1)[0]
+    assert run.dm_status == "publié dans le salon ; MP envoyé (1)"
 
 
 async def test_fallback_report_when_no_ai_and_more_than_ten_images(team, db):
