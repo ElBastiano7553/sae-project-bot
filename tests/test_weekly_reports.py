@@ -537,6 +537,31 @@ async def test_due_slot_runs_announcement_thread_dm_and_checkpoint(team, db):
     assert await runner.tick() is None
 
 
+async def test_a_run_on_another_channel_does_not_stop_the_automatic_slots(team, db):
+    """Régression : un passage manuel sur un autre salon (essai) ne doit pas masquer le point de reprise du vrai salon."""
+    _, runner, channel, _, _ = team
+    repo = WeeklyReportRepository(db)
+    repo.save_checkpoint(GUILD_ID, CHANNEL_ID, last_message_id=None, last_run_at=None, last_slot="2026-11-29 19:00:00")
+    # salon d'essai : point de reprise plus récent, sans créneau (passage manuel)
+    repo.save_checkpoint(GUILD_ID, CHANNEL_ID + 1, last_message_id=5, last_run_at="2026-12-05 10:00:00", last_slot=None)
+    with repo._conn:
+        repo._conn.execute("UPDATE weekly_report_checkpoints SET updated_at = '2099-01-01 00:00:00' WHERE channel_id = ?",
+                           (CHANNEL_ID + 1,))
+    assert repo.latest_checkpoint(GUILD_ID).channel_id == CHANNEL_ID + 1  # l'ancien code lisait celui-ci
+    outcome = await runner.tick()
+    assert outcome is not None and outcome.status == "done"
+    assert repo.checkpoint(GUILD_ID, CHANNEL_ID).last_slot == "2026-12-06 19:00:00"
+
+
+async def test_new_configured_channel_starts_from_the_current_slot(team, db):
+    """Salon changé dans .env : le nouveau salon repart du créneau actuel au lieu d'hériter de l'ancien."""
+    _, runner, channel, _, _ = team
+    repo = WeeklyReportRepository(db)
+    repo.save_checkpoint(GUILD_ID, CHANNEL_ID + 1, last_message_id=5, last_run_at=None, last_slot="2026-11-29 19:00:00")
+    assert await runner.tick() is None and channel.sent == []
+    assert repo.checkpoint(GUILD_ID, CHANNEL_ID).last_slot == "2026-12-06 19:00:00"
+
+
 async def test_next_pass_reads_only_new_messages_and_empty_week_posts_nothing(team, db):
     _, runner, channel, user, _ = team
     repo = WeeklyReportRepository(db)

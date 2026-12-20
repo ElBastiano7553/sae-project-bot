@@ -4,7 +4,7 @@
 ce qui est dans le code ; l'étude d'origine est `ia/etude-ia-locale-vps.md` (fichiers du projet).
 
 Documents liés : [implémentation](AI_LOCAL_IMPLEMENTATION.md) · [banc d'essai](AI_LOCAL_BENCHMARK.md) ·
-[déploiement futur](AI_LOCAL_DEPLOYMENT.md) · [sécurité](AI_LOCAL_SECURITY.md).
+[déploiement](AI_LOCAL_DEPLOYMENT.md) · [sécurité](AI_LOCAL_SECURITY.md).
 
 ## 1. Vue d'ensemble
 

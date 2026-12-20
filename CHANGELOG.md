@@ -3,7 +3,15 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.21.1 (20/12/2026, branche `claude/hebdo-dans-le-salon`, **non déployé**)
+## 1.21.2 (20/12/2026, branche `claude/ia-locale-suivi`, **non déployé**)
+
+- **Correctif** : les passages automatiques du compte rendu hebdomadaire lisent le point de reprise **du salon
+  configuré**, et non le plus récent du serveur. Avant, un passage manuel sur un autre salon (essai) les arrêtait
+  sans aucun message. Un nouveau salon configuré repart du créneau actuel au lieu d'hériter de l'ancien.
+- Documentation de l'IA locale réellement installée sur le VPS (`docs/AI_LOCAL_DEPLOYMENT.md`) : Ollama 0.40.25,
+  `samae-qwen`, 6 fils, `nice`, crontab, mesures et tests réellement faits, désactivation.
+
+## 1.21.1 (20/12/2026, déployé le 20/12/2026 sur le VPS)
 
 - **Mise à jour du Google Sheet publiée dans le salon** (`WEEKLY_REPORTS_DESTINATION=salon`) : les suggestions par
   onglet, le fichier `prompt-gdd-JJ-MM.txt` et les images ré-attachées sont publiés dans le fil du compte rendu
