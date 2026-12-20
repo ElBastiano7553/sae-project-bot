@@ -133,10 +133,16 @@ class WeeklyReportRunner:
         except Exception:
             return False
 
-    def due(self, guild_id: int) -> str | None:
+    def _checkpoint(self, guild_id: int, channel_id: int | None):
+        """Point de reprise du salon configuré (pas celui d'un autre salon, essayé un jour par exemple)."""
+        if channel_id is None:  # salon introuvable : le passage échouera et le notera
+            return self.repo.latest_checkpoint(guild_id)
+        return self.repo.checkpoint(guild_id, channel_id)
+
+    def due(self, guild_id: int, channel_id: int | None = None) -> str | None:
         """Créneau à traiter. Première activation : le créneau actuel devient le point de départ (rien n'est dû)."""
         now = self._now()
-        checkpoint = self.repo.latest_checkpoint(guild_id)
+        checkpoint = self._checkpoint(guild_id, channel_id)
         if checkpoint is None or checkpoint.last_slot is None:
             return None
         failures, last = self.repo.failed_attempts(guild_id, wr.fmt_utc(wr.latest_slot(now, self.settings.weekly_reports_day,
@@ -151,14 +157,14 @@ class WeeklyReportRunner:
         if guild is None:
             return None
         channel = find_channel(guild, self.settings.weekly_reports_channel)
-        if channel is not None and self.repo.latest_checkpoint(guild.id) is None:
+        if channel is not None and self.repo.checkpoint(guild.id, channel.id) is None:
             now = self._now()
             slot = wr.latest_slot(now, self.settings.weekly_reports_day, self.settings.weekly_reports_hour)
             self.repo.save_checkpoint(guild.id, channel.id, last_message_id=None, last_run_at=None, last_slot=wr.fmt_utc(slot))
             log.info("Compte rendu hebdomadaire activé : premier passage au prochain créneau (%s UTC)",
                      wr.fmt_utc(wr.next_slot(now, self.settings.weekly_reports_day, self.settings.weekly_reports_hour)))
             return None
-        slot = self.due(guild.id)
+        slot = self.due(guild.id, channel.id if channel is not None else None)
         if slot is None:
             return None
         if self.is_recording():
@@ -412,7 +418,7 @@ class WeeklyReportRunner:
             nxt = wr.to_paris(wr.next_slot(now, s.weekly_reports_day, s.weekly_reports_hour))
             lines.append(("Prochain créneau", nxt.strftime("%d/%m à %H:%M")))
         if guild is not None:
-            checkpoint = self.repo.latest_checkpoint(guild.id)
+            checkpoint = self._checkpoint(guild.id, channel.id if channel is not None else None)
             if checkpoint and checkpoint.last_run_at:
                 lines.append(("Dernier passage", wr.to_paris(wr.parse_utc(checkpoint.last_run_at)).strftime("%d/%m à %H:%M")))
             for run in self.repo.recent(guild.id, 3):
