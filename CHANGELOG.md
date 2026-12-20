@@ -3,7 +3,27 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.21.2 (20/12/2026, branche `claude/ia-locale-suivi`, **non déployé**)
+## 1.22.0 (21/12/2026, branche `claude/fiabilisation-1.22`, **non déployé**)
+
+Fiabilisation de l'IA locale, d'après l'audit du 20/12/2026 et les mesures sur le VPS.
+
+- **`/ia` : fin des réponses longues et inutiles.** La recherche documentaire exige au moins deux mots communs
+  (et le tiers des mots de la question) ; sinon, réponse immédiate sans appel à l'IA. Avant, un seul mot commun
+  ramenait 6 extraits hors sujet que l'IA lisait ~2 min pour répondre « pas assez d'informations ».
+- **`/ia` lit le suivi importé** (`/suivi action:importer`, Google Sheet ou classeur) : FEATURES, DECISIONS,
+  OPEN_QUESTIONS… deviennent des sources citables. Aussi pour `/samae`.
+- **`/ia` bornée** : réponse de 900 jetons au plus (8 000 avant, plus que le contexte de 8 192), abandon propre
+  après 13 min (file comprise) au lieu d'une réponse perdue après les 15 min de Discord ; classement sans IA quand
+  les règles sont sûres (≈ 15 s de gagnées). Contexte d'équipe : « le jeu vidéo LUNASTEH » (et non « en Python »).
+- **Compte rendu hebdomadaire** : fusion des morceaux par le code (un appel de moins, ~5 min) ; parties déjà
+  rédigées gardées si le budget est épuisé ou qu'un morceau échoue ; réponse coupée refusée ; passage automatique
+  reporté si l'IA est injoignable (au lieu de marquer les messages comme lus) ; suggestions du Google Sheet en JSON
+  imposé et revalidé (catégories traduites en onglets réels, décision toujours « à confirmer par un admin »),
+  10 min au plus. Mesuré sur le VPS (messages fictifs) : 187 s, réponse complète, répartie sur 6 onglets ; avant :
+  266 s, onglets inventés, réponse coupée.
+- Aucune migration, aucun nouveau réglage `.env`.
+
+## 1.21.2 (20/12/2026, déployé le 20/12/2026 sur le VPS)
 
 - **Correctif** : les passages automatiques du compte rendu hebdomadaire lisent le point de reprise **du salon
   configuré**, et non le plus récent du serveur. Avant, un passage manuel sur un autre salon (essai) les arrêtait

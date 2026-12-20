@@ -12,7 +12,7 @@ import discord
 import pytest
 from discord import app_commands
 
-from src.ai.base import AIResponse, AIUnavailable
+from src.ai.base import AIError, AIResponse, AIUnavailable
 from src.config import Settings
 from src.database import Database
 from src.database.connection import MIGRATIONS
@@ -171,22 +171,32 @@ class ScriptedAI:
     name = "local"
     model = "qwen-test"
 
-    def __init__(self, *, fail: Exception | None = None, delay: float = 0) -> None:
+    SUGGESTIONS = {"suggestions": [{"categorie": "idee", "suggestion": "Zone de lave au niveau 2", "auteur": "Alice"}]}
+
+    def __init__(self, *, fail: Exception | None = None, delay: float = 0, fail_after: int | None = None,
+                 truncated: bool = False, suggestions: dict | Exception | None = None) -> None:
         self.calls: list[tuple[str, str]] = []
         self.fail = fail
         self.delay = delay
+        self.fail_after = fail_after  # nombre d'appels réussis avant ``fail``
+        self.truncated = truncated
+        self.suggestions = self.SUGGESTIONS if suggestions is None else suggestions
 
     async def complete(self, system: str, prompt: str, *, max_tokens: int) -> AIResponse:
         self.calls.append((system, prompt))
         if self.delay:
             await asyncio.sleep(self.delay)
-        if self.fail:
+        if self.fail and (self.fail_after is None or len(self.calls) > self.fail_after):
             raise self.fail
-        if system == wr.SYSTEM_SUGGESTIONS:
-            return AIResponse("**IDEAS**\n- Zone de lave au niveau 2 (Alice)", self.model)
-        if system == wr.SYSTEM_MERGE:
-            return AIResponse("## Zones et niveaux\n- Fusion des parties (Alice)", self.model)
-        return AIResponse("## Zones et niveaux\n- Le niveau 2 aura une zone de lave (Alice)", self.model)
+        n = len(self.calls)
+        return AIResponse(f"## Zones et niveaux\n- Le niveau 2 aura une zone de lave (Alice)\n## Mécaniques\n- Point {n} (Bob)",
+                          self.model, truncated=self.truncated)
+
+    async def complete_json(self, system: str, prompt: str, *, schema: dict, max_tokens: int):
+        self.calls.append((system, prompt))
+        if isinstance(self.suggestions, Exception):
+            raise self.suggestions
+        return self.suggestions, AIResponse("{}", self.model)
 
     async def close(self) -> None:
         pass
@@ -205,13 +215,74 @@ async def test_writer_uses_the_local_ai_and_marks_the_draft():
     assert await writer.suggestions(draft) == "**IDEAS**\n- Zone de lave au niveau 2 (Alice)"
 
 
-async def test_writer_splits_long_weeks_then_merges():
+async def test_writer_splits_long_weeks_then_merges_in_code_without_an_extra_call():
     ai = ScriptedAI()
     writer = WeeklyReportWriter(lambda: ai, chunk_chars=2000)
     draft = await writer.write([msg(i, text="b" * 600) for i in range(10)])
     systems = [s for s, _ in ai.calls]
-    assert systems.count(wr.SYSTEM_REPORT) > 1 and systems[-1] == wr.SYSTEM_MERGE
-    assert "Fusion des parties" in draft.text
+    assert len(systems) > 1 and set(systems) == {wr.SYSTEM_REPORT}  # pas d'appel de fusion
+    assert draft.ai_status == wr.AI_OK and draft.reason is None
+    # même titre fusionné une fois, point répété retiré, points de chaque partie gardés
+    assert draft.text.count("## Zones et niveaux") == 1 and draft.text.count("zone de lave") == 1
+    assert "Point 1 (Bob)" in draft.text and f"Point {len(systems)} (Bob)" in draft.text
+    assert draft.text.index("## Zones et niveaux") < draft.text.index("## Mécaniques")
+
+
+async def test_writer_keeps_the_parts_already_written_when_a_later_part_fails():
+    ai = ScriptedAI(fail=AIUnavailable("moteur arrêté"), fail_after=1)
+    writer = WeeklyReportWriter(lambda: ai, chunk_chars=2000)
+    messages = [msg(i, text=f"note {i} " + "b" * 600) for i in range(10)]
+    draft = await writer.write(messages)
+    assert draft.ai_status == wr.AI_OK and "en partie seulement" in draft.reason
+    assert "Point 1 (Bob)" in draft.text  # partie rédigée par l'IA gardée
+    assert "Compte rendu de secours" in draft.text and "note 9" in draft.text  # le reste recopié
+    assert "note 0" not in draft.text.split("Compte rendu de secours")[1]  # déjà résumé, pas recopié
+
+
+async def test_writer_keeps_the_parts_already_written_when_the_budget_runs_out():
+    ai = ScriptedAI(delay=0.03)
+    writer = WeeklyReportWriter(lambda: ai, chunk_chars=2000, budget_seconds=0.05)
+    draft = await writer.write([msg(i, text="b" * 600) for i in range(10)])
+    assert draft.ai_status == wr.AI_OK and "IA trop lente" in draft.reason and "Compte rendu de secours" in draft.text
+
+
+async def test_writer_refuses_a_truncated_report():
+    draft = await WeeklyReportWriter(lambda: ScriptedAI(truncated=True)).write([msg(1)])
+    assert draft.ai_status == wr.AI_FALLBACK and "coupée" in draft.reason and not draft.retryable
+
+
+async def test_unreachable_engine_is_retryable_but_a_bad_answer_is_not():
+    unreachable = await WeeklyReportWriter(lambda: ScriptedAI(fail=AIUnavailable("moteur arrêté"))).write([msg(1)])
+    bad = await WeeklyReportWriter(lambda: ScriptedAI(fail=AIError("JSON invalide"))).write([msg(1)])
+    assert unreachable.retryable and not bad.retryable
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({"suggestions": [{"categorie": "ZONES_ET_NIVEAUX", "suggestion": "Catégorie inventée", "auteur": "A"}]}, None),
+        ({"suggestions": [{"categorie": "idee", "suggestion": "Golem", "auteur": "Bob"},
+                          {"categorie": "decision_annoncee", "suggestion": "  4  zones ", "auteur": ""},
+                          {"categorie": "idee", "suggestion": "golem", "auteur": "Alice"}]},
+         "**IDEAS**\n- Golem (Bob)\n\n**DECISIONS**\n- 4 zones (à confirmer par un admin)"),
+        ({"pas_la_bonne_cle": []}, None),
+        ("texte", None),
+    ],
+)
+def test_suggestions_are_validated_by_samae(data, expected):
+    assert wr.render_suggestions(data) == expected
+
+
+def test_suggestions_are_capped():
+    data = {"suggestions": [{"categorie": "idee", "suggestion": f"Idée numéro {i}", "auteur": "A"} for i in range(40)]}
+    assert wr.render_suggestions(data).count("\n- ") == wr.MAX_SUGGESTIONS
+
+
+async def test_invalid_suggestions_give_none_without_blocking():
+    ai = ScriptedAI(suggestions=AIError("JSON invalide"))
+    writer = WeeklyReportWriter(lambda: ai)
+    draft = await writer.write([msg(1)])
+    assert draft.ai_status == wr.AI_OK and await writer.suggestions(draft) is None
 
 
 @pytest.mark.parametrize(
@@ -586,6 +657,32 @@ async def test_announcement_failure_keeps_the_checkpoint_and_retries_later(team,
     runner._now = lambda: NOW + dt.timedelta(minutes=wr.RETRY_MINUTES + 1)
     channel.send_error = None
     assert (await runner.tick()).status == "done"
+
+
+async def test_unreachable_ai_postpones_the_automatic_pass_then_publishes_the_fallback(team, db):
+    """Ollama arrêté au créneau : pas de secours publié tout de suite (les messages seraient marqués comme lus et
+    jamais relus par l'IA) ; nouvel essai 30 min plus tard ; au dernier essai, le secours est publié."""
+    _, runner, channel, _, ai = team
+    repo = WeeklyReportRepository(db)
+    repo.save_checkpoint(GUILD_ID, CHANNEL_ID, last_message_id=None, last_run_at=None, last_slot="2026-11-29 19:00:00")
+    ai.fail = AIUnavailable("moteur arrêté")
+    for attempt in range(wr.MAX_AUTO_ATTEMPTS - 1):
+        runner._now = lambda a=attempt: NOW + dt.timedelta(minutes=(wr.RETRY_MINUTES + 1) * a)
+        outcome = await runner.tick()
+        assert outcome.status == "failed" and "reporté" in outcome.message
+        assert channel.sent == []  # rien publié
+        assert repo.checkpoint(GUILD_ID, CHANNEL_ID).last_message_id is None  # rien marqué comme lu
+    runner._now = lambda: NOW + dt.timedelta(minutes=(wr.RETRY_MINUTES + 1) * (wr.MAX_AUTO_ATTEMPTS - 1))
+    outcome = await runner.tick()
+    assert outcome.status == "done" and "secours sans IA" in outcome.message
+    assert repo.checkpoint(GUILD_ID, CHANNEL_ID).last_message_id == 103
+
+
+async def test_manual_pass_with_unreachable_ai_publishes_the_fallback_at_once(team, db):
+    _, runner, channel, _, ai = team
+    ai.fail = AIUnavailable("moteur arrêté")
+    outcome = await runner.run()
+    assert outcome.status == "done" and "secours sans IA" in outcome.message
 
 
 async def test_closed_dms_and_thread_failure_do_not_block(team, db):

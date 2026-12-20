@@ -101,6 +101,10 @@ def guess_period(text: str) -> str | None:
     return None
 
 
+# Catégories que les règles reconnaissent sans ambiguïté : l'IA n'est appelée que pour le reste (1.22.0).
+CLEAR_RULES = ("reunion", "projet")  # pas « bilan » : « relis ma merge request » contient « merge request »
+
+
 def rule_intent(text: str) -> Intent:
     """Classement sans IA (secours) : mots-clés seulement."""
     mr = find_mr(text)
@@ -126,6 +130,9 @@ async def classify(text: str, provider: AIProvider | None, gate: InferenceGate |
         return Intent("relecture", mr=mr)
     if provider is None or getattr(provider, "name", "") not in ("local", "fake") or not hasattr(provider, "complete_json"):
         return rule_intent(text)
+    ruled = rule_intent(text)
+    if ruled.category in CLEAR_RULES:  # signal net (réunion passée, état du projet) : pas d'appel (≈ 15 s)
+        return ruled
     prompt = "<demande>\n" + text.replace("<", "‹").replace(">", "›") + "\n</demande>"
     try:
         if gate is not None:

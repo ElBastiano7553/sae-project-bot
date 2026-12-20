@@ -220,7 +220,7 @@ class SaeBot(commands.Bot):
         # Assistant de projet (/samae) : fonctionne sans IA ; l'IA, si configurée, ne sert qu'aux questions libres.
         self.project_assistant = ProjectAssistant(
             meetings=self.meetings.repo, ideas=self.ideas_repo, tierlists=self.tierlists_repo, debates=self.debates_repo,
-            tracker=self.tracker, ai=self.assistant, passages=_knowledge_passages,
+            tracker=self.tracker, ai=self.assistant, passages=self.knowledge_passages,
         )
         # API GitLab en lecture seule (/ia action:relecture) : None sans GITLAB_ACCESS_TOKEN et GITLAB_PROJECT_ID.
         self.gitlab_api = (
@@ -1157,6 +1157,9 @@ class SaeBot(commands.Bot):
         """Connexion GitLab terminée dans le navigateur (pas d'interaction Discord) : notée au nom de la personne."""
         self.admin_log.record(user_id, f"{user_id} (via GitLab)", "projet configurer", str(project_id), "gitlab, secret remplacé" if replaced else "gitlab")
 
+    def knowledge_passages(self, question: str) -> list:
+        return _knowledge_passages(question, self.tracker)
+
     def record_admin_action(self, interaction: discord.Interaction, action: str, target: str = "", outcome: str = "") -> None:
         try:
             self.admin_log.record(interaction.user.id, str(interaction.user), action, target, outcome)
@@ -1164,15 +1167,22 @@ class SaeBot(commands.Bot):
             log.exception("Impossible d'enregistrer l'action d'administration %s", action)
 
 
-def _knowledge_passages(question: str) -> list:
+def _knowledge_passages(question: str, tracker=None) -> list:
+    """Extraits pertinents pour /ia et /samae : documents de l'équipe et, depuis 1.22.0, lignes du suivi importé."""
     from src.services.content import load_message_templates
-    from src.services.knowledge import load_passages, search
+    from src.services.knowledge import load_passages, search, tracker_passages
 
     try:
-        return search(load_passages(planning=load_planning(), catalog=load_link_catalog(), templates=load_message_templates()), question)
-    except Exception:  # documents illisibles : l'assistant répond quand même, sans sources
+        passages = load_passages(planning=load_planning(), catalog=load_link_catalog(), templates=load_message_templates())
+    except Exception:  # documents illisibles : l'assistant répond quand même, avec le suivi s'il existe
         log.exception("Documents de l'équipe illisibles pour l'assistant")
-        return []
+        passages = []
+    if tracker is not None:
+        try:
+            passages = tracker_passages(tracker.all_views()) + passages
+        except Exception:
+            log.exception("Suivi illisible pour l'assistant")
+    return search(passages, question)
 
 
 class TeamSpaceOnly(app_commands.CheckFailure):

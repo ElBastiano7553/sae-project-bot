@@ -23,15 +23,12 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.ai import AIError
-from src.config import load_link_catalog, load_planning
 from src.discord_bot.bot import SaeBot, require_team_space, send_error
 from src.discord_bot.embeds import ai_answer_embed
 from src.gitlab.api import GitLabAPIError
 from src.services.ai_assistant import AIAssistant, QuotaExceeded
 from src.services.ai_intent import Intent, classify
-from src.services.content import load_message_templates
 from src.services.history import PERIOD_LABELS, compute_stats, period_start
-from src.services.knowledge import load_passages, search
 from src.services.meeting_minutes import meeting_sources
 
 log = logging.getLogger(__name__)
@@ -123,9 +120,7 @@ class AICog(commands.Cog):
         if assistant is None:
             return
         await self._defer(interaction)
-        passages = search(
-            load_passages(planning=load_planning(), catalog=load_link_catalog(), templates=load_message_templates()), question
-        )
+        passages = self.bot.knowledge_passages(question)
         try:
             answer = await assistant.ask(interaction.user.id, question, passages)
         except AIError as exc:
