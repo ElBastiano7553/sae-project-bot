@@ -221,7 +221,7 @@ qu'au serveur principal ; le bot les refuse aussi ailleurs. Toutes les autres so
 | `/admin action:diagnostic` | Permissions du bot dans chaque salon utilisé (messages permanents, notifications GitLab et GitHub), rôles proposés dans `/roles` (et pourquoi un rôle est écarté), accueil des nouveaux membres, état des intégrations. | — |
 | `/admin action:historique` | 15 dernières actions d'administration (qui, quoi, quand, résultat). | — |
 | `/admin action:sauvegarde` | Sauvegarde vérifiée de la base, tout de suite (nom, taille, nombre de sauvegardes conservées). Rien n'est supprimé hors des anciennes sauvegardes du bot. | — |
-| `/admin action:comptes_rendus` | **1.21.0.** Compte rendu hebdomadaire de `#comptes-rendus` : état (salon, créneau, prochain passage, destinataires des MP, IA), trois derniers passages, puis **Confirmer** pour lancer un passage maintenant (annonce, fil, MP avec le prompt du Google Sheet). Les messages déjà traités ne sont pas relus. Guide : [comptes-rendus-hebdo.md](comptes-rendus-hebdo.md). | Bouton **Confirmer** (2 min) |
+| `/admin action:comptes_rendus` | **1.21.0.** Compte rendu hebdomadaire de `#comptes-rendus` : état (salon, créneau, prochain passage, mise à jour du Sheet dans le fil et/ou destinataires des MP, IA), trois derniers passages, puis **Confirmer** pour lancer un passage maintenant (annonce, fil, prompt du Google Sheet dans le fil ou en MP selon `WEEKLY_REPORTS_DESTINATION`). Les messages déjà traités ne sont pas relus. Guide : [comptes-rendus-hebdo.md](comptes-rendus-hebdo.md). | Bouton **Confirmer** (2 min) |
 
 ## Permissions Discord nécessaires au bot
 

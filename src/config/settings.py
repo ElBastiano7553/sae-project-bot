@@ -69,6 +69,8 @@ _GITHUB_REPOSITORY = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9.
 DEFAULT_WEEKLY_REPORTS_CHANNEL = "comptes-rendus"
 DEFAULT_WEEKLY_REPORTS_DAY = 6  # 0 = lundi … 6 = dimanche
 DEFAULT_WEEKLY_REPORTS_HOUR = 20  # heure de Paris
+WEEKLY_REPORTS_DESTINATIONS = ("mp", "salon")
+DEFAULT_WEEKLY_REPORTS_DESTINATION = "mp"
 DEFAULT_GDD_SHEET_URL = "https://docs.google.com/spreadsheets/d/1-dr6HEmWGe1JS2kJgS9v5D-xTpDhehgA6QcQKGUChC8/edit"
 WEEK_DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 _WEEK_DAYS_EN = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -183,6 +185,9 @@ class Settings:
     weekly_reports_day: int = DEFAULT_WEEKLY_REPORTS_DAY
     weekly_reports_hour: int = DEFAULT_WEEKLY_REPORTS_HOUR
     weekly_reports_dm_user_ids: tuple[int, ...] = ()
+    # Où publier la mise à jour du Sheet (suggestions, prompt, images) : « mp » (destinataires ci-dessus) ou
+    # « salon » (fil du compte rendu, les MP restant envoyés aux destinataires éventuels).
+    weekly_reports_destination: str = DEFAULT_WEEKLY_REPORTS_DESTINATION
     gdd_sheet_url: str = DEFAULT_GDD_SHEET_URL
     # Erreur dans WEEKLY_REPORTS_* / GDD_SHEET_URL : seul le compte rendu hebdomadaire est désactivé.
     weekly_reports_error: str | None = None
@@ -785,6 +790,9 @@ def _parse_weekly_reports(env: Mapping[str, str]) -> dict:
             ids.append(int(part))
         else:
             problems.append(f"WEEKLY_REPORTS_DM_USER_IDS doit contenir des identifiants Discord séparés par des virgules ({part!r} n'en est pas un)")
+    destination = env.get("WEEKLY_REPORTS_DESTINATION", "").strip().lower() or DEFAULT_WEEKLY_REPORTS_DESTINATION
+    if destination not in WEEKLY_REPORTS_DESTINATIONS:
+        problems.append(f"WEEKLY_REPORTS_DESTINATION doit valoir mp ou salon (valeur actuelle : {destination!r})")
     sheet = env.get("GDD_SHEET_URL", "").strip() or DEFAULT_GDD_SHEET_URL
     if not sheet.startswith("https://docs.google.com/spreadsheets/"):
         problems.append(f"GDD_SHEET_URL doit être l'adresse d'un Google Sheet (https://docs.google.com/spreadsheets/…), valeur actuelle : {sheet!r}")
@@ -794,7 +802,8 @@ def _parse_weekly_reports(env: Mapping[str, str]) -> dict:
         return {"weekly_reports_enabled": False, "weekly_reports_error": " ; ".join(problems)}
     return {
         "weekly_reports_enabled": enabled, "weekly_reports_channel": channel, "weekly_reports_day": day,
-        "weekly_reports_hour": hour, "weekly_reports_dm_user_ids": tuple(dict.fromkeys(ids)), "gdd_sheet_url": sheet,
+        "weekly_reports_hour": hour, "weekly_reports_dm_user_ids": tuple(dict.fromkeys(ids)),
+        "weekly_reports_destination": destination, "gdd_sheet_url": sheet,
     }
 
 

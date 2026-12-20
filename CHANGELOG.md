@@ -3,7 +3,16 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.21.0 (09/12/2026, branche locale `claude/comptes-rendus-hebdo`, **non déployé**)
+## 1.21.1 (20/12/2026, branche `claude/hebdo-dans-le-salon`, **non déployé**)
+
+- **Mise à jour du Google Sheet publiée dans le salon** (`WEEKLY_REPORTS_DESTINATION=salon`) : les suggestions par
+  onglet, le fichier `prompt-gdd-JJ-MM.txt` et les images ré-attachées sont publiés dans le fil du compte rendu
+  (dans le salon si le fil ne peut pas être créé), au lieu d'un MP. `mp` reste la valeur par défaut ; les
+  destinataires de `WEEKLY_REPORTS_DM_USER_IDS` reçoivent toujours le MP dans les deux cas.
+- Un échec de publication dans le salon est noté dans le passage sans bloquer les MP ; `/admin action:comptes_rendus`
+  affiche « Mise à jour du Sheet » (fil et/ou nombre de destinataires). Aucune migration.
+
+## 1.21.0 (09/12/2026, déployé le 20/12/2026 sur le VPS)
 
 - **Compte rendu hebdomadaire du salon `#comptes-rendus`** (désactivé par défaut, `WEEKLY_REPORTS_*`) : chaque
   semaine (dimanche 20 h, heure de Paris, par défaut), Samae relit les nouveaux messages (premier passage : 7 jours),

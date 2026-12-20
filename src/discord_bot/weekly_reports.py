@@ -258,16 +258,16 @@ class WeeklyReportRunner:
         # L'annonce est publiée : le point de reprise avance, même si la suite échoue.
         self.repo.save_checkpoint(guild.id, channel.id, last_message_id=highest, last_run_at=wr.fmt_utc(now), last_slot=slot)
 
-        thread_url, errors = await self._publish_report(run_id, channel, announce, draft, messages, period_start)
+        thread_url, errors, target = await self._publish_report(run_id, channel, announce, draft, messages, period_start)
         if thread_url is None:
             thread_url = announce.jump_url
-        dm_status = await self._send_dms(messages, period_start, now, draft, thread_url)
+        dm_status = await self._send_sheet_update(messages, period_start, now, draft, thread_url, target, errors)
         self.repo.update_run(run_id, dm_status=dm_status, error=" ; ".join(errors) or None)
         self.repo.finish_run(run_id, DONE)
         self.last_error = None
-        log.info("Compte rendu hebdomadaire publié (%d messages, IA : %s, MP : %s)", n, draft.ai_status, dm_status)
+        log.info("Compte rendu hebdomadaire publié (%d messages, IA : %s, mise à jour du Sheet : %s)", n, draft.ai_status, dm_status)
         summary = (f"Compte rendu publié dans #{channel.name} : {n} message(s), {authors} auteur(s), {images} image(s) ; "
-                   f"rédaction : {'IA locale' if draft.ai_status == wr.AI_OK else 'secours sans IA'} ; MP : {dm_status}.")
+                   f"rédaction : {'IA locale' if draft.ai_status == wr.AI_OK else 'secours sans IA'} ; mise à jour du Sheet : {dm_status}.")
         if errors:
             summary += " Problèmes : " + " ; ".join(errors)
         return RunOutcome(run_id, DONE, summary, announce.jump_url)
@@ -284,8 +284,9 @@ class WeeklyReportRunner:
         return RunOutcome(run_id, FAILED, f"Passage impossible : {error}")
 
     async def _publish_report(self, run_id: int, channel: discord.TextChannel, announce: discord.Message, draft: wr.ReportDraft,
-                              messages: list[ReportMessage], start: dt.datetime) -> tuple[str | None, list[str]]:
-        """Fil sous l'annonce (ou, à défaut, le salon) : renvoie (lien du fil, problèmes)."""
+                              messages: list[ReportMessage], start: dt.datetime
+                              ) -> tuple[str | None, list[str], discord.abc.Messageable]:
+        """Fil sous l'annonce (ou, à défaut, le salon) : renvoie (lien du fil, problèmes, endroit de publication)."""
         errors: list[str] = []
         target: discord.abc.Messageable = channel
         thread_url = None
@@ -302,9 +303,9 @@ class WeeklyReportRunner:
             except discord.HTTPException as exc:
                 errors.append(f"compte rendu incomplet (HTTP {getattr(exc, 'status', '?')})")
                 break
-        return thread_url, errors
+        return thread_url, errors, target
 
-    # --- Messages privés ----------------------------------------------------------------------
+    # --- Mise à jour du Sheet : dans le fil du compte rendu et/ou en message privé -------------
 
     async def _download_images(self, kept) -> tuple[list[tuple[str, bytes]], list]:
         files, failed = [], []
@@ -320,36 +321,61 @@ class WeeklyReportRunner:
             files.append((attachment.filename, data))
         return files, failed
 
-    async def _send_dms(self, messages: list[ReportMessage], start: dt.datetime, end: dt.datetime, draft: wr.ReportDraft,
-                        thread_url: str | None) -> str:
+    async def _send_sheet_update(self, messages: list[ReportMessage], start: dt.datetime, end: dt.datetime,
+                                 draft: wr.ReportDraft, thread_url: str | None, target: discord.abc.Messageable,
+                                 errors: list[str]) -> str:
+        """Suggestions, prompt et images : dans le fil du compte rendu (``WEEKLY_REPORTS_DESTINATION=salon``) et
+        en MP aux destinataires éventuels. Renvoie l'état noté dans le journal des passages."""
+        in_channel = self.settings.weekly_reports_destination == "salon"
         recipients = self.settings.weekly_reports_dm_user_ids
-        if not recipients:
+        if not in_channel and not recipients:
             return "aucun destinataire"
         suggestions = await self.writer.suggestions(draft)
         prompt = wr.build_gdd_prompt(messages, start, end, self.settings.gdd_sheet_url)
         kept, links = wr.pick_images(messages)
         images, failed = await self._download_images(kept)
-        text = wr.dm_text(messages, start, end, suggestions=suggestions, thread_url=thread_url,
-                          reason=draft.reason, extra_images=[*failed, *links])
         filename = wr.prompt_filename(end)
-        results = []
-        for user_id in recipients:
-            results.append(await self._send_dm(user_id, text, prompt, filename, images))
-        sent = sum(1 for r in results if r == "envoyé")
-        if sent == len(results):
-            return f"envoyé ({sent})"
-        return f"{sent}/{len(results)} envoyé(s) ; " + " ; ".join(r for r in results if r != "envoyé")
+        statuses = []
+        if in_channel:
+            # Publié sous le compte rendu : pas besoin de renvoyer vers lui.
+            text = wr.dm_text(messages, start, end, suggestions=suggestions, thread_url=None,
+                              reason=draft.reason, extra_images=[*failed, *links])
+            try:
+                await self._send_package(target, text, prompt, filename, images)
+                statuses.append("publié dans le salon")
+            except discord.HTTPException as exc:
+                status = getattr(exc, "status", "?")
+                log.warning("Compte rendu hebdomadaire : mise à jour du Sheet non publiée dans le salon (HTTP %s)", status)
+                errors.append(f"mise à jour du Sheet non publiée dans le salon (HTTP {status})")
+                statuses.append(f"salon : HTTP {status}")
+        if recipients:
+            text = wr.dm_text(messages, start, end, suggestions=suggestions, thread_url=thread_url,
+                              reason=draft.reason, extra_images=[*failed, *links])
+            results = [await self._send_dm(user_id, text, prompt, filename, images) for user_id in recipients]
+            sent = sum(1 for r in results if r == "envoyé")
+            if sent == len(results):
+                statuses.append(f"envoyé ({sent})" if not in_channel else f"MP envoyé ({sent})")
+            else:
+                statuses.append(f"{sent}/{len(results)} MP envoyé(s) ; " + " ; ".join(r for r in results if r != "envoyé"))
+        return " ; ".join(statuses)
+
+    @staticmethod
+    async def _send_package(dest: discord.abc.Messageable, text: str, prompt: str, filename: str,
+                            images: list[tuple[str, bytes]]) -> None:
+        """Texte (fichier du prompt joint au dernier morceau) puis images, par lots."""
+        parts = wr.split_message(text)
+        for index, part in enumerate(parts):
+            last = index == len(parts) - 1
+            files = [discord.File(io.BytesIO(prompt.encode("utf-8")), filename=filename)] if last else []
+            await dest.send(part, files=files, allowed_mentions=NO_MENTIONS, suppress_embeds=True)
+        for batch in wr.batch_files([len(data) for _, data in images]):
+            await dest.send(files=[discord.File(io.BytesIO(images[i][1]), filename=images[i][0]) for i in batch],
+                            allowed_mentions=NO_MENTIONS)
 
     async def _send_dm(self, user_id: int, text: str, prompt: str, filename: str, images: list[tuple[str, bytes]]) -> str:
         try:
             user = self.bot.get_user(user_id) or await self.bot.fetch_user(user_id)
-            parts = wr.split_message(text)
-            for index, part in enumerate(parts):
-                last = index == len(parts) - 1
-                files = [discord.File(io.BytesIO(prompt.encode("utf-8")), filename=filename)] if last else []
-                await user.send(part, files=files, allowed_mentions=NO_MENTIONS, suppress_embeds=True)
-            for batch in wr.batch_files([len(data) for _, data in images]):
-                await user.send(files=[discord.File(io.BytesIO(images[i][1]), filename=images[i][0]) for i in batch])
+            await self._send_package(user, text, prompt, filename, images)
         except discord.Forbidden:
             log.warning("Compte rendu hebdomadaire : MP refusé par %s", user_id)
             return f"{user_id} : MP refusés"
@@ -379,8 +405,7 @@ class WeeklyReportRunner:
             ("Créneau", f"chaque {wr_day(s.weekly_reports_day)} à {s.weekly_reports_hour} h (heure de Paris)"),
             ("Lecture des messages", "intent Message Content demandé" if self.bot.intents.message_content
              else "impossible : intent Message Content non demandé"),
-            ("Messages privés", f"{len(s.weekly_reports_dm_user_ids)} destinataire(s)" if s.weekly_reports_dm_user_ids
-             else "aucun destinataire (WEEKLY_REPORTS_DM_USER_IDS)"),
+            ("Mise à jour du Sheet", _destination_label(s.weekly_reports_destination, s.weekly_reports_dm_user_ids)),
             ("IA", "locale" if self.bot.ai_router.for_task(wr.AI_TASK) else "aucune : compte rendu de secours"),
         ]
         if s.weekly_reports_enabled:
@@ -394,11 +419,18 @@ class WeeklyReportRunner:
                 started = wr.to_paris(wr.parse_utc(run.started_at)).strftime("%d/%m %H:%M")
                 detail = f"{run.status} · {run.message_count} msg, {run.image_count} img · IA : {run.ai_status or '-'}"
                 if run.dm_status:
-                    detail += f" · MP : {run.dm_status}"
+                    detail += f" · Sheet : {run.dm_status}"
                 if run.error:
                     detail += f" · {run.error[:150]}"
                 lines.append((f"Passage #{run.id} ({started}, {'auto' if run.trigger == 'auto' else 'manuel'})", detail))
         return lines
+
+
+def _destination_label(destination: str, recipients: tuple[int, ...]) -> str:
+    dm = f"{len(recipients)} destinataire(s) en MP" if recipients else ""
+    if destination == "salon":
+        return "dans le fil du compte rendu" + (f" + {dm}" if dm else "")
+    return dm or "aucun destinataire (WEEKLY_REPORTS_DM_USER_IDS ou WEEKLY_REPORTS_DESTINATION=salon)"
 
 
 def wr_day(day: int) -> str:

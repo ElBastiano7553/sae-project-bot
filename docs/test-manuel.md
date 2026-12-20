@@ -348,6 +348,9 @@ puis dans le `.env` : `WEEKLY_REPORTS_ENABLED=true`, `WEEKLY_REPORTS_DM_USER_IDS
 - [ ] Coller le prompt et les images dans une IA qui a accès au Sheet : elle propose les modifications avant d'écrire.
 - [ ] Relancer **Confirmer** aussitôt : « Aucun nouveau message », rien n'est publié.
 - [ ] MP fermés chez le destinataire : l'annonce et le fil sont publiés quand même ; l'état indique « MP refusés ».
+- [ ] 1.21.1, `WEEKLY_REPORTS_DESTINATION=salon` sans destinataire : dans le fil, après le compte rendu, les
+  suggestions (ou l'explication sans IA), le fichier `prompt-gdd-JJ-MM.txt` puis les images ; aucun MP ; l'état
+  `/admin action:comptes_rendus` indique « Mise à jour du Sheet : dans le fil du compte rendu » et « Sheet : publié dans le salon ».
 - [ ] Mettre `WEEKLY_REPORTS_DAY`/`HOUR` sur le créneau qui vient de passer, redémarrer : le passage a lieu dans les
   10 minutes (rattrapage), une seule fois.
 - [ ] `logs/bot.log` : aucun texte de message.
