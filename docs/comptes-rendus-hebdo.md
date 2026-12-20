@@ -14,7 +14,9 @@ Samae relit les nouveaux messages et prépare le travail de mise à jour de la b
    - avec l'**IA locale** (Ollama, tâche `hebdo`, jamais d'API externe) : points rangés par thème (zones et niveaux,
      personnages et ennemis, mécaniques, direction artistique, questions ouvertes, autres), auteur cité, rien
      d'inventé, mention « Brouillon généré par IA, à vérifier ». Les semaines longues sont découpées en morceaux
-     (contexte de 8 192 jetons) puis fusionnées ;
+     (contexte de 8 192 jetons), puis **fusionnées par le code** sous les mêmes titres (1.22.0, sans appel à
+     l'IA). Si le budget de 30 min est épuisé ou qu'un morceau échoue, **les parties déjà rédigées sont gardées** et
+     seuls les messages restants sont recopiés ; une réponse coupée par la limite de longueur est refusée ;
    - sans IA (`AI_PROVIDER=none`, moteur en panne, plus de 30 min de calcul, enregistrement vocal en cours) :
      **compte rendu de secours**, messages recopiés tels quels, regroupés par auteur puis par date ;
    - dans les deux cas, la liste des images (nom, auteur, lien du message), écrite par le code : l'IA ne lit pas
@@ -68,6 +70,15 @@ est publié dans le salon.
 - Jamais deux passages à la fois. Pas de passage automatique pendant un enregistrement vocal (il attend la fin).
 - Le point de reprise (dernier message lu) n'avance qu'une fois l'annonce publiée. Si l'annonce échoue, nouvel essai
   30 minutes plus tard, 3 essais au plus par créneau. Un MP qui échoue (MP fermés) est noté sans rien bloquer.
+- **IA injoignable au créneau** (1.22.0, Ollama arrêté) : le passage automatique est **reporté** de 30 min au lieu
+  de publier le secours, car le point de reprise avancerait et l'IA ne relirait jamais ces messages. Au dernier des
+  3 essais, le secours est publié. Un passage manuel publie le secours tout de suite.
+- **Suggestions pour le Google Sheet** (1.22.0) : réponse JSON imposée par un schéma. L'IA choisit une catégorie en
+  mots simples (idée, fonctionnalité, règle de jeu, interface, style visuel ou sonore, question ouverte, décision
+  annoncée) que Samae traduit en onglet (IDEAS, FEATURES, GAMEPLAY, UI_UX, ART_DIRECTION, OPEN_QUESTIONS,
+  DECISIONS) : avec les noms d'onglets, le modèle classait tout en DECISIONS (mesuré). 12 suggestions de 160
+  caractères au plus, revalidées par Samae (catégorie inconnue ou doublon écarté) ; une décision est toujours
+  marquée « (à confirmer par un admin) » ; 10 min au plus, sinon aucune suggestion.
 - La base garde seulement des identifiants, dates, compteurs et états (migration v20 : `weekly_report_checkpoints`,
   `weekly_report_runs`), jamais le texte des messages. Les journaux ne contiennent aucun texte de message.
 

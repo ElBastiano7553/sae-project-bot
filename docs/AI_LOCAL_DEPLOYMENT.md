@@ -103,6 +103,13 @@ inutilisables en l'état** : onglets inventés (`ZONES_ET_NIVEAUX`… au lieu de
 recopie du compte rendu, et réponse **coupée en pleine phrase** (limite de 900 jetons atteinte, coupure non
 détectée). À corriger avant de s'y fier ; le fichier `prompt-gdd` joint reste la voie fiable.
 
+**1.22.0, mesuré le 21/12/2026 sur le VPS** (même semaine fictive, code de la branche lancé dans un dossier d'essai,
+sans toucher au Samae en service) : compte rendu en 444 s (301 s la veille pour la même demande : la durée varie),
+la proposition de Bob est cette fois présentée comme une proposition ; suggestions en JSON imposé : **187 s,
+1 446 + 560 jetons, réponse complète**, 12 suggestions réparties sur 6 onglets. Reste une erreur de jugement (une
+proposition classée en décision), signalée par « à confirmer par un admin ». Avec 700 jetons de réponse au plus,
+le JSON était coupé (refusé proprement, aucune suggestion) : limite portée à 1 000.
+
 **Pas encore testé** (à faire, voir [test-manuel](test-manuel.md) § 1.20.0) : `/ia` depuis Discord et son temps de
 réponse réel, le comportement de `/ia` quand le délai est dépassé, le compte rendu hebdomadaire complet sur Discord,
 les comptes rendus de réunion par IA, le redémarrage du VPS.

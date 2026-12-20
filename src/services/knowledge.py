@@ -56,6 +56,18 @@ def terms(text: str) -> set[str]:
     return {w[:5] for w in words if w not in STOPWORDS}
 
 
+def tracker_passages(rows: Iterable) -> list[Passage]:
+    """Lignes du suivi importé (onglets du Google Sheet / classeur : FEATURES, DECISIONS…) en extraits : titre
+    « Suivi › ONGLET › clé · titre », puis les colonnes renseignées. ``rows`` : vues du suivi (sheet, key, title, data)."""
+    passages = []
+    for row in rows:
+        fields = [f"{name} : {' '.join(str(value).split())}" for name, value in row.data.items()
+                  if value not in (None, "") and str(value).strip()]
+        if fields:
+            passages.append(Passage(f"Suivi › {row.sheet} › {row.key} · {row.title}"[:200], "\n".join(fields)[:CHUNK_CHARS]))
+    return passages
+
+
 def load_passages(
     *,
     planning: Planning | None = None,
@@ -91,14 +103,24 @@ def load_passages(
     return [p for p in passages if p.text.strip()]
 
 
-def search(passages: list[Passage], question: str, limit: int = MAX_PASSAGES) -> list[Passage]:
+def min_score(wanted: set[str]) -> int:
+    """Score minimal d'un passage utile (1.22.0) : au moins 2 mots de la question (ou tous s'il n'y en a qu'un), et
+    au moins le tiers des mots. Un seul mot commun ramenait des extraits sans rapport, que l'IA lisait ~2 min pour
+    conclure qu'ils ne répondaient pas."""
+    return min(len(wanted), max(2, -(-len(wanted) // 3)))
+
+
+def search(passages: list[Passage], question: str, limit: int = MAX_PASSAGES, *, strict: bool = True) -> list[Passage]:
+    """Extraits classés par mots communs (un mot du titre compte double). ``strict`` : seuil de pertinence
+    (``min_score``) ; False pour un petit corpus déjà ciblé (comptes rendus de réunion)."""
     wanted = terms(question)
     if not wanted:
         return []
+    needed = min_score(wanted) if strict else 1
     scored = []
     for index, passage in enumerate(passages):
         score = len(wanted & terms(passage.text)) + 2 * len(wanted & terms(passage.source))
-        if score:
+        if score >= needed:
             scored.append((-score, index, passage))
     return [p for _, _, p in sorted(scored)[:limit]]
 

@@ -28,6 +28,16 @@ def test_search_ranks_by_shared_words():
     assert search(passages, "le la les") == []
 
 
+def test_search_ignores_passages_sharing_a_single_word():
+    """1.22.0 : un seul mot commun ne suffit plus (l'IA lisait ~2 min d'extraits hors sujet)."""
+    passages = [Passage("docs/commands.md › Réunions", "La commande /reunion garde l'historique des réunions."),
+                Passage("knowledge/lunasteh.md › Zones", "Le golem de lave garde la zone de lave du niveau 2.")]
+    found = search(passages, "Qui garde la zone de lave du golem ?")
+    assert [p.source for p in found] == ["knowledge/lunasteh.md › Zones"]
+    assert search(passages[:1], "Qui garde la zone de lave du golem ?") == []
+    assert search(passages[:1], "Qui garde la zone de lave du golem ?", strict=False) != []
+
+
 def test_real_project_files_load():
     passages = load_passages()
     assert any(p.source.startswith("README.md") for p in passages)

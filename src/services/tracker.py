@@ -236,6 +236,11 @@ class TrackerService:
             title = next((str(v) for v in row.data.values() if isinstance(v, str) and v.strip()), row.row_key)
         return RowView(row.sheet, row.row_key, title, status, row.data, row.origin)
 
+    def all_views(self) -> list[RowView]:
+        """Toutes les lignes du suivi (tous onglets), pour la recherche de /ia."""
+        info = self.info()
+        return [self.view(r, info.sheet(r.sheet) if info else None) for r in self.repo.all_rows()]
+
     def rows(self, sheet: str) -> list[RowView]:
         info = self.sheet_info(sheet)
         return [self.view(r, info) for r in self.repo.rows(sheet)]

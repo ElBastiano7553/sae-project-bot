@@ -254,6 +254,14 @@ class WeeklyReportRunner:
         skip = "enregistrement vocal en cours" if self.is_recording() else None
         draft = await self.writer.write(messages, skip_ai_reason=skip)
         self.repo.update_run(run_id, ai_status=draft.ai_status)
+        if draft.retryable and trigger == "auto" and slot is not None:
+            # Moteur d'IA arrêté ou injoignable : reporter plutôt que publier le secours, car le point de reprise
+            # avancerait et l'IA ne relirait jamais ces messages. Au dernier essai, le secours est publié.
+            failures, _ = self.repo.failed_attempts(guild.id, slot)
+            if failures + 1 < wr.MAX_AUTO_ATTEMPTS:
+                return self._fail(guild, channel.id, run_id, slot, trigger, actor_id,
+                                  f"IA locale injoignable : passage reporté de {wr.RETRY_MINUTES} min "
+                                  "(au dernier essai, le compte rendu de secours sera publié).")
 
         try:
             announce = await channel.send(wr.announcement_text(messages, period_start, now), allowed_mentions=NO_MENTIONS)

@@ -72,14 +72,25 @@ du modèle de secours. Le retirer : choisir un `AI_MODEL` qui ne le prend pas en
 
 Dans l'ordre :
 
-1. les fichiers `.md` et `.txt` du dossier `knowledge/` (voir `knowledge/README.md`) ;
-2. `config/planning.toml` ;
-3. `config/links.toml` (liens renseignés et liens manquants) ;
-4. les messages permanents (`content/messages/`) ;
-5. la documentation du bot (`README.md`, `docs/`).
+1. **le suivi importé** (1.22.0) : chaque ligne des onglets importés par `/suivi action:importer` (Google Sheet
+   partagé en lecture, `TRACKER_GOOGLE_SHEET`, ou classeur .xlsx), avec ses colonnes renseignées ;
+2. les fichiers `.md` et `.txt` du dossier `knowledge/` (voir `knowledge/README.md`) ;
+3. `config/planning.toml` ;
+4. `config/links.toml` (liens renseignés et liens manquants) ;
+5. les messages permanents (`content/messages/`) ;
+6. la documentation du bot (`README.md`, `docs/`).
 
 La recherche compte les mots communs entre la question et chaque passage (sans accents
-ni majuscules). Plus `knowledge/` est riche, meilleures sont les réponses.
+ni majuscules ; un mot du titre compte double). **Depuis 1.22.0, un passage n'est retenu que s'il partage au moins
+deux mots de la question (et au moins le tiers d'entre eux)** : sinon Samae répond tout de suite qu'aucun document
+n'en parle, **sans appeler l'IA**. Avant, un seul mot commun suffisait, et l'IA lisait près de 2 min d'extraits hors
+sujet (2 045 jetons mesurés le 20/12/2026) pour conclure qu'elle n'avait pas l'information.
+
+Plus le suivi et `knowledge/` sont riches, meilleures sont les réponses : sans eux, Samae ne sait rien du jeu.
+
+Limites (1.22.0) : réponse de 900 jetons au plus (≈ 3 min sur le CPU du serveur) ; au-delà de 13 min, file
+d'attente comprise, la demande est abandonnée avec un message clair (Discord n'accepte plus de réponse après
+15 min). Le classement de la demande n'appelle plus l'IA quand les règles sont sûres (réunion passée, état du projet).
 
 ## 4. Sécurité et confidentialité
 

@@ -681,4 +681,4 @@ def meeting_sources(meetings: MeetingService, minutes: AIMinutesRepository, guil
         passages.append(Passage(f"Réunion #{meeting.id} « {meeting.title} » ({report.date[:10]}) · compte rendu officiel", body))
     for m in minutes.approved(guild_id):
         passages.append(Passage(f"Réunion #{m.meeting_id} · compte rendu IA validé par {m.reviewed_by_name or '?'}", m.text))
-    return [(p.source, p.text[:3000]) for p in search(passages, question, limit=limit)]
+    return [(p.source, p.text[:3000]) for p in search(passages, question, limit=limit, strict=False)]

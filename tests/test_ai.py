@@ -214,3 +214,40 @@ async def test_anthropic_connection_error():
     client, _ = fake_client(anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com")))
     with pytest.raises(AIUnavailable, match="injoignable"):
         await AnthropicProvider("cle", client=client).complete("s", "t", max_tokens=100)
+
+
+# --- 1.22.0 : réponses bornées, échéance des interactions, suivi dans la recherche ---------------
+
+
+async def test_answers_are_bounded_to_fit_the_local_context(db):
+    from src.services.ai_assistant import MAX_TOKENS
+
+    provider = FakeProvider(["ok [1]"])
+    await assistant(db, provider).ask(7, "Quand est la démo ?", [Passage("s", "Démo le 12/11.")])
+    assert provider.calls[0][2] == MAX_TOKENS <= 1000  # 8192 jetons de contexte : place gardée pour les sources
+
+
+async def test_slow_answers_stop_before_the_discord_interaction_expires(db):
+    import asyncio
+
+    class Slow(FakeProvider):
+        async def complete(self, system, prompt, *, max_tokens):
+            await asyncio.sleep(1)
+            return await super().complete(system, prompt, max_tokens=max_tokens)
+
+    helper = assistant(db, Slow(["trop tard"]), deadline_seconds=0.05)
+    with pytest.raises(AIUnavailable, match="trop de temps"):
+        await helper.ask(7, "Quand est la démo ?", [Passage("s", "Démo le 12/11.")])
+    assert db.conn.execute("SELECT status FROM ai_requests").fetchone()["status"] == "error"
+
+
+def test_tracker_rows_become_searchable_passages():
+    from src.services.knowledge import search, tracker_passages
+
+    rows = [SimpleNamespace(sheet="DECISIONS", key="DEC-004", title="Moteur du jeu",
+                            data={"ID": "DEC-004", "Décision": "Le moteur retenu est Godot 4", "Statut": "VALIDÉ", "Vide": None}),
+            SimpleNamespace(sheet="FEATURES", key="FEAT-001", title="Grappin", data={})]
+    passages = tracker_passages(rows)
+    assert [p.source for p in passages] == ["Suivi › DECISIONS › DEC-004 · Moteur du jeu"]  # ligne vide ignorée
+    assert "Vide" not in passages[0].text
+    assert search(passages, "Quel moteur de jeu a été retenu ?")[0].source.startswith("Suivi › DECISIONS")
