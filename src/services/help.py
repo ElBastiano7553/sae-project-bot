@@ -189,6 +189,7 @@ HELP_ENTRIES: tuple[HelpEntry, ...] = (
     HelpEntry("suivi importer", "suivi", "Importe le classeur Excel du projet : aperçu, sauvegarde, confirmation ; l'original n'est jamais modifié.", "/suivi action:importer fichier:LUNASTEH.xlsx", admin=True),
     HelpEntry("suivi analyse", "suivi", "Rapport de structure du classeur importé : colonnes, formules, identifiants, statuts.", "/suivi action:analyse", admin=True),
     HelpEntry("suivi verifier", "suivi", "Vérifie le classeur (Google Sheet, fichier ou dernier import) : statuts, renvois, décisions, DASHBOARD ; ne modifie rien.", "/suivi action:verifier"),
+    HelpEntry("suivi google", "suivi", "Vérifie le Google Sheet tout de suite (importé seulement s'il a changé) et montre l'état de la synchronisation automatique.", "/suivi action:google", admin=True),
     HelpEntry("suivi synchroniser", "suivi", "Relit le dépôt GitHub (commits, PR) et propose EN COURS ou TERMINÉ pour les lignes citées ; un admin valide.", "/suivi action:synchroniser", admin=True),
     HelpEntry("suivi code", "suivi", "Commits et pull requests GitHub qui citent une ligne du suivi.", "/suivi action:code cle:FEAT-002"),
     HelpEntry("suivi enregistrer", "suivi", "Écrit les modifications validées dans le classeur local (sauvegarde avant ; rien si le fichier est ouvert ou a changé).", "/suivi action:enregistrer", admin=True),

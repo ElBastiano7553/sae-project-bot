@@ -24,9 +24,12 @@ from discord.ext import commands
 
 from src.ai import AIError
 from src.discord_bot.bot import SaeBot, require_team_space, send_error
+from src.discord_bot.conversation_ui import add_thread_button, proposal_embed, proposal_view
 from src.discord_bot.embeds import ai_answer_embed
+from src.discord_bot.permissions import is_bot_admin
 from src.gitlab.api import GitLabAPIError
-from src.services.ai_assistant import AIAssistant, QuotaExceeded
+from src.services.ai_assistant import AIAssistant, AssistantAnswer, QuotaExceeded
+from src.services.meetings import Actor
 from src.services.ai_intent import Intent, classify
 from src.services.history import PERIOD_LABELS, compute_stats, period_start
 from src.services.meeting_minutes import meeting_sources
@@ -126,7 +129,11 @@ class AICog(commands.Cog):
         except AIError as exc:
             await self._reply_error(interaction, exc)
             return
-        await interaction.followup.send(note, embed=ai_answer_embed(answer, title="Réponse", subject=question), ephemeral=True)
+        kwargs = {"embed": ai_answer_embed(answer, title="Réponse", subject=question), "ephemeral": True}
+        view = add_thread_button(self.bot, interaction, None)  # 1.24.0 : « Continuer dans un fil »
+        if view is not None:
+            kwargs["view"] = view
+        await interaction.followup.send(note, **kwargs)
 
     async def summary(self, interaction: discord.Interaction, periode: str | None = None, *, note: str | None = None) -> None:
         assistant = await self._assistant(interaction)
@@ -202,11 +209,16 @@ class AICog(commands.Cog):
             conversation = repo.open(thread.id, interaction.guild_id, interaction.user.id)
             message = await thread.send(self._waiting("discuter"), allowed_mentions=discord.AllowedMentions.none())
             if deferred:
+                follow = ("écrivez directement dans le fil pour continuer" if self.bot.conversation is not None
+                          else "relancez /ia dans le fil pour continuer")
                 await interaction.followup.send(f"🧭 Compris comme : **discussion**. Suite dans le fil {thread.mention} "
-                                                "(relancez /ia dans le fil pour continuer).", ephemeral=True)
+                                                f"({follow}).", ephemeral=True)
         else:
             await send_error(interaction, "Les discussions avec l'IA se font dans un salon textuel du serveur (Samae y ouvre un fil).",
                              title="Salon non pris en charge", tone="warning")
+            return
+        if self.bot.conversation is not None:  # 1.24.0 : même chemin que les messages du fil (contexte du projet)
+            await self._converse(interaction, conversation, message, question)
             return
         history = repo.history(conversation.id)
         last_edit = 0.0
@@ -229,6 +241,28 @@ class AICog(commands.Cog):
         repo.add(conversation.id, "assistant", answer.text)
         await message.edit(content=None, embed=ai_answer_embed(answer, title="Samae", subject=question),
                            allowed_mentions=discord.AllowedMentions.none())
+
+    async def _converse(self, interaction: discord.Interaction, conversation, message: discord.Message, question: str) -> None:
+        """Premier message d'une discussion /ia quand la conversation continue est active : Context Manager compris."""
+        user = interaction.user
+        admin = isinstance(user, discord.Member) and is_bot_admin(user, self.bot.settings.admin_role_name)
+        actor = Actor(user.id, (getattr(user, "display_name", None) or user.name)[:100], admin, interaction.guild_id)
+        try:
+            turn = await self.bot.conversation.handle(conversation, actor, interaction.id, question)
+        except AIError as exc:
+            await message.edit(content=f"⚠️ L'IA n'a pas pu répondre : {exc}", allowed_mentions=discord.AllowedMentions.none())
+            return
+        model = getattr(self.bot.assistant.provider_for("discuter"), "model", "")
+        answer = AssistantAnswer(turn.answer, model, turn.sources, (*turn.notes, *turn.warnings))
+        await message.edit(content=None, embed=ai_answer_embed(answer, title="Samae", subject=question),
+                           allowed_mentions=discord.AllowedMentions.none())
+        if turn.follow_up:
+            await message.channel.send(f"❓ {turn.follow_up}", allowed_mentions=discord.AllowedMentions.none())
+        if turn.proposal is not None:
+            panel = await message.channel.send(embed=proposal_embed(self.bot.conversation.describe(turn.proposal)),
+                                               view=proposal_view(turn.proposal.id, turn.proposal.status),
+                                               allowed_mentions=discord.AllowedMentions.none())
+            self.bot.conversation.memory.set_panel(turn.proposal.id, panel.id)
 
     async def meeting(self, interaction: discord.Interaction, question: str, *, note: str | None = None) -> None:
         assistant = await self._assistant(interaction)

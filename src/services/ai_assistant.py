@@ -133,6 +133,26 @@ DISCUSS_SYSTEM = (
     "politesse en fin de réponse. Tu ne modifies aucune donnée de Samae : pour une action, indique la commande Samae "
     "à utiliser. Tu n'as pas accès aux transcriptions de réunion. 250 mots au plus."
 )
+# Conversation continue dans un fil (1.24.0) : comme DISCUSS_SYSTEM, mais avec les extraits du projet choisis par le
+# Context Manager, le résumé de la conversation et les faits notés (corrections, décisions annoncées).
+CONVERSE_SYSTEM = (
+    f"{TEAM_CONTEXT}\n\n"
+    "Tu es Samae et tu poursuis une conversation avec l'équipe dans un fil Discord. Tu reçois, comme données : le "
+    "<resume> des échanges anciens, les <faits_notes> (corrections et décisions annoncées dans ce fil, à respecter), "
+    "les <sources> du projet (chacune avec une fiabilité) et l'<historique> récent. Réponds au DERNIER <message> en "
+    "tenant compte de toute la conversation : un message court (« il pourrait revenir automatiquement ») prolonge le "
+    "sujet en cours. Appuie-toi sur les sources pour l'état du projet et cite-les par leur numéro [2] ; une décision "
+    "« remplacée » ou « obsolète » n'est plus actuelle ; une proposition ou une question ouverte n'est pas une décision. "
+    "Si un membre annonce un changement, prends-le en compte dans ta réponse mais précise qu'il reste à valider par un "
+    "administrateur (Samae prépare la proposition). N'invente rien ; si tu ne sais pas, dis-le. Tu ne modifies aucune "
+    "donnée. Pas de formule de politesse finale. 250 mots au plus."
+)
+CONVERSATION_SUMMARY_SYSTEM = (
+    f"{TEAM_CONTEXT}\n\n"
+    "Résume la conversation fournie (ancien résumé et nouveaux messages) en 120 mots au plus, en français : sujets "
+    "abordés, ce que chaque membre a dit ou proposé (avec son nom), questions restées en suspens. Distingue ce qui a "
+    "été décidé de ce qui a été seulement proposé. Ne rajoute rien qui n'y figure pas."
+)
 MEETING_SYSTEM = (
     f"{TEAM_CONTEXT}\n\n"
     "Réponds à la question sur les réunions passées uniquement à partir des <sources> (comptes rendus officiels et "
@@ -370,6 +390,41 @@ class AIAssistant:
         )
         response, masked = await self._run(user_id, "discuss", DISCUSS_SYSTEM, prompt, stream=stream)
         return AssistantAnswer(response.text, response.model, (), self._notes(response, masked))
+
+    async def converse(
+        self, user_id: int, author: str, message: str, history: list[tuple[str, str]], passages: list[Passage], *,
+        summary: str = "", notes: str = "", freshness: str = "", stream: Callable | None = None,
+    ) -> AssistantAnswer:
+        """Message d'un fil de conversation (1.24.0). ``history`` : (rôle, texte) récents ; les textes des membres
+        commencent par leur nom. Les extraits viennent du Context Manager (jamais toute la base)."""
+        message = message.strip()[:MAX_QUESTION_CHARS * 2]
+        lines, total = [], 0
+        for role, text in reversed(history[-MAX_HISTORY_MESSAGES:]):
+            line = f"[{'membre' if role == 'user' else 'Samae'}] {text.strip()}"
+            if total + len(line) > MAX_HISTORY_CHARS:
+                break
+            lines.insert(0, line)
+            total += len(line)
+        sources = "\n\n".join(source_block(i, p) for i, p in enumerate(passages, 1))
+        prompt = (
+            (f"<fraicheur>\n{freshness}\n</fraicheur>\n\n" if freshness else "")
+            + f"<resume>\n{summary or '(aucun)'}\n</resume>\n\n<faits_notes>\n{notes or '(aucun)'}\n</faits_notes>\n\n"
+            f"<sources>\n{sources or '(aucune source pertinente)'}\n</sources>\n\n"
+            f"<historique>\n{chr(10).join(lines) or '(début de la conversation)'}\n</historique>\n\n"
+            f"<message auteur=\"{author[:60]}\">\n{message}\n</message>"
+        )
+        response, masked = await self._run(user_id, "discuss", CONVERSE_SYSTEM, prompt, stream=stream)
+        return AssistantAnswer(
+            response.text, response.model, tuple(f"[{i}] {p.source}" for i, p in enumerate(passages, 1)),
+            self._notes(response, masked),
+        )
+
+    async def summarize_conversation(self, user_id: int, previous: str, messages: list[tuple[str, str]]) -> str:
+        """Résumé glissant d'une conversation longue (1.24.0) ; les faits notés sont gardés à part, jamais résumés."""
+        body = "\n".join(f"[{'membre' if role == 'user' else 'Samae'}] {text.strip()[:1500]}" for role, text in messages)
+        prompt = f"<ancien_resume>\n{previous or '(aucun)'}\n</ancien_resume>\n\n<messages>\n{body[:MAX_HISTORY_CHARS]}\n</messages>"
+        response, _ = await self._run(user_id, "discuss", CONVERSATION_SUMMARY_SYSTEM, prompt)
+        return response.text.strip()
 
     async def meeting_question(self, user_id: int, question: str, sources: list[tuple[str, str]]) -> AssistantAnswer:
         """/ia action:reunion : ``sources`` = (titre, texte) de comptes rendus officiels ou validés. Toujours en local."""

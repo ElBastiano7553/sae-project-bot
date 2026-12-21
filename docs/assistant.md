@@ -30,7 +30,9 @@ Règles :
 - **Lecture automatique, écriture validée.** `/samae` ne modifie jamais rien lui-même : l'ajout d'idée
   passe par le formulaire `/idee action:proposer`, les changements du suivi par une proposition validée par un
   administrateur (`/suivi action:valider`), les décisions par `/debat action:confirmer`.
-- Samae **ne lit pas les messages des salons** (pas d'intent « Message Content », privilégié) : le
+- Samae **ne lit pas les messages des salons**. Exceptions, avec l'intent « Message Content » : le salon
+  #comptes-rendus si le compte rendu hebdomadaire est activé, et les fils de conversation **qu'il a ouverts** si
+  `AI_THREADS_ENABLED=true` ([conversation.md](conversation.md)). Le
   « résumé de la semaine » porte sur ce qui est enregistré dans Samae (réunions, décisions, idées,
   débats), pas sur les conversations.
 - Option `ASSISTANT_ON_MENTION=true` : répondre aussi quand on mentionne `@Samae` (serveur principal

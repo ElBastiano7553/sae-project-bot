@@ -778,6 +778,50 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX member_profile_history_user ON member_profile_history (user_id, id);
     """,
+    # v22 (1.24.0, conversation continue dans un fil et propositions de modification du suivi, docs/conversation.md).
+    # Création seulement. ai_thread_messages : chaque message d'un fil n'est traité qu'une fois (clé = id Discord).
+    # ai_conversation_state : résumé et faits notés d'une conversation longue. ai_proposals : propositions préparées
+    # par l'IA (lot de modifications du suivi), validées ou refusées par un administrateur ; jamais supprimées.
+    """
+    CREATE TABLE ai_thread_messages (
+        message_id      INTEGER PRIMARY KEY,
+        conversation_id INTEGER NOT NULL REFERENCES ai_conversations (id),
+        author_id       INTEGER NOT NULL,
+        status          TEXT    NOT NULL DEFAULT 'en_cours' CHECK (status IN ('en_cours', 'repondu', 'erreur', 'ignore')),
+        received_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE ai_conversation_state (
+        conversation_id  INTEGER PRIMARY KEY REFERENCES ai_conversations (id),
+        summary          TEXT    NOT NULL DEFAULT '',
+        notes            TEXT    NOT NULL DEFAULT '',
+        summarized_upto  INTEGER NOT NULL DEFAULT 0,
+        updated_at       TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE ai_proposals (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        guild_id          INTEGER,
+        thread_id         INTEGER NOT NULL,
+        source_message_id INTEGER NOT NULL,
+        informant_id      INTEGER NOT NULL,
+        informant_name    TEXT    NOT NULL DEFAULT '',
+        category          TEXT    NOT NULL,
+        summary           TEXT    NOT NULL DEFAULT '',
+        current_text      TEXT    NOT NULL DEFAULT '',
+        new_text          TEXT    NOT NULL DEFAULT '',
+        change_ids        TEXT    NOT NULL DEFAULT '[]',
+        status            TEXT    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'clarify')),
+        decided_by        INTEGER,
+        decider           TEXT,
+        decided_at        TEXT,
+        decision_note     TEXT    NOT NULL DEFAULT '',
+        sheet_write       TEXT    NOT NULL DEFAULT 'non_ecrite'
+                                  CHECK (sheet_write IN ('non_ecrite', 'ecrite', 'reportee_a_la_main')),
+        panel_message_id  INTEGER,
+        created_at        TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX ai_proposals_status ON ai_proposals (status, id);
+    CREATE INDEX ai_proposals_thread ON ai_proposals (thread_id, id);
+    """,
 ]
 
 

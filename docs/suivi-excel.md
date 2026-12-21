@@ -8,6 +8,29 @@ ART_DIRECTION 3, OPEN_QUESTIONS 18, CHANGELOG 24, DASHBOARD 34), sauvegarde de l
 L'import depuis Discord par le Google Sheet échouait jusqu'à la 1.23.0 (« Classeur illisible (BadZipFile) » :
 fichier lu tronqué) ; l'import du 21/12 a été fait avec le même code d'import, à partir d'une copie téléchargée.
 
+## Synchronisation automatique (1.24.0)
+
+Avec `TRACKER_GOOGLE_SHEET` configuré, Samae vérifie le Google Sheet toutes les `TRACKER_SYNC_MINUTES` (10 par
+défaut ; `0` la désactive). Le Google Sheet reste la source de vérité ; la copie locale accélère les réponses.
+
+- **Détection** : l'export .xlsx complet est téléchargé et lu ; l'**empreinte SHA-256 de son contenu** (lignes,
+  en-têtes, formules, listes de statuts) est comparée à celle de la dernière version importée. Identique : rien
+  n'est réimporté ni recalculé (le résultat « inchangé » est noté). L'empreinte du fichier lui-même ne sert pas :
+  Google produit un fichier différent à chaque export (constaté le 21/12/2026).
+- **Changement** : le fichier est lu hors de la boucle Discord, puis importé dans une transaction par le même code
+  que `/suivi action:importer` (sauvegarde de la base avant, jamais de suppression, lignes modifiées par Samae
+  gardées). Le Context Manager lit aussitôt les nouvelles lignes.
+- **Erreurs** : réseau, Google indisponible, fichier tronqué ou illisible : refusés **avant** toute écriture, la
+  dernière copie valide reste utilisée. Après un échec, l'attente double (10, 20, 40 min…, au plus 1 h) et revient
+  à 10 min dès qu'une vérification réussit. Une seule synchronisation à la fois (verrou).
+- **Fraîcheur** : sans vérification réussie depuis plus d'une heure, les réponses dans les fils de conversation
+  préviennent que les informations ne sont peut-être pas à jour. Le journal note la version des données utilisée
+  à chaque sélection du Context Manager (`Context Manager : suivi version …, synchronisé le …`).
+- **Propositions validées pas encore dans le Sheet** (conversation, [conversation.md](conversation.md)) : leurs
+  lignes gardent la version Samae ; une fois reportées à la main dans le Sheet, elles sont reconnues.
+- **État** : `/suivi action:google` (admins) vérifie tout de suite et affiche la dernière vérification réussie,
+  le dernier import, l'empreinte, le nombre de lignes, les échecs et l'accès (lecture seule).
+
 ## Écrire dans le Google Sheet
 
 Samae **lit** le Google Sheet (export public) et ne peut rien y écrire. Les modifications du 21/12/2026 (DEC-002 à
@@ -19,7 +42,8 @@ Pour que Samae écrive lui-même (par exemple appliquer une proposition validée
 1. un projet Google Cloud avec l'API Google Sheets activée (gratuit) ;
 2. un **compte de service** et sa clé JSON, déposée sur le serveur seulement (jamais dans Git), chemin dans `.env` ;
 3. partager le Google Sheet en **éditeur** avec l'adresse du compte de service ;
-4. du code d'écriture (bibliothèque Google ou API REST) : non écrit à ce jour.
+4. du code d'écriture (bibliothèque Google ou API REST) : prévu en 1.25.0 ; la 1.24.0 prépare les propositions
+   validées (`ai_proposals`, `sheet_write = non_ecrite`) que ce code écrira.
 
 Tant que ce n'est pas fait, le chemin validé reste : proposition dans Samae, validation par un administrateur,
 puis report dans le Google Sheet par un humain (ou par Claude à sa demande).

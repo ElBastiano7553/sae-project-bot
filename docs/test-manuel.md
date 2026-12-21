@@ -328,6 +328,31 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
 
 
+## 1.24.0 : synchronisation du Google Sheet, conversation dans un fil, propositions
+
+Avant : `AI_THREADS_ENABLED=true` dans `.env`, intent « Message Content » coché sur le portail, `AI_MINUTES_ENABLED`
+toujours `false`. Faire les essais dans un salon de test, sur une ligne fictive, puis refuser la proposition.
+
+- [ ] Journal au démarrage : pas d'erreur ; après environ 30 s, `Synchronisation du suivi : importé…` ou une
+      vérification « inchangé ».
+- [ ] `/suivi action:google` (admin) : « Google Sheet inchangé… », dernière vérification à l'instant, empreinte,
+      accès « lecture seule ». Un membre non admin est refusé.
+- [ ] Modifier une cellule de test dans le Google Sheet, puis `/suivi action:google` : « importé : 0 nouvelle(s),
+      1 modifiée(s) ». Remettre la cellule.
+- [ ] `/ia demande:Quelle est la mécanique de notre arme ?` : la réponse porte le bouton « Continuer dans un fil ».
+      Un autre membre ne peut pas l'utiliser.
+- [ ] Le bouton ouvre un fil avec la question et la réponse ; écrire « elle pourrait revenir automatiquement »
+      sans `/ia` : Samae répond sur l'arme.
+- [ ] Deux membres dans deux fils en même temps : réponses dans le bon fil, chacun avec son historique.
+- [ ] Un message d'un autre bot ou dans un fil ouvert par un membre : aucune réponse.
+- [ ] « C'est juste une idée : un couteau aimanté » : proposition d'**idée** (IDEAS), pas de décision.
+- [ ] « On a décidé en réunion que l'arme serait un couteau lançable » : panneau avec ancienne et nouvelle valeur
+      (décision ACTIVE → REMPLACÉE, nouveau numéro, questions résolues). Rien n'a changé dans `/suivi action:decisions`.
+- [ ] Un membre non admin clique sur Valider : refusé. Un admin clique sur **Refuser** (motif) : état « refusée »,
+      suivi inchangé. Un second clic : « déjà traitée ».
+- [ ] Message ambigu (« maintenant c'est un arc ») : Samae demande une précision, pas de proposition.
+- [ ] « Mes dispos changent » : rien dans le suivi, renvoi vers `/profil`.
+
 ## 1.23.1 : filtre par sujet
 
 - [ ] `/ia demande:Quelles sont les questions ouvertes sur l'arme du joueur ?` : titre « Questions ouvertes sur « arme » (4) »
