@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 
 import pytest
@@ -206,6 +207,26 @@ async def test_download_returns_the_xlsx():
 
     async def export(request):
         return web.Response(body=data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    server = await _serve(export)
+    try:
+        assert await download_xlsx(SHEET_ID, url=str(server.make_url("/export"))) == data
+    finally:
+        await server.close()
+
+
+async def test_download_reads_a_workbook_sent_in_several_chunks():
+    """1.23.0 : ``StreamReader.read(n)`` rend au plus n octets ; un vrai classeur (288 Kio) arrive en morceaux."""
+    data = fixture.xlsx() + b"\0" * 300_000  # octets en trop après le zip : seule la longueur compte ici
+
+    async def export(request):
+        response = web.StreamResponse(headers={"Content-Type": "application/octet-stream"})
+        await response.prepare(request)
+        for start in range(0, len(data), 8_192):
+            await response.write(data[start:start + 8_192])
+            await asyncio.sleep(0)
+        await response.write_eof()
+        return response
 
     server = await _serve(export)
     try:

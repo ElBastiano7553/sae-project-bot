@@ -16,6 +16,7 @@ import re
 
 import aiohttp
 
+from src.http_body import read_limited
 from src.tracker.workbook import MAX_WORKBOOK_BYTES
 
 EXPORT_URL = "https://docs.google.com/spreadsheets/d/{id}/export?format=xlsx"
@@ -61,7 +62,7 @@ async def download_xlsx(value: str, *, url: str | None = None, timeout: float = 
                     raise GoogleSheetError(f"Google a répondu HTTP {response.status} : réessayez plus tard.")
                 if response.content_length and response.content_length > MAX_WORKBOOK_BYTES:
                     raise GoogleSheetError("Classeur trop gros pour être vérifié.")
-                data = await response.content.read(MAX_WORKBOOK_BYTES + 1)
+                data = await read_limited(response, MAX_WORKBOOK_BYTES)
     except (aiohttp.ClientError, TimeoutError) as exc:
         raise GoogleSheetError(f"Google Sheets injoignable ({type(exc).__name__}) : réessayez plus tard.") from exc
     if len(data) > MAX_WORKBOOK_BYTES:

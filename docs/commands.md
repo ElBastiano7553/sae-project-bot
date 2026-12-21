@@ -193,6 +193,8 @@ Guides : [suivi-excel.md](suivi-excel.md) et [assistant.md](assistant.md).
 | `/suivi action:code cle` | tous | Commits qui citent une ligne du suivi, par exemple `FEAT-002` (1.15.0). |
 | `/suivi action:valider proposition` | admins | Applique une proposition (sauvegarde puis confirmation). |
 | `/suivi action:refuser proposition` | admin ou auteur | Refuse une proposition. |
+| `/profil action:voir` · `equipe` · `modifier` · `historique` | tous (chacun ne voit que ce qui lui est permis) | profil d'un membre : rôle, responsabilités, missions ; vos compétences, intérêts et disponibilités ([guide](profils.md)) |
+| `/profil action:definir` | admins | rôle, statut du rôle, responsabilités ou missions d'un membre (historisé) |
 | `/samae demande` | tous | Questions sur le projet (bilan, fonctionnalités restantes, décisions, préparer une réunion…) ; ne modifie jamais rien sans validation. |
 
 ## Configuration depuis Discord : `/setup` (1.12.0, admins de CE serveur)

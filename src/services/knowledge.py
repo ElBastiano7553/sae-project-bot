@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from src.config import PROJECT_ROOT, LinkCatalog, Planning
@@ -27,6 +27,13 @@ from src.services.content import MessageTemplate
 
 KNOWLEDGE_DIR = PROJECT_ROOT / "knowledge"
 DOCS = (PROJECT_ROOT / "README.md", *sorted((PROJECT_ROOT / "docs").glob("*.md")))
+# Mémoire du projet (1.23.0) : faits, décisions et questions tenus à jour par l'équipe, avec leur statut.
+PROJECT_MEMORY_DIR = PROJECT_ROOT / "docs" / "project-memory"
+# Onglets du suivi : le DASHBOARD n'est que des calculs (jamais une source) ; le CHANGELOG ne sert qu'aux
+# questions sur l'historique (il répète les autres onglets et prenait la place des vraies réponses).
+SKIPPED_SHEETS = {"DASHBOARD"}
+HISTORY_SHEETS = {"CHANGELOG"}
+SHEET_PRIORITY = {"DECISIONS": 3}
 CHUNK_CHARS = 1500
 MAX_FILE_BYTES = 200_000
 MAX_PASSAGES = 6
@@ -43,6 +50,10 @@ STOPWORDS = set(
 class Passage:
     source: str  # ex. « knowledge/sujet.md › Rendu final »
     text: str
+    # 1.23.0 (Context Manager) : fiabilité montrée à l'IA (« décision validée », « proposition non validée »…) et
+    # priorité de sélection (0 : seulement si la question le demande, ex. l'historique ; 3 : décisions).
+    reliability: str = ""
+    priority: int = 1
 
 
 def normalize(text: str) -> str:
@@ -56,15 +67,44 @@ def terms(text: str) -> set[str]:
     return {w[:5] for w in words if w not in STOPWORDS}
 
 
+def tracker_reliability(sheet: str, status: str) -> str:
+    """Fiabilité d'une ligne du suivi, d'après son onglet et son statut (jamais devinée au-delà)."""
+    value = " ".join((status or "").split()).upper()
+    if sheet == "DECISIONS":
+        return {"ACTIVE": "décision validée", "REMPLACÉE": "obsolète (décision remplacée)",
+                "ANNULÉE": "obsolète (décision annulée)"}.get(value, "décision (état à vérifier)")
+    if sheet == "OPEN_QUESTIONS":
+        return {"RÉSOLUE": "question résolue", "ABANDONNÉE": "obsolète (question abandonnée)"}.get(value, "question ouverte")
+    if sheet in HISTORY_SHEETS:
+        return "historique des modifications"
+    if value in ("VALIDÉ", "EN COURS", "TERMINÉ"):
+        return f"validé par l'équipe ({value.lower()})"
+    if value == "ABANDONNÉ":
+        return "obsolète (abandonné)"
+    if value:
+        return f"proposition non validée ({value.lower()})"
+    return "statut non renseigné"
+
+
 def tracker_passages(rows: Iterable) -> list[Passage]:
     """Lignes du suivi importé (onglets du Google Sheet / classeur : FEATURES, DECISIONS…) en extraits : titre
-    « Suivi › ONGLET › clé · titre », puis les colonnes renseignées. ``rows`` : vues du suivi (sheet, key, title, data)."""
+    « Suivi › ONGLET › clé · titre », puis les colonnes renseignées. ``rows`` : vues du suivi (sheet, key, title,
+    status, data). Depuis 1.23.0 : fiabilité d'après le statut, DASHBOARD ignoré, CHANGELOG en dernier recours."""
     passages = []
     for row in rows:
+        if row.sheet in SKIPPED_SHEETS:
+            continue
         fields = [f"{name} : {' '.join(str(value).split())}" for name, value in row.data.items()
                   if value not in (None, "") and str(value).strip()]
-        if fields:
-            passages.append(Passage(f"Suivi › {row.sheet} › {row.key} · {row.title}"[:200], "\n".join(fields)[:CHUNK_CHARS]))
+        if not fields:
+            continue
+        reliability = tracker_reliability(row.sheet, getattr(row, "status", ""))
+        if row.sheet in HISTORY_SHEETS or reliability.startswith("obsolète"):
+            priority = 0
+        else:
+            priority = SHEET_PRIORITY.get(row.sheet, 2)
+        passages.append(Passage(f"Suivi › {row.sheet} › {row.key} · {row.title}"[:200], "\n".join(fields)[:CHUNK_CHARS],
+                                reliability=reliability, priority=priority))
     return passages
 
 
@@ -75,6 +115,7 @@ def load_passages(
     templates: Iterable[MessageTemplate] = (),
     knowledge_dir: Path = KNOWLEDGE_DIR,
     docs: Iterable[Path] = DOCS,
+    memory_dir: Path | None = None,
     root: Path = PROJECT_ROOT,
 ) -> list[Passage]:
     passages: list[Passage] = []
@@ -82,6 +123,11 @@ def load_passages(
         for path in sorted([*knowledge_dir.glob("*.md"), *knowledge_dir.glob("*.txt")]):
             if path.name.upper() != "README.MD":  # le mode d'emploi du dossier n'est pas une source
                 passages.extend(_file_passages(path, root))
+    if memory_dir is not None and memory_dir.is_dir():
+        for path in sorted(memory_dir.glob("*.md")):
+            if path.name.upper() != "README.MD":
+                passages.extend(replace(p, reliability="mémoire du projet (statut indiqué dans le texte)", priority=2)
+                                for p in _file_passages(path, root))
     if planning is not None:
         lines = [f"- {d.date:%d/%m/%Y} : {d.title}" + (f" ({d.details})" if d.details else "") for d in planning.deadlines]
         lines += [f"- étape : {s.title}" + (f" (responsable : {s.owner})" if s.owner else "") for s in planning.next_steps]
@@ -110,19 +156,25 @@ def min_score(wanted: set[str]) -> int:
     return min(len(wanted), max(2, -(-len(wanted) // 3)))
 
 
-def search(passages: list[Passage], question: str, limit: int = MAX_PASSAGES, *, strict: bool = True) -> list[Passage]:
-    """Extraits classés par mots communs (un mot du titre compte double). ``strict`` : seuil de pertinence
-    (``min_score``) ; False pour un petit corpus déjà ciblé (comptes rendus de réunion)."""
+def scored(passages: list[Passage], question: str, *, strict: bool = True) -> list[tuple[int, Passage]]:
+    """(score, extrait) des extraits assez pertinents, du plus pertinent au moins pertinent (ordre d'origine à
+    égalité). Score : mots communs, un mot du titre compte double."""
     wanted = terms(question)
     if not wanted:
         return []
     needed = min_score(wanted) if strict else 1
-    scored = []
+    found = []
     for index, passage in enumerate(passages):
         score = len(wanted & terms(passage.text)) + 2 * len(wanted & terms(passage.source))
         if score >= needed:
-            scored.append((-score, index, passage))
-    return [p for _, _, p in sorted(scored)[:limit]]
+            found.append((-score, index, passage))
+    return [(-negative, p) for negative, _, p in sorted(found, key=lambda item: item[:2])]
+
+
+def search(passages: list[Passage], question: str, limit: int = MAX_PASSAGES, *, strict: bool = True) -> list[Passage]:
+    """Extraits classés par mots communs (un mot du titre compte double). ``strict`` : seuil de pertinence
+    (``min_score``) ; False pour un petit corpus déjà ciblé (comptes rendus de réunion)."""
+    return [p for _, p in scored(passages, question, strict=strict)[:limit]]
 
 
 def _file_passages(path: Path, root: Path) -> list[Passage]:

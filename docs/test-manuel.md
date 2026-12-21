@@ -328,6 +328,25 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
 
 
+## 1.23.0 : mémoire du projet, profils, Context Manager
+
+Après le déploiement (le vocabulaire `data/ai/tokenizer.json` est déposé) :
+
+- [ ] Journal au démarrage : aucune erreur ; à la première question, une ligne `Contexte question : … jetons (exact)`.
+- [ ] `/ia demande:Quel est le moteur du jeu ?` : « Pygame », citant DEC-002 ; trace avec `DECISIONS 1`.
+- [ ] `/ia demande:Quelles sont les questions ouvertes sur l'arme du joueur ?` : Q-009, Q-010 et Q-018, sans
+      ligne du CHANGELOG dans les sources ; FEAT-010 présentée comme une proposition, pas une décision.
+- [ ] `/ia demande:Qu'est-ce qui a été modifié dans le suivi le 21/12 ?` : cette fois le CHANGELOG est lu.
+- [ ] `/samae demande:Quelles décisions avons-nous prises ?` : DEC-001 à DEC-006.
+- [ ] `/profil action:voir` (chacun) : son profil ; `/profil action:equipe` : 5 membres, 3 rôles « à confirmer ».
+- [ ] `/profil action:modifier champ:disponibilites valeur:…` puis un autre membre fait `/profil action:voir membre:@…` :
+      les disponibilités n'apparaissent pas (« champs privés »).
+- [ ] Membre non admin : `/profil action:definir` refusé ; admin : `/profil action:modifier champ:role` refusé
+      (champ officiel), `/profil action:definir champ:competences` refusé (champ déclaré).
+- [ ] `/suivi action:importer` sans fichier (Google Sheet) : aperçu affiché, plus d'erreur BadZipFile.
+- [ ] Ollama arrêté (`screen -S ollama -X quit`, relancé par la crontab sous 5 min) : `/ia` répond par un message
+      d'indisponibilité clair, le reste du bot fonctionne.
+
 ## 1.21.0 : compte rendu hebdomadaire de #comptes-rendus
 
 Préparation (serveur de test, bot de test) : « Message Content Intent » activé dans le portail développeur du bot,

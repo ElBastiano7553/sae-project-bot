@@ -11,6 +11,7 @@ import os
 import signal
 import threading
 from dataclasses import asdict
+from pathlib import Path
 
 import discord
 from discord import app_commands
@@ -19,6 +20,7 @@ from discord.ext import commands
 from src.ai import build_router
 from src.ai.gate import InferenceGate
 from src.config import ConfigError, Settings, load_link_catalog, load_planning, load_server_layout, secret_values
+from src.config.base import PROJECT_ROOT
 from src.database import (
     AdminActionRepository,
     AIRequestRepository,
@@ -69,6 +71,9 @@ from src.services.meetings import MeetingService
 from src.services.project_assistant import ProjectAssistant
 from src.services.repo_sync import RepoSyncService
 from src.services.tracker import DECISIONS, TrackerError, TrackerService
+from src.database.profiles import ProfileRepository
+from src.services.context_manager import ContextManager, TokenCounter
+from src.services.profiles import ProfileService
 from src.services.dashboard import DASHBOARD_KEY, collect_dashboard, dashboard_fields
 from src.services.monitoring import ErrorRecord, InteractionStats, RecentErrors
 from src.services.permanent_messages import PermanentMessageService, SyncAction
@@ -98,7 +103,7 @@ TEAM_SPACE_GUILD_KEY = "team_space_guild_id"
 # Commandes de l'espace d'équipe : elles lisent ou modifient des données d'UN seul serveur (messages
 # permanents, structure, projet GitLab du .env, documents de l'équipe). Elles ne sont envoyées à Discord
 # que pour le serveur principal ; partout ailleurs, elles n'apparaissent pas.
-HOME_ONLY_COMMANDS = ("admin", "refonte", "ia", "activite", "roles", "suivi", "samae")
+HOME_ONLY_COMMANDS = ("admin", "refonte", "ia", "activite", "roles", "suivi", "samae", "profil")
 EXTENSIONS = (
     "src.discord_bot.cogs.general",
     "src.discord_bot.cogs.activity",
@@ -112,6 +117,7 @@ EXTENSIONS = (
     "src.discord_bot.cogs.ideas",
     "src.discord_bot.cogs.tracker",
     "src.discord_bot.cogs.assistant",
+    "src.discord_bot.cogs.profiles",
 )
 # Délai avant de recréer un message permanent supprimé (regroupe les suppressions en rafale).
 RECREATE_DELAY_SECONDS = 5.0
@@ -166,6 +172,11 @@ class SaeBot(commands.Bot):
         # Suivi du projet (classeur Excel) : fichiers dans <dossier de la base>/tracker, sauvegardes dans backups/suivi.
         self.tracker = TrackerService(database, settings.database_path.parent / "tracker", backup_dir=settings.backup_dir,
                                       workbook_path=settings.tracker_workbook_path or None)
+        # Profils des membres et Context Manager (1.23.0) : ce que l'IA lit est choisi dans un budget de jetons.
+        self.profiles = ProfileService(ProfileRepository(database))
+        tokenizer = Path(settings.ai_tokenizer_path)
+        self.context = ContextManager(TokenCounter(tokenizer if tokenizer.is_absolute() else PROJECT_ROOT / tokenizer),
+                                      settings.ai_context_tokens)
         # Synchronisation du suivi avec le dépôt du jeu (1.15.0) : le dépôt Git local (GAME_REPO_PATH, sans Internet) ;
         # à défaut, et seulement à la demande, l'API GitHub (GITHUB_SYNC_REPOSITORY). Jamais de GitHub implicite.
         self.repo_sync = RepoSyncService(
@@ -300,6 +311,8 @@ class SaeBot(commands.Bot):
         self._install_signal_handlers()
         self.purge_history()
         self._background.append(asyncio.create_task(self._heartbeat_loop(), name="heartbeat"))
+        if self.assistant is not None:  # vocabulaire du modèle chargé une fois, hors de la boucle (~1 s)
+            self._background.append(asyncio.create_task(asyncio.to_thread(self.context.counter.load), name="vocabulaire"))
         if self.settings.backup_interval_hours:
             self._background.append(asyncio.create_task(self._backup_loop(), name="backups"))
         for extension in EXTENSIONS:
@@ -1157,8 +1170,14 @@ class SaeBot(commands.Bot):
         """Connexion GitLab terminée dans le navigateur (pas d'interaction Discord) : notée au nom de la personne."""
         self.admin_log.record(user_id, f"{user_id} (via GitLab)", "projet configurer", str(project_id), "gitlab, secret remplacé" if replaced else "gitlab")
 
-    def knowledge_passages(self, question: str) -> list:
-        return _knowledge_passages(question, self.tracker)
+    def knowledge_passages(self, question: str, user_id: int | None = None) -> list:
+        """Extraits pour /ia et /samae, choisis par le Context Manager (profil de la personne compris si utile)."""
+        try:
+            pinned = self.profiles.context_passages(question, user_id)
+        except Exception:  # un profil illisible ne doit pas empêcher la réponse
+            log.exception("Profils illisibles pour l'assistant")
+            pinned = []
+        return _knowledge_passages(question, self.tracker, context=self.context, pinned=pinned)
 
     def record_admin_action(self, interaction: discord.Interaction, action: str, target: str = "", outcome: str = "") -> None:
         try:
@@ -1167,13 +1186,15 @@ class SaeBot(commands.Bot):
             log.exception("Impossible d'enregistrer l'action d'administration %s", action)
 
 
-def _knowledge_passages(question: str, tracker=None) -> list:
-    """Extraits pertinents pour /ia et /samae : documents de l'équipe et, depuis 1.22.0, lignes du suivi importé."""
+def _knowledge_passages(question: str, tracker=None, *, context: ContextManager | None = None, pinned=()) -> list:
+    """Extraits pertinents pour /ia et /samae : documents, mémoire du projet et suivi importé (1.22.0). Avec un
+    Context Manager (1.23.0) : sélection par priorité dans le budget de jetons ; sinon, les plus pertinents."""
     from src.services.content import load_message_templates
-    from src.services.knowledge import load_passages, search, tracker_passages
+    from src.services.knowledge import PROJECT_MEMORY_DIR, load_passages, search, tracker_passages
 
     try:
-        passages = load_passages(planning=load_planning(), catalog=load_link_catalog(), templates=load_message_templates())
+        passages = load_passages(planning=load_planning(), catalog=load_link_catalog(), templates=load_message_templates(),
+                                 memory_dir=PROJECT_MEMORY_DIR)
     except Exception:  # documents illisibles : l'assistant répond quand même, avec le suivi s'il existe
         log.exception("Documents de l'équipe illisibles pour l'assistant")
         passages = []
@@ -1182,7 +1203,9 @@ def _knowledge_passages(question: str, tracker=None) -> list:
             passages = tracker_passages(tracker.all_views()) + passages
         except Exception:
             log.exception("Suivi illisible pour l'assistant")
-    return search(passages, question)
+    if context is None:
+        return search(passages, question)
+    return context.select(question, passages, pinned=list(pinned)).passages
 
 
 class TeamSpaceOnly(app_commands.CheckFailure):

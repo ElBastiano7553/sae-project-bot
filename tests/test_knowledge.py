@@ -41,3 +41,13 @@ def test_search_ignores_passages_sharing_a_single_word():
 def test_real_project_files_load():
     passages = load_passages()
     assert any(p.source.startswith("README.md") for p in passages)
+
+
+def test_project_memory_files_become_passages_with_their_status(tmp_path):
+    memory = tmp_path / "docs" / "project-memory"
+    memory.mkdir(parents=True)
+    (memory / "README.md").write_text("# Mode d'emploi\n\nPas une source.", encoding="utf-8")
+    (memory / "decisions.md").write_text("# Décisions\n\n- [décision validée] DEC-002 · Moteur Pygame.", encoding="utf-8")
+    passages = load_passages(knowledge_dir=tmp_path / "absent", docs=(), root=tmp_path, memory_dir=memory)
+    assert [p.source for p in passages] == ["docs/project-memory/decisions.md › Décisions"]
+    assert passages[0].priority == 2 and passages[0].reliability.startswith("mémoire du projet")

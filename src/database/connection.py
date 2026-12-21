@@ -747,6 +747,37 @@ MIGRATIONS: list[str] = [
     CREATE INDEX weekly_report_runs_channel ON weekly_report_runs (guild_id, channel_id, id);
     CREATE INDEX weekly_report_runs_slot ON weekly_report_runs (slot);
     """,
+    # v21 (1.23.0, profils des membres, docs/profils.md). Création seulement. L'identifiant Discord est la référence
+    # (jamais le pseudonyme). Champs officiels (rôle, responsabilités, missions) : administrateurs ; champs déclarés
+    # (compétences, intérêts, disponibilités) : le membre lui-même. Chaque changement garde l'ancienne valeur.
+    """
+    CREATE TABLE member_profiles (
+        user_id          INTEGER PRIMARY KEY,
+        display_name     TEXT    NOT NULL DEFAULT '',
+        role             TEXT    NOT NULL DEFAULT '',
+        role_status      TEXT    NOT NULL DEFAULT 'à confirmer' CHECK (role_status IN ('confirmé', 'à confirmer')),
+        responsibilities TEXT    NOT NULL DEFAULT '',
+        missions_current TEXT    NOT NULL DEFAULT '',
+        missions_done    TEXT    NOT NULL DEFAULT '',
+        skills           TEXT    NOT NULL DEFAULT '',
+        interests        TEXT    NOT NULL DEFAULT '',
+        availability     TEXT    NOT NULL DEFAULT '',
+        visibility       TEXT    NOT NULL DEFAULT 'prive' CHECK (visibility IN ('prive', 'equipe')),
+        created_at       TEXT    NOT NULL DEFAULT (datetime('now')),
+        updated_at       TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE member_profile_history (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id         INTEGER NOT NULL,
+        field           TEXT    NOT NULL,
+        old_value       TEXT,
+        new_value       TEXT,
+        changed_by      INTEGER NOT NULL,
+        changed_by_name TEXT    NOT NULL DEFAULT '',
+        changed_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX member_profile_history_user ON member_profile_history (user_id, id);
+    """,
 ]
 
 

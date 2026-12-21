@@ -3,7 +3,35 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.22.0 (21/12/2026, branche `claude/fiabilisation-1.22`, **non déployé**)
+## 1.23.0 (21/12/2026, branche `claude/memoire-projet-1.23`, **non déployé**)
+
+Mémoire du projet, profils des membres et Context Manager.
+
+- **Import du Google Sheet corrigé** : `StreamReader.read(n)` d'aiohttp rend au plus n octets ; Samae ne gardait
+  que le premier morceau du classeur (288 Kio) et `/suivi action:importer` depuis le Google Sheet échouait
+  toujours (« Classeur illisible (BadZipFile) »). Même défaut corrigé pour les réponses de l'API GitLab
+  (`src/http_body.py`, test qui reproduit l'envoi en plusieurs morceaux).
+- **Context Manager** (`src/services/context_manager.py`, [guide](docs/ai.md#3-sources-de-ia-actionquestion)) : pour
+  chaque question de `/ia` et `/samae`, les extraits sont choisis par pertinence puis priorité (décisions d'abord,
+  historique du CHANGELOG seulement si la question en parle, DASHBOARD jamais), dans un budget de jetons
+  (`AI_CONTEXT_TOKENS`, 1 200 par défaut) compté avec le vocabulaire du modèle (`tokenizers` 0.22.1 et
+  `AI_TOKENIZER_PATH`) ; sans vocabulaire, estimation prudente. Trace dans le journal (origines, jetons,
+  méthode, écartés), jamais le texte.
+- **Fiabilité des sources** : chaque extrait porte une fiabilité (« décision validée », « proposition non
+  validée (à discuter) », « question ouverte », « obsolète »…) tirée de son statut ; l'IA a pour consigne de ne
+  jamais présenter une proposition comme une décision.
+- **Profils des membres** (`/profil`, migration v21, [guide](docs/profils.md)) : rôle, responsabilités et missions
+  (administrateurs), compétences, intérêts et disponibilités (le membre seul) ; privés par défaut,
+  disponibilités jamais montrées aux autres ; historique de chaque changement ; aucun classement. `/ia` lit le
+  profil de la personne quand elle parle d'elle, et les champs publics de l'équipe quand elle parle de l'équipe.
+- **Mémoire du projet** (`docs/project-memory/`) : projet, game design, décisions, équipe, missions, technique,
+  architecture, questions ouvertes ; chaque information porte son statut et sa source. Lue par l'IA.
+
+Mesures sur le VPS (21/12/2026) : comptage `tokenizers` = jetons d'Ollama moins un écart constant de 9 à 10 ;
+« caractères / 4 » sous-estimait de 26 à 39 % ; chargement du vocabulaire 0,9 s et ~130 Mo, 9 ms pour
+6 000 caractères.
+
+## 1.22.0 (21/12/2026, déployé le 21/12/2026 sur le VPS)
 
 Fiabilisation de l'IA locale, d'après l'audit du 20/12/2026 et les mesures sur le VPS.
 
