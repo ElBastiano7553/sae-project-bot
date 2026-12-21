@@ -26,7 +26,10 @@ from src.config import PROJECT_ROOT, LinkCatalog, Planning
 from src.services.content import MessageTemplate
 
 KNOWLEDGE_DIR = PROJECT_ROOT / "knowledge"
-DOCS = (PROJECT_ROOT / "README.md", *sorted((PROJECT_ROOT / "docs").glob("*.md")))
+# Listes de vérification (1.24.0) : exemples fictifs (« on a décidé que… ») qui seraient lus comme des faits du projet.
+DOCS_EXCLUDED = frozenset({"test-manuel.md"})
+DOCS = (PROJECT_ROOT / "README.md",
+        *sorted(p for p in (PROJECT_ROOT / "docs").glob("*.md") if p.name not in DOCS_EXCLUDED))
 # Mémoire du projet (1.23.0) : faits, décisions et questions tenus à jour par l'équipe, avec leur statut.
 PROJECT_MEMORY_DIR = PROJECT_ROOT / "docs" / "project-memory"
 # Onglets du suivi : le DASHBOARD n'est que des calculs (jamais une source) ; le CHANGELOG ne sert qu'aux

@@ -80,7 +80,6 @@ async def test_a_correction_becomes_a_pending_proposal_with_old_and_new_values(e
     service, provider, tracker, conversations, memory, _ = env
     conv = open_thread(conversations)
     provider.replies = [
-        "Je comprends que tu corriges l'arme : je prépare une proposition.",
         analysis(categorie="correction", sujet="Arme du joueur", nouvelle_information="L'arme principale est un couteau lançable.",
                  ancienne_information="L'arme est une lance évolutive.", decisions_remplacees=["DEC-002", "DEC-999"],
                  questions_resolues=["Q-001"]),
@@ -88,6 +87,9 @@ async def test_a_correction_becomes_a_pending_proposal_with_old_and_new_values(e
     turn = await service.handle(conv, MEMBER, 1002, "Non, on a finalement décidé que l'arme serait un couteau lançable")
     proposal = turn.proposal
     assert proposal is not None and proposal.status == "pending"
+    # Réponse fixe qui annonce la proposition : un seul appel d'IA (l'analyse), pas de réponse générée à côté.
+    assert len(provider.calls) == 1 and turn.answer.startswith("Je comprends que tu corriges")
+    assert f"#{proposal.id}" in turn.answer and "couteau lançable" in turn.answer
     assert turn.analysis.replaced == ("DEC-002",)  # DEC-999 n'existe pas : jamais repris
     assert turn.analysis.resolved == ("Q-001",)
     assert proposal.informant_id == MEMBER.user_id and proposal.thread_id == 500 and proposal.source_message_id == 1002
@@ -104,40 +106,40 @@ async def test_a_correction_becomes_a_pending_proposal_with_old_and_new_values(e
 async def test_an_idea_is_not_turned_into_a_decision(env):
     service, provider, _, conversations, _, _ = env
     conv = open_thread(conversations)
-    provider.replies = ["Bonne idée.", analysis(categorie="proposition", sujet="Couteau aimanté",
+    provider.replies = [analysis(categorie="proposition", sujet="Couteau aimanté",
                                                  nouvelle_information="Le couteau pourrait être aimanté.")]
     turn = await service.handle(conv, MEMBER, 1003, "C'est juste une idée : on pourrait le rendre aimanté")
     assert turn.proposal is not None and turn.proposal.category == "proposition"
     lines = "\n".join(service.describe(turn.proposal).lines)
-    assert "IDEAS" in lines and "DECISIONS" not in lines
+    assert "IDEAS" in lines and "DECISIONS" not in lines and "pas comme décision" in turn.answer
 
 
 async def test_ambiguous_messages_get_a_question_instead_of_a_proposal(env):
     service, provider, _, conversations, memory, _ = env
     conv = open_thread(conversations)
-    provider.replies = ["D'accord.", analysis(categorie="decision_potentielle", certitude="moyenne", sujet="Arme",
+    provider.replies = [analysis(categorie="decision_potentielle", certitude="moyenne", sujet="Arme",
                                                nouvelle_information="L'arme est un arc.",
                                                precision_a_demander="Est-ce décidé par l'équipe ou une piste ?")]
     turn = await service.handle(conv, MEMBER, 1004, "Maintenant c'est un arc")
-    assert turn.proposal is None and "décidé par l'équipe" in turn.follow_up
-    assert memory.pending() == []
+    assert turn.proposal is None and "décidé par l'équipe" in turn.answer  # la question tient lieu de réponse
+    assert memory.pending() == [] and len(provider.calls) == 1
 
 
 async def test_personal_information_is_never_written_to_the_tracker(env):
     service, provider, _, conversations, memory, _ = env
     conv = open_thread(conversations)
-    provider.replies = ["Noté.", analysis(categorie="information_personnelle", nouvelle_information="")]
+    provider.replies = [analysis(categorie="information_personnelle", nouvelle_information="")]
     turn = await service.handle(conv, MEMBER, 1005, "Mes dispos changent, je suis dispo le mardi")
-    assert turn.proposal is None and "/profil" in turn.follow_up and memory.pending() == []
+    assert turn.proposal is None and "/profil" in turn.answer and memory.pending() == []
 
 
 async def test_invalid_analysis_json_is_ignored_safely(env):
     service, provider, _, conversations, memory, _ = env
     conv = open_thread(conversations)
-    provider.replies = ["Réponse.", "pas du JSON du tout"]
+    provider.replies = ["pas du JSON du tout", "Réponse."]
     turn = await service.handle(conv, MEMBER, 1006, "On a décidé autre chose")
     assert turn.answer == "Réponse." and turn.proposal is None and memory.pending() == []
-    provider.replies = ["Réponse.", json.dumps({"categorie": "inconnue"})]
+    provider.replies = [json.dumps({"categorie": "inconnue"}), "Réponse."]
     turn = await service.handle(conv, MEMBER, 1007, "On a décidé autre chose")
     assert turn.proposal is None
 
@@ -151,7 +153,7 @@ def test_cues_detect_corrections_but_not_plain_questions():
 
 async def _proposal(service, provider, conversations, thread_id=500):
     conv = open_thread(conversations, thread_id)
-    provider.replies = ["Ok.", analysis(categorie="decision_confirmee", sujet="Arme du joueur",
+    provider.replies = [analysis(categorie="decision_confirmee", sujet="Arme du joueur",
                                          nouvelle_information="L'arme principale est un couteau lançable.",
                                          decisions_remplacees=["DEC-002"], questions_resolues=["Q-001"])]
     turn = await service.handle(conv, MEMBER, 2000 + thread_id, "On a décidé en réunion : l'arme est un couteau lançable")
@@ -247,7 +249,23 @@ def test_message_claims_are_unique(env):
 
 def test_analysis_ids_must_appear_in_the_sources_shown_to_the_ai(env):
     service, *_ = env
-    shown = [Passage("Suivi › DECISIONS › DEC-001", "Le jeu utilise Pygame.")]
+    shown = [Passage("Suivi › DECISIONS › DEC-001", "Le jeu utilise Pygame.")]  # seule source montrée
     result = service.validate_analysis(json.loads(analysis(categorie="correction", nouvelle_information="Godot",
                                                            decisions_remplacees=["DEC-001", "DEC-002"])), shown)
     assert result.replaced == ("DEC-001",)
+
+
+async def test_analysis_sees_only_tracker_rows_and_is_counted_in_usage(env):
+    service, provider, _, conversations, _, _ = env
+    conv = open_thread(conversations)
+    provider.replies = [analysis(categorie="hypothese", sujet="Arme"), "Réponse."]
+    await service.handle(conv, MEMBER, 5000, "Peut-être que l'arme est une lance ?")
+    system, prompt, _ = provider.calls[0]
+    assert "<source titre=\"Suivi › DECISIONS › DEC-002" in prompt
+    assert service.assistant.usage.usage_since("2000-01-01 00:00:00").requests == 2  # analyse + réponse
+
+
+def test_checklists_are_not_project_knowledge():
+    from src.services.knowledge import DOCS
+
+    assert all(p.name != "test-manuel.md" for p in DOCS)

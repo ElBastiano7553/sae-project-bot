@@ -116,9 +116,7 @@ class ConversationCog(commands.Cog):
             await self._safe_send(message.channel, content=f"❓ {turn.follow_up}")
         if turn.proposal is not None:
             view = self.bot.conversation.describe(turn.proposal)
-            intro = ("Je comprends que tu corriges une information du projet. J'ai vérifié le suivi et préparé une "
-                     "proposition de mise à jour ; un administrateur peut la valider, la refuser ou demander une précision.")
-            panel = await self._safe_send(message.channel, content=intro, embed=proposal_embed(view),
+            panel = await self._safe_send(message.channel, embed=proposal_embed(view),
                                           view=proposal_view(turn.proposal.id, turn.proposal.status))
             if panel is not None:
                 self.bot.conversation.memory.set_panel(turn.proposal.id, panel.id)

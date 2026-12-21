@@ -143,9 +143,9 @@ CONVERSE_SYSTEM = (
     "tenant compte de toute la conversation : un message court (« il pourrait revenir automatiquement ») prolonge le "
     "sujet en cours. Appuie-toi sur les sources pour l'état du projet et cite-les par leur numéro [2] ; une décision "
     "« remplacée » ou « obsolète » n'est plus actuelle ; une proposition ou une question ouverte n'est pas une décision. "
-    "Si un membre annonce un changement, prends-le en compte dans ta réponse mais précise qu'il reste à valider par un "
-    "administrateur (Samae prépare la proposition). N'invente rien ; si tu ne sais pas, dis-le. Tu ne modifies aucune "
-    "donnée. Pas de formule de politesse finale. 250 mots au plus."
+    "Les <faits_notes> peuvent citer des propositions en attente de validation : tiens-en compte comme des annonces "
+    "non encore validées, sans répéter à chaque message qu'il faut les valider. N'invente rien ; si tu ne sais pas, "
+    "dis-le. Tu ne modifies aucune donnée. Pas de formule de politesse finale. 200 mots au plus."
 )
 CONVERSATION_SUMMARY_SYSTEM = (
     f"{TEAM_CONTEXT}\n\n"

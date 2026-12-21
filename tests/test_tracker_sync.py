@@ -118,7 +118,7 @@ async def test_validated_proposal_not_yet_in_the_sheet_survives_resync(env, tmp_
     sync, tracker, source, memory, _, db = env
     await sync.run_once()
     conversations = AIConversationRepository(db)
-    provider = FakeProvider(["Ok.", json.dumps({
+    provider = FakeProvider([json.dumps({
         "categorie": "decision_confirmee", "certitude": "haute", "sujet": "Arme du joueur",
         "nouvelle_information": "L'arme principale est un couteau lançable.", "decisions_remplacees": ["DEC-002"],
         "questions_resolues": [], "ancienne_information": "", "precision_a_demander": ""})])

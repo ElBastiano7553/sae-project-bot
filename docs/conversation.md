@@ -30,13 +30,13 @@ nomme celles qui manquent.
 
 ## Utilisation
 
-1. `/ia demande:Quelle est la mécanique de notre arme ?` donne la réponse habituelle, avec un bouton
+1. `/ia demande:…` (une question sur le projet) donne la réponse habituelle, avec un bouton
    **« Continuer dans un fil »**. Le bouton apparaît dans un salon textuel du serveur de l'équipe, sous les
    catégories « question » et « état du projet ». Une demande comprise comme « discussion » ouvre directement un fil.
 2. Le bouton ouvre un fil public. La question et la réponse y sont copiées comme point de départ. Seule la
    personne qui a posé la question peut l'ouvrir, et le fil est visible par l'équipe.
 3. Dans le fil, chacun écrit normalement, sans `/ia`. Samae répond à chaque message et tient compte de toute la
-   conversation : « il pourrait revenir automatiquement » prolonge la discussion sur l'arme.
+   conversation : un message court (« et dans ce cas ? ») prolonge le sujet en cours.
 
 ## Ce que Samae traite (et ne traite pas)
 
@@ -101,6 +101,24 @@ décision encore ACTIVE, une question encore ouverte. Une réponse invalide ne c
 
 Une phrase affirmative ne suffit pas pour une « décision confirmée ». S'il y a une ambiguïté (certitude moyenne ou
 basse avec une précision à demander), Samae **pose la question** au lieu de préparer une proposition.
+
+### Ordre des appels et durée
+
+Quand un indice est présent, l'analyse passe **avant** la réponse. Si elle aboutit à une proposition ou à une
+question, Samae répond par un message fixe (« Je comprends que tu corriges… J'ai préparé la proposition #n ») : un
+seul appel d'IA. Sinon, il répond normalement. L'analyse ne lit que les lignes du suivi (6 au plus, extraits
+courts) et compte dans l'usage de l'IA (`analyse`).
+
+Mesures du 21/12/2026 (VPS, `samae-qwen`, copie de la base, sans Discord) :
+
+| Message | Ce qui s'est passé | Durée |
+|---|---|---|
+| « On a finalement décidé en réunion que l'arme serait un couteau lançable » | décision confirmée ; DEC-007 proposée, DEC-005 → REMPLACÉE, Q-009, Q-010, Q-018 → RÉSOLUE (1 104 jetons lus) | 88 s |
+| « Il pourrait revenir automatiquement après utilisation » | simple suite, réponse générée, reste sur le couteau (1 613 jetons lus) | 138 s |
+| « C'est juste une idée : … l'arbre de compétences » | proposition ; IDEA-006 proposée, aucune décision (1 305 jetons lus) | 75 s |
+
+Une première version, qui générait la réponse avant l'analyse, prenait 260 s et 211 s pour les messages 1 et 3.
+L'appréciation de l'IA (par exemple, Q-010 jugée résolue) reste à contrôler par l'administrateur qui valide.
 
 ## Propositions
 

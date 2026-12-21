@@ -61,6 +61,9 @@ CUES = re.compile(
 SUMMARY_TRIGGER = 16  # messages non résumés au-delà desquels on résume
 KEEP_RECENT = 6  # messages gardés tels quels après un résumé
 TOPIC_MESSAGES = 2  # messages précédents du membre ajoutés à la recherche (sujet en cours)
+HISTORY_MESSAGES = 8  # messages récents transmis tels quels (les plus anciens sont dans le résumé)
+ANALYSIS_SOURCES = 6
+ANALYSIS_SOURCE_CHARS = 350
 
 ANALYSIS_SCHEMA = {
     "type": "object",
@@ -168,20 +171,25 @@ class ConversationService:
             raise ConversationError("Message vide.")
         # Fil visible par l'équipe : jamais les champs privés d'un profil, même ceux de l'auteur (user_id=None).
         passages = self.passages(self._search_text(conversation, text), None)
-        history = self.conversations.history(conversation.id, limit=10)
-        state = self.memory.state(conversation.id)
+        history = self.conversations.history(conversation.id, limit=HISTORY_MESSAGES)
         freshness = self.freshness()
-        answer = await self.assistant.converse(
-            actor.user_id, actor.name, text, history, passages,
-            summary=state.summary, notes=state.notes, freshness=freshness, stream=stream,
-        )
-        self.conversations.add(conversation.id, "user", f"{actor.name} : {text}")
-        self.conversations.add(conversation.id, "assistant", answer.text)
-        turn = ThreadTurn(answer.text, answer.sources, answer.notes)
+        turn = ThreadTurn("")
         if freshness:
             turn.warnings.append(freshness)
+        # Indice de correction, de décision ou d'idée : l'analyse passe d'abord. Si elle aboutit à une proposition ou
+        # à une question, la réponse est un message fixe (pas de second appel d'IA, et jamais une réponse qui
+        # ignorerait la proposition qui vient d'être préparée).
         if CUES.search(normalize(text)):
             await self._analyze_turn(turn, conversation, actor, message_id, text, passages, history)
+        if not turn.answer:
+            state = self.memory.state(conversation.id)
+            answer = await self.assistant.converse(
+                actor.user_id, actor.name, text, history, passages,
+                summary=state.summary, notes=state.notes, freshness=freshness, stream=stream,
+            )
+            turn.answer, turn.sources, turn.notes = answer.text, answer.sources, answer.notes
+        self.conversations.add(conversation.id, "user", f"{actor.name} : {text}")
+        self.conversations.add(conversation.id, "assistant", turn.answer)
         await self._maybe_summarize(conversation, actor.user_id)
         return turn
 
@@ -194,6 +202,14 @@ class ConversationService:
             turn.warnings.append("Je n'ai pas pu analyser ce message pour préparer une mise à jour du suivi.")
             return
         turn.analysis = analysis
+        try:
+            self._decide_turn(turn, conversation, actor, message_id, analysis)
+        finally:
+            if turn.follow_up and not turn.answer:  # la question remplace la réponse : pas de second appel
+                turn.answer, turn.follow_up = turn.follow_up, ""
+
+    def _decide_turn(self, turn: ThreadTurn, conversation: Conversation, actor: Actor, message_id: int,
+                     analysis: Analysis | None) -> None:
         if analysis is None or analysis.category in ("discussion", "hypothese"):
             return
         if analysis.category == "information_personnelle":
@@ -212,9 +228,26 @@ class ConversationService:
         except (TrackerError, ConversationError) as exc:
             turn.warnings.append(f"Proposition impossible : {exc}")
             return
+        turn.answer = self.proposal_reply(turn.proposal, analysis)
         if analysis.category in DECISION_CATEGORIES:
             self.memory.add_note(conversation.id, f"{actor.name} annonce : {analysis.new} (proposition "
                                  f"#{turn.proposal.id}, en attente de validation par un administrateur)")
+
+    @staticmethod
+    def proposal_reply(proposal: Proposal, analysis: Analysis) -> str:
+        """Réponse fixe quand une proposition vient d'être préparée (mission 1.24.0, section 9)."""
+        what = {
+            "correction": "tu corriges une information du projet",
+            "decision_confirmee": "tu annonces une décision prise par le groupe",
+            "decision_potentielle": "tu annonces une décision (sans préciser qu'elle a été prise par le groupe)",
+            "proposition": "tu proposes une idée : je la note comme idée, pas comme décision",
+            "question_ouverte": "tu soulèves une question à garder ouverte",
+        }.get(analysis.category, "tu apportes une information")
+        current = (f"Information actuelle dans le suivi : {proposal.current_text.rstrip(' .')}." if proposal.current_text
+                   else "Je n'ai pas trouvé d'information existante qui la contredise.")
+        return (f"Je comprends que {what} : « {analysis.new.rstrip(' .')} ». J'ai vérifié le suivi. {current} "
+                f"J'ai préparé la proposition de mise à jour #{proposal.id} ci-dessous : rien n'est modifié tant qu'un "
+                "administrateur ne l'a pas validée.")
 
     async def analyze(self, user_id: int, text: str, passages: list[Passage],
                       history: list[tuple[str, str]]) -> Analysis | None:
@@ -222,18 +255,26 @@ class ConversationService:
         provider = self.assistant.provider_for("discuter")
         if provider is None or not hasattr(provider, "complete_json"):
             raise AIError("Analyse indisponible sans fournisseur d'IA JSON.")
-        sources = "\n\n".join(f'<source id="{i}" titre="{p.source}" fiabilite="{p.reliability}">\n{p.text[:600]}\n</source>'
-                              for i, p in enumerate(passages, 1))
-        recent = "\n".join(f"[{'membre' if r == 'user' else 'Samae'}] {t[:300]}" for r, t in history[-4:])
+        # Seulement les lignes du suivi (celles qui ont un identifiant), en extraits courts : l'analyse n'a besoin
+        # que de reconnaître ce qui change (moins de jetons à lire : ≈ 1 min de moins en local).
+        rows = [p for p in passages if p.source.startswith("Suivi ›") and p.priority > 0][:ANALYSIS_SOURCES]
+        sources = "\n".join(f'<source titre="{p.source}" fiabilite="{p.reliability}">{p.text[:ANALYSIS_SOURCE_CHARS]}</source>'
+                             for p in rows)
+        recent = "\n".join(f"[{'membre' if r == 'user' else 'Samae'}] {t[:200]}" for r, t in history[-2:])
         prompt = (f"<sources>\n{sources or '(aucune)'}\n</sources>\n\n<historique>\n{recent or '(aucun)'}\n</historique>\n\n"
                   f"<message>\n{text.replace('<', '‹').replace('>', '›')}\n</message>")
         gate = self.assistant.gate if getattr(provider, "name", "") == "local" else None
-        if gate is not None:
-            async with gate.slot(INTERACTIVE):
-                raw, _ = await provider.complete_json(ANALYSIS_SYSTEM, prompt, schema=ANALYSIS_SCHEMA, max_tokens=400)
-        else:
-            raw, _ = await provider.complete_json(ANALYSIS_SYSTEM, prompt, schema=ANALYSIS_SCHEMA, max_tokens=400)
-        return self.validate_analysis(raw, passages)
+        try:
+            if gate is not None:
+                async with gate.slot(INTERACTIVE):
+                    raw, response = await provider.complete_json(ANALYSIS_SYSTEM, prompt, schema=ANALYSIS_SCHEMA, max_tokens=400)
+            else:
+                raw, response = await provider.complete_json(ANALYSIS_SYSTEM, prompt, schema=ANALYSIS_SCHEMA, max_tokens=400)
+        except AIError:
+            self.assistant.usage.record(user_id, "analyse", getattr(provider, "model", ""), "error")
+            raise
+        self.assistant.usage.record(user_id, "analyse", response.model, "ok", response.input_tokens, response.output_tokens)
+        return self.validate_analysis(raw, rows)
 
     def validate_analysis(self, raw: dict, passages: list[Passage]) -> Analysis | None:
         """Contrôle côté Samae : catégorie connue, textes bornés, identifiants présents dans le suivi ET dans les
