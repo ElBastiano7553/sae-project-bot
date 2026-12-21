@@ -3,7 +3,17 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.23.0 (21/12/2026, branche `claude/memoire-projet-1.23`, **non déployé**)
+## 1.23.1 (21/12/2026, branche `claude/filtre-sujet-1.23.1`, **non déployé**)
+
+- **Filtre par sujet** pour `/samae` et `/ia` (demandes rangées « état du projet ») : « questions ouvertes sur
+  l'arme », « décisions sur l'ambiance », « idées sur le mana », « fonctionnalités restantes pour la carte » ne
+  listent plus tout le classeur mais les lignes qui en parlent, toujours sans IA et instantanément. Les mots de la
+  demande elle-même sont ignorés, ainsi que les mots trop courants pour trier (présents dans plus de 25 % des
+  lignes du suivi, comme « joueur » ou « jeu ») ; les pluriels sont rapprochés (« arme » / « armes »). Sans sujet,
+  rien ne change. Constat du 21/12/2026 : « questions ouvertes sur l'arme du joueur » renvoyait les 17 questions.
+  Vérifié sur une copie du vrai suivi : Q-009, Q-010, Q-011, Q-018.
+
+## 1.23.0 (21/12/2026, déployé le 21/12/2026 sur le VPS)
 
 Mémoire du projet, profils des membres et Context Manager.
 

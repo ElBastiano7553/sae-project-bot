@@ -25,6 +25,7 @@ from src.database.ideas import DebateRepository, IdeaRepository, TierListReposit
 from src.database.meetings import MeetingRepository
 from src.services.design import escape_markdown as _md
 from src.services.ideas import ACTIVE, DEBATE_STATUS_LABELS, IDEA_STATUS_LABELS
+from src.services.knowledge import terms
 from src.services.meetings import Actor
 from src.services.tracker import DECISIONS, FEATURES, IDEAS, OPEN_QUESTIONS, TrackerError, TrackerService
 
@@ -69,6 +70,52 @@ INTENTS: tuple[tuple[str, re.Pattern], ...] = (
     ("open_questions", re.compile(r"\bquestions?\b.*\b(ouverte|en suspens|en attente|non resolue|sans reponse)s?\b")),
     ("search", re.compile(r"^(cherche|recherche|trouve)\b")),
 )
+
+
+# Filtre par sujet (1.23.1) : « questions ouvertes sur l'arme » ne liste que celles qui parlent de l'arme. Mots de
+# la demande elle-même (jamais un sujet) et part maximale des lignes du suivi où un mot du sujet peut apparaître :
+# au-delà (« joueur » : 14 lignes sur 50, « jeu » : 18), il ne trie plus rien ; on garde alors le mot le plus rare.
+GENERIC_TERMS = terms(
+    "quelles quels quel quelle sont est liste toutes tous nos notre avons nous questions question ouvertes ouverte "
+    "suspens attente resolues reponse reponses decisions decision prises prise dernieres derniers idees idee "
+    "fonctionnalites fonctionnalite restent reste restantes developper faire manque manquent encore concernant propos "
+    "sujet parle parlent porte portent"
+)
+SUBJECT_MAX_SHARE = 0.25
+IGNORED_SHEETS = ("DASHBOARD", "CHANGELOG")
+
+
+def _same_word(a: str, b: str) -> bool:
+    """Même racine, pluriel compris (« arme » / « armes » : les racines de 5 lettres ne les rapprochent pas)."""
+    return a == b or (min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a)))
+
+
+def mentions(text_terms: set[str], subject: set[str]) -> bool:
+    return any(_same_word(word, known) for word in subject for known in text_terms)
+
+
+def subject_terms(question: str, corpus: list[set[str]]) -> set[str]:
+    """Mots qui précisent le sujet de la demande et trient vraiment les lignes du suivi (``corpus`` : leurs mots)."""
+    wanted = terms(question) - GENERIC_TERMS
+    if not wanted or not corpus:
+        return wanted
+    counts = {word: sum(mentions(row, {word}) for row in corpus) for word in wanted}
+    rare = {word for word, n in counts.items() if n <= SUBJECT_MAX_SHARE * len(corpus)}
+    return rare or {min(wanted, key=lambda word: (counts[word], word))}
+
+
+def subject_label(question: str, subject: set[str]) -> str:
+    """Mots de la demande, tels qu'écrits, qui forment le sujet (« arme »)."""
+    seen: list[str] = []
+    for word in re.findall(r"\w{3,}", question):
+        stem = terms(word)
+        if stem and next(iter(stem)) in subject and word.lower() not in seen:
+            seen.append(word.lower())
+    return ", ".join(seen)
+
+
+def row_terms(row) -> set[str]:
+    return terms(f"{row.key} {row.title} " + " ".join(str(v) for v in row.data.values()))
 
 
 def detect_intent(question: str) -> str:
@@ -161,6 +208,15 @@ class ProjectAssistant:
             for d in self.debates.list(actor.guild_id, statuses=("decided",), limit=10)
         ]
 
+    def _subject(self, question: str) -> tuple[set[str], str]:
+        corpus = [row_terms(r) for r in self.tracker.all_views() if r.sheet not in IGNORED_SHEETS] if self._tracker_ready() else []
+        subject = subject_terms(question, corpus)
+        return subject, subject_label(question, subject)
+
+    @staticmethod
+    def _about(title: str, label: str, count: int) -> str:
+        return f"{title} sur « {label} » ({count})" if label else title
+
     # --- Intentions -------------------------------------------------------------------
 
     def _progress(self, question: str, actor: Actor) -> AssistantReply:
@@ -191,46 +247,78 @@ class ProjectAssistant:
                 "Je n'ai pas encore le classeur de suivi : un administrateur doit l'importer avec `/suivi action:importer`."
             ], "remaining")
         rows = self.tracker.by_status(FEATURES, remaining=True)
+        subject, label = self._subject(question)
+        if subject:
+            rows = [r for r in rows if mentions(row_terms(r), subject)]
         lines = [f"`{_md(r.key)}` {_md(r.title)} · {_md(r.status or 'sans statut')}" for r in rows]
-        title = f"Fonctionnalités restantes ({len(rows)})"
-        return AssistantReply(title, lines or ["Toutes les fonctionnalités du classeur sont terminées."], "remaining", ["classeur › FEATURES"])
+        title = self._about("Fonctionnalités restantes", label, len(rows)) if subject else f"Fonctionnalités restantes ({len(rows)})"
+        empty = (f"Aucune fonctionnalité restante ne parle de « {label} » (toutes : `/suivi action:fonctionnalites`)." if subject
+                 else "Toutes les fonctionnalités du classeur sont terminées.")
+        return AssistantReply(title, lines or [empty], "remaining", ["classeur › FEATURES"])
 
     def _decisions(self, question: str, actor: Actor) -> AssistantReply:
         lines, sources = [], []
+        subject, label = self._subject(question)
         if self._tracker_ready():
-            for r in self.tracker.latest(DECISIONS, limit=8):
+            rows = self.tracker.latest(DECISIONS, limit=8)
+            if subject:
+                rows = [r for r in self.tracker.rows(DECISIONS) if mentions(row_terms(r), subject)]
+            for r in rows:
                 lines.append(f"`{_md(r.key)}` {_md(r.title)}" + (f" · {_md(r.status)}" if r.status else ""))
             sources.append("classeur › DECISIONS")
         debate = self._debate_decisions(actor)
         meeting = self._meeting_decisions(actor)
+        if subject:
+            debate = [line for line in debate if mentions(terms(line), subject)]
+            meeting = [line for line in meeting if mentions(terms(line), subject)]
         lines += debate[:5] + meeting[:5]
         if debate:
             sources.append("débats décidés")
         if meeting:
             sources.append("décisions de réunion")
+        if subject:
+            return AssistantReply(self._about("Décisions", label, len(lines)), lines or [
+                f"Aucune décision ne parle de « {label} » (toutes : `/suivi action:decisions`)."], "decisions", sources)
         return AssistantReply("Dernières décisions", lines or ["Aucune décision enregistrée pour l'instant."], "decisions", sources)
 
     def _pending_ideas(self, question: str, actor: Actor) -> AssistantReply:
         ideas = self.ideas.list(actor.guild_id, statuses=(ACTIVE,))
+        subject, label = self._subject(question)
+        if subject:
+            ideas = [i for i in ideas if mentions(terms(f"{i.name} {i.genre} {i.play_style} {getattr(i, 'description', '')}"), subject)]
         lines = [f"#{i.id} **{_md(i.name)}** · {_md(i.genre)} / {_md(i.play_style)} · {_md(i.author_name)}" for i in ideas]
         sources = ["idées proposées sur Discord (/idee)"]
         if self._tracker_ready():
             pending = [r for r in self.tracker.rows(IDEAS) if not r.status or not any(
                 w in _plain(r.status) for w in ("retenu", "ecart", "rejet", "valid", "abandon"))]
+            if subject:
+                pending = [r for r in pending if mentions(row_terms(r), subject)]
             lines += [f"`{_md(r.key)}` {_md(r.title)} (classeur{', ' + _md(r.status) if r.status else ''})" for r in pending]
             sources.append("classeur › IDEAS")
+        if subject:
+            return AssistantReply(self._about("Idées en attente", label, len(lines)), lines or [
+                f"Aucune idée en attente ne parle de « {label} » (toutes : `/idee action:catalogue`, `/suivi action:idees`)."],
+                "pending_ideas", sources)
         return AssistantReply(f"Idées en attente ({len(lines)})", lines or ["Aucune idée en attente."], "pending_ideas", sources)
 
     def _open_questions(self, question: str, actor: Actor) -> AssistantReply:
         lines, sources = [], []
+        subject, label = self._subject(question)
         if self._tracker_ready():
             rows = self.tracker.by_status(OPEN_QUESTIONS, open_only=True)
+            if subject:
+                rows = [r for r in rows if mentions(row_terms(r), subject)]
             lines += [f"`{_md(r.key)}` {_md(r.title)}" for r in rows]
             sources.append("classeur › OPEN_QUESTIONS")
         for d in self.debates.list(actor.guild_id, statuses=("open", "voting", "proposed")):
+            if subject and not mentions(terms(d.title), subject):
+                continue
             lines.append(f"Débat #{d.id} {_md(d.title)} ({DEBATE_STATUS_LABELS[d.status]})")
         if any(line.startswith("Débat") for line in lines):
             sources.append("débats ouverts")
+        if subject:
+            return AssistantReply(self._about("Questions ouvertes", label, len(lines)), lines or [
+                f"Aucune question ouverte ne parle de « {label} » (toutes : `/suivi action:questions`)."], "open_questions", sources)
         return AssistantReply("Questions ouvertes", lines or ["Aucune question ouverte enregistrée."], "open_questions", sources)
 
     def _prepare_meeting(self, question: str, actor: Actor) -> AssistantReply:

@@ -113,3 +113,56 @@ async def test_free_questions_use_ai_when_configured(env):
     assert reply.used_ai and reply.lines == ["Réponse libre [1]"]
     system, prompt, _ = provider.calls[0]
     assert "<etat_du_projet>" in prompt and "Pygame" in prompt and "validée par un humain" in system
+
+
+# --- Filtre par sujet (1.23.1) -------------------------------------------------------------------
+
+from types import SimpleNamespace  # noqa: E402
+
+from src.services.knowledge import terms  # noqa: E402
+from src.services.project_assistant import mentions, row_terms, subject_label, subject_terms  # noqa: E402
+
+
+def _row(key, title, text):
+    return SimpleNamespace(key=key, title=title, data={"Texte": text})
+
+
+# Proportions du vrai suivi (21/12/2026) : « joueur » dans 28 % des lignes, « arme » dans 22 %.
+CORPUS_ROWS = (
+    [_row(f"Q-{i}", f"Le joueur {i}", "le joueur avance") for i in range(6)]
+    + [_row("Q-9", "Couteau ou arme dédiée ?", "attaque à distance"),
+       _row("Q-18", "« Arme ambivalente » ?", "mêlée et distance"),
+       _row("IDEA-5", "Mana", "renforcer les armes du joueur")]
+    + [_row(f"F-{i}", f"Carte {i}", "exploration") for i in range(11)]
+)
+CORPUS = [row_terms(r) for r in CORPUS_ROWS]
+
+
+def test_subject_keeps_discriminating_words_only():
+    subject = subject_terms("Quelles sont les questions ouvertes sur l'arme du joueur ?", CORPUS)
+    assert subject == terms("arme")  # « joueur » trop courant pour trier
+    assert subject_label("Quelles sont les questions ouvertes sur l'arme du joueur ?", subject) == "arme"
+    found = [r.key for r in CORPUS_ROWS if mentions(row_terms(r), subject)]
+    assert found == ["Q-9", "Q-18", "IDEA-5"]  # pluriel « armes » compris
+
+
+def test_without_subject_nothing_is_filtered():
+    assert subject_terms("Quelles questions restent ouvertes ?", CORPUS) == set()
+    assert subject_terms("Quelles sont les dernières décisions prises ?", CORPUS) == set()
+
+
+def test_only_common_words_fall_back_to_the_rarest():
+    assert subject_terms("questions ouvertes sur le joueur", CORPUS) == terms("joueur")
+
+
+async def test_open_questions_and_decisions_are_filtered_by_subject(env):
+    assistant, tracker, *_ = env
+    tracker.apply_import(build_workbook(), "LUNASTEH.xlsx", ADMIN)
+    reply = await assistant.answer("Quelles sont les questions ouvertes sur la cible ?", BOB)
+    assert reply.title == "Questions ouvertes sur « cible » (1)" and "Q-1" in reply.lines[0]
+    none = await assistant.answer("Quelles sont les questions ouvertes sur la musique ?", BOB)
+    assert none.lines[0].startswith("Aucune question ouverte ne parle de « musique »")  # Q-2 est résolue
+    moteur = await assistant.answer("Quelles décisions sur le moteur ?", BOB)
+    assert moteur.title == "Décisions sur « moteur » (1)" and "Pygame" in moteur.lines[0] and not moteur.used_ai
+    everything = await assistant.answer("Quelles questions restent ouvertes ?", BOB)
+    assert everything.title == "Questions ouvertes"

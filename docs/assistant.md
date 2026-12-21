@@ -21,6 +21,7 @@ n'intervient que pour les questions libres, et seulement si elle est configurée
 | « Résume les discussions de cette semaine. » | réunions, décisions, idées et débats des 7 derniers jours | base de Samae | non |
 | « Ajoute cette idée : Boss volant — il change de phase » | formulaire **prérempli** ; rien n'est enregistré tant que le membre ne l'a pas validé | — | non |
 | « Quelles questions restent ouvertes ? » | OPEN_QUESTIONS + débats non tranchés | suivi + débats | non |
+| « Quelles sont les questions ouvertes sur l'arme ? » (1.23.1) | seulement celles qui parlent du sujet ; vaut aussi pour décisions, idées et fonctionnalités restantes | suivi + débats | non |
 | « cherche inventaire » | lignes du suivi et idées qui contiennent le mot | suivi + idées | non |
 | toute autre question | réponse rédigée par Claude à partir de l'état du projet, **ou** liste de ce que Samae sait faire si l'IA est désactivée | état du projet + documents | oui, si configurée |
 
