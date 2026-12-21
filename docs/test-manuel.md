@@ -328,6 +328,13 @@ Après redémarrage (synchronisation des commandes), Ctrl+R dans Discord si `/ac
 - [ ] Le tableau de bord de `#activité-git` cite les nouvelles formes (`/admin action:actualiser` si besoin).
 
 
+## 1.23.1 : filtre par sujet
+
+- [ ] `/ia demande:Quelles sont les questions ouvertes sur l'arme du joueur ?` : titre « Questions ouvertes sur « arme » (4) »
+      (Q-009, Q-010, Q-011, Q-018), réponse immédiate.
+- [ ] `/samae demande:Quelles décisions sur l'ambiance ?` : DEC-004 seulement.
+- [ ] `/samae demande:Quelles questions restent ouvertes ?` : toutes les questions, comme avant.
+
 ## 1.23.0 : mémoire du projet, profils, Context Manager
 
 Après le déploiement (le vocabulaire `data/ai/tokenizer.json` est déposé) :
