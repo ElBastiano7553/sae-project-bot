@@ -8,3 +8,7 @@ anthropic==1.12.1
 # Suivi du projet (1.14.0) : lecture et copie du classeur Excel « GAME DESIGN DATABASE » (licence MIT).
 openpyxl==3.1.5
 et-xmlfile==2.0.0
+# Context Manager (1.23.0) : comptage exact des jetons avec le vocabulaire du modèle local (Hugging Face, Apache-2.0).
+# Facultatif à l'exécution : sans le fichier AI_TOKENIZER_PATH, Samae estime prudemment. Épinglé sur 0.22.1 :
+# la 1.0.0 publiée sur PyPI se décrit comme « not for release yet » (vérifié le 21/12/2026).
+tokenizers==0.22.1

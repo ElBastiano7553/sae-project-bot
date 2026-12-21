@@ -1,5 +1,29 @@
 # Suivi du projet : le classeur « GAME DESIGN DATABASE — LUNASTEH » dans Samae (1.14.0)
 
+## État au 21/12/2026
+
+Le vrai Google Sheet « GAME DESIGN DATABASE — LUNASTEH » est partagé en lecture par lien, configuré
+(`TRACKER_GOOGLE_SHEET`) et **importé le 21/12/2026** : 108 lignes (FEATURES 12, IDEAS 5, DECISIONS 6, GAMEPLAY 6,
+ART_DIRECTION 3, OPEN_QUESTIONS 18, CHANGELOG 24, DASHBOARD 34), sauvegarde de la base faite juste avant.
+L'import depuis Discord par le Google Sheet échouait jusqu'à la 1.23.0 (« Classeur illisible (BadZipFile) » :
+fichier lu tronqué) ; l'import du 21/12 a été fait avec le même code d'import, à partir d'une copie téléchargée.
+
+## Écrire dans le Google Sheet
+
+Samae **lit** le Google Sheet (export public) et ne peut rien y écrire. Les modifications du 21/12/2026 (DEC-002 à
+DEC-006, FEAT-012, Q-015 à Q-018, GP-002, Q-008, CHANGELOG) ont été faites par Claude avec le compte Google du chef
+de projet, et tracées dans l'onglet CHANGELOG.
+
+Pour que Samae écrive lui-même (par exemple appliquer une proposition validée), il faudrait :
+
+1. un projet Google Cloud avec l'API Google Sheets activée (gratuit) ;
+2. un **compte de service** et sa clé JSON, déposée sur le serveur seulement (jamais dans Git), chemin dans `.env` ;
+3. partager le Google Sheet en **éditeur** avec l'adresse du compte de service ;
+4. du code d'écriture (bibliothèque Google ou API REST) : non écrit à ce jour.
+
+Tant que ce n'est pas fait, le chemin validé reste : proposition dans Samae, validation par un administrateur,
+puis report dans le Google Sheet par un humain (ou par Claude à sa demande).
+
 ## État au 27/11/2026
 
 Le classeur **n'était pas accessible** depuis l'environnement de travail (ni pièce jointe, ni fichier

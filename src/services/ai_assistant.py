@@ -28,6 +28,7 @@ from src.ai.routing import AIRouter
 from src.database.repositories import AIRequestRepository, EventRecord
 from src.gitlab.api import FileDiff, MergeRequestInfo
 from src.services.history import ActivityStats
+from src.services.context_manager import source_block
 from src.services.knowledge import Passage
 
 # Réponse : 900 jetons ≈ 3 min sur le CPU du serveur (5 jetons/s), et le contexte (8192) garde la place pour les sources.
@@ -54,7 +55,9 @@ ASK_SYSTEM = (
     "les documents de l'équipe n'en parlent pas. Pour l'avancement, les décisions ou les idées, renvoie vers /samae. Si les "
     "extraits ne permettent pas de répondre à une question sur le projet, dis-le simplement et suggère où "
     "l'information pourrait être ajoutée (dossier knowledge/, config/planning.toml…). N'invente ni date, ni lien, "
-    "ni chiffre, ni décision. Reste bref : 250 mots au plus."
+    "ni chiffre, ni décision. Chaque source porte une fiabilité (attribut fiabilite) : ne présente jamais une "
+    "« proposition non validée », une question ouverte ou une déclaration d'un membre comme une décision ; signale "
+    "une information obsolète ; en cas de doute, dis qu'elle reste à confirmer. Reste bref : 250 mots au plus."
 )
 SUMMARY_SYSTEM = (
     f"{TEAM_CONTEXT}\n\n"
@@ -80,7 +83,8 @@ PROJECT_SYSTEM = (
     "l'équipe), en citant les sources utilisées par leur numéro entre crochets. Si les données ne suffisent pas, dis-le "
     "et indique quelle commande ou quel document compléter. Tu ne modifies rien : pour une modification, indique la "
     "commande Samae à utiliser (/idee action:proposer, /suivi proposer, /debat action:proposer…), car toute modification importante "
-    "est validée par un humain. Ne présente jamais une suggestion comme une décision. 250 mots au plus."
+    "est validée par un humain. Ne présente jamais une suggestion comme une décision : chaque source porte une fiabilité "
+    "(attribut fiabilite), une « proposition non validée » ou une question ouverte reste à confirmer. 250 mots au plus."
 )
 
 _SECRET_PATTERNS = (
@@ -275,7 +279,7 @@ class AIAssistant:
                 "`knowledge/` (ou complétez `config/planning.toml`), puis reposez la question.",
                 model="",
             )
-        sources = "\n\n".join(f'<source id="{i}" titre="{p.source}">\n{p.text}\n</source>' for i, p in enumerate(passages, 1))
+        sources = "\n\n".join(source_block(i, p) for i, p in enumerate(passages, 1))
         prompt = f"<sources>\n{sources}\n</sources>\n\n<question>\n{question}\n</question>"
         response, masked = await self._run(user_id, "ask", ASK_SYSTEM, prompt)
         return AssistantAnswer(
@@ -337,7 +341,7 @@ class AIAssistant:
     async def project(self, user_id: int, question: str, snapshot: list[str], passages: list[Passage]) -> AssistantAnswer:
         """Question libre à l'assistant de projet (/samae) : état du projet + documents de l'équipe."""
         question = question.strip()[:MAX_QUESTION_CHARS]
-        sources = "\n\n".join(f'<source id="{i}" titre="{p.source}">\n{p.text}\n</source>' for i, p in enumerate(passages, 1))
+        sources = "\n\n".join(source_block(i, p) for i, p in enumerate(passages, 1))
         state = "\n".join(f"- {line}" for line in snapshot if line.strip()) or "- (aucune donnée enregistrée)"
         prompt = (
             f"<etat_du_projet>\n{state}\n</etat_du_projet>\n\n<sources>\n{sources}\n</sources>\n\n"

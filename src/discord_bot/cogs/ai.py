@@ -120,7 +120,7 @@ class AICog(commands.Cog):
         if assistant is None:
             return
         await self._defer(interaction)
-        passages = self.bot.knowledge_passages(question)
+        passages = self.bot.knowledge_passages(question, interaction.user.id)
         try:
             answer = await assistant.ask(interaction.user.id, question, passages)
         except AIError as exc:

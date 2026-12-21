@@ -30,6 +30,9 @@ DEFAULT_AI_LOCAL_TIMEOUT_SECONDS = 600
 DEFAULT_AI_LOCAL_MAX_PROMPT_CHARS = 24_000
 DEFAULT_AI_JOB_MAX_ATTEMPTS = 3
 DEFAULT_AI_CONVERSATION_DAYS = 7
+DEFAULT_AI_CONTEXT_TOKENS = 1_200
+MAX_AI_CONTEXT_TOKENS = 6_000
+DEFAULT_AI_TOKENIZER_PATH = "data/ai/tokenizer.json"
 DEFAULT_BACKUP_KEEP = 14
 DEFAULT_BACKUP_INTERVAL_HOURS = 24
 DEFAULT_AI_DAILY_LIMIT = 50
@@ -138,6 +141,9 @@ class Settings:
     ai_minutes_enabled: bool = False
     ai_job_max_attempts: int = DEFAULT_AI_JOB_MAX_ATTEMPTS
     ai_conversation_days: int = DEFAULT_AI_CONVERSATION_DAYS
+    # Context Manager (1.23.0) : budget des extraits lus par l'IA, en jetons comptés avec le vocabulaire du modèle.
+    ai_context_tokens: int = DEFAULT_AI_CONTEXT_TOKENS
+    ai_tokenizer_path: str = DEFAULT_AI_TOKENIZER_PATH
     gitlab_base_url: str = "https://gitlab.com"
     gitlab_access_token: str = field(default="", repr=False)
     gitlab_api_error: str | None = None
@@ -719,6 +725,7 @@ def _parse_ai(env: Mapping[str, str]) -> dict:
         ("ai_local_max_prompt_chars", "AI_LOCAL_MAX_PROMPT_CHARS", DEFAULT_AI_LOCAL_MAX_PROMPT_CHARS, 2000),
         ("ai_job_max_attempts", "AI_JOB_MAX_ATTEMPTS", DEFAULT_AI_JOB_MAX_ATTEMPTS, 1),
         ("ai_conversation_days", "AI_CONVERSATION_DAYS", DEFAULT_AI_CONVERSATION_DAYS, 1),
+        ("ai_context_tokens", "AI_CONTEXT_TOKENS", DEFAULT_AI_CONTEXT_TOKENS, 300),
     ):
         raw = env.get(var, "").strip() or str(default)
         if raw.isdigit() and int(raw) >= minimum:
@@ -726,6 +733,10 @@ def _parse_ai(env: Mapping[str, str]) -> dict:
         else:
             limits[name] = default
             problems.append(f"{var} doit être un nombre entier ≥ {minimum} (valeur actuelle : {raw!r})")
+    if limits["ai_context_tokens"] > MAX_AI_CONTEXT_TOKENS:
+        problems.append(f"AI_CONTEXT_TOKENS doit rester ≤ {MAX_AI_CONTEXT_TOKENS} : la fenêtre du modèle local est de 8 192 jetons")
+        limits["ai_context_tokens"] = DEFAULT_AI_CONTEXT_TOKENS
+    limits["ai_tokenizer_path"] = env.get("AI_TOKENIZER_PATH", "").strip() or DEFAULT_AI_TOKENIZER_PATH
     minutes_raw = env.get("AI_MINUTES_ENABLED", "").strip().lower() or "false"
     if minutes_raw not in _TRUE_VALUES and minutes_raw not in _FALSE_VALUES:
         problems.append(f"AI_MINUTES_ENABLED doit valoir true ou false (valeur actuelle : {minutes_raw!r})")

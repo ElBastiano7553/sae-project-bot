@@ -327,6 +327,6 @@ class ProjectAssistant:
                 "• « Ajoute cette idée : … »",
             ], "free")
         snapshot = [*self._progress(question, actor).lines, *self._decisions(question, actor).lines[:8]]
-        passages = self.passages(question) if self.passages else []
+        passages = self.passages(question, actor.user_id) if self.passages else []
         answer = await self.ai.project(actor.user_id, question, snapshot, passages)
         return AssistantReply("Réponse", answer.text.splitlines(), "free", list(answer.sources), used_ai=True, notes=list(answer.notes))

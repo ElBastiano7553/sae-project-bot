@@ -54,7 +54,7 @@ def env(tmp_path):
     ai = AIAssistant(provider, AIRequestRepository(db), daily_limit=10, cooldown_seconds=0)
     assistant = ProjectAssistant(
         meetings=meetings.repo, ideas=ideas_repo, tierlists=TierListRepository(db), debates=DebateRepository(db),
-        tracker=tracker, ai=None, passages=lambda q: [],
+        tracker=tracker, ai=None, passages=lambda q, user_id=None: [],
     )
     yield assistant, tracker, IdeaService(ideas_repo, limiter=RateLimiter(100, 60)), meetings, ai, provider
     db.close()

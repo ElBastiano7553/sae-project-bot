@@ -370,7 +370,7 @@ def test_invalid_settings_disable_only_the_weekly_report(env, fragment):
 
 
 def test_migration_v20_only_creates_tables(tmp_path):
-    assert len(MIGRATIONS) == 20
+    assert len(MIGRATIONS) >= 20
     statements = [part.strip().split()[0].upper() for part in MIGRATIONS[19].split(";") if part.strip()]
     assert set(statements) == {"CREATE"}
     db = Database(tmp_path / "samae.sqlite3")

@@ -14,6 +14,8 @@ from urllib.parse import quote
 
 import aiohttp
 
+from src.http_body import read_limited
+
 log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 15
@@ -107,7 +109,7 @@ class GitLabAPI:
                 if response.status != 200:
                     log.warning("API GitLab : réponse %s pour %s", response.status, path)
                     raise GitLabAPIError(f"GitLab a répondu {response.status} : réessayez plus tard.")
-                body = await response.content.read(MAX_RESPONSE_BYTES + 1)
+                body = await read_limited(response, MAX_RESPONSE_BYTES)
         except aiohttp.ClientError as exc:
             log.warning("API GitLab injoignable : %s", type(exc).__name__)
             raise GitLabAPIError("GitLab est injoignable pour le moment.") from exc
