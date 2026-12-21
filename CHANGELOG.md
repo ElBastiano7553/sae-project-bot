@@ -3,7 +3,35 @@
 Format : une entrée par version, la plus récente d'abord. Détail de chaque version dans les guides de
 `docs/` et dans l'historique Git. « Non déployé » : fusionné ou proposé, pas encore en service.
 
-## 1.23.1 (21/12/2026, branche `claude/filtre-sujet-1.23.1`, **non déployé**)
+## 1.24.0 (21/12/2026, branche `claude/conversation-1.24`, **non déployé**)
+
+Synchronisation du Google Sheet, conversation continue dans un fil et propositions de mise à jour.
+Guide : [docs/conversation.md](docs/conversation.md).
+
+- **Synchronisation automatique du Google Sheet** (`TRACKER_SYNC_MINUTES`, 10 min par défaut) : empreinte SHA-256,
+  réimport seulement si le contenu a changé, fichier lu hors de la boucle puis importé dans une transaction ;
+  panne ou fichier tronqué : dernière copie valide conservée, attente doublée jusqu'à 1 h ; verrou contre les
+  synchronisations simultanées. `/suivi action:google` (admins) : vérification immédiate et état (dernière réussite,
+  dernier import, empreinte, erreurs). Le Context Manager journalise la version des données lues.
+- **Conversation continue** (`AI_THREADS_ENABLED`, désactivée par défaut) : bouton « Continuer dans un fil » sous
+  les réponses de `/ia` ; dans les fils ouverts par Samae, on écrit sans `/ia`. Chaque message passe par le Context
+  Manager (sujet en cours compris, profils limités aux champs visibles par l'équipe), avec résumé glissant des
+  conversations longues et faits notés jamais résumés. Seuls les fils créés par Samae, jamais les bots, jamais deux
+  fois le même message (identifiant réservé en base), un verrou par fil. Une discussion `/ia` lit maintenant le
+  projet.
+- **Corrections et propositions** : les messages qui annoncent un changement sont classés (9 catégories, JSON
+  vérifié, identifiants contrôlés) ; correction ou décision : proposition (nouvelle décision, ancienne en REMPLACÉE,
+  questions en RÉSOLUE) ; idée : IDEAS seulement ; ambigu : question posée. Boutons Valider, Refuser, Demander une
+  précision réservés aux administrateurs Discord (vérifiés à chaque clic et dans le service), double validation
+  impossible, CHANGELOG ajouté à la validation. Appliqué au suivi de Samae ; **pas encore écrit dans le Google
+  Sheet** (1.25.0), et dit comme tel.
+- **Intent « Message Content »** : demandé si le compte rendu hebdomadaire **ou** la conversation est activé ;
+  l'un n'active pas l'autre.
+- Correction : une ligne ajoutée au CHANGELOG par Samae n'écrase plus « Nouvelle information » par un numéro (la
+  détection prenait cette colonne pour un identifiant « No… »).
+- Migration v22 (création de tables seulement) : `ai_thread_messages`, `ai_conversation_state`, `ai_proposals`.
+
+## 1.23.1 (21/12/2026, déployé le 21/12/2026 sur le VPS)
 
 - **Filtre par sujet** pour `/samae` et `/ia` (demandes rangées « état du projet ») : « questions ouvertes sur
   l'arme », « décisions sur l'ambiance », « idées sur le mana », « fonctionnalités restantes pour la carte » ne

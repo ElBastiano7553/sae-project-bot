@@ -49,6 +49,9 @@ Une valeur invalide désactive seulement cette fonction (raison dans le journal 
 
 ### Intent « Message Content » (obligatoire)
 
+Depuis 1.24.0, le même intent sert aussi à la conversation dans les fils ouverts par Samae (`AI_THREADS_ENABLED`) ;
+activer l'une des deux fonctions n'active jamais l'autre.
+
 Sans lui, Discord ne transmet ni le texte ni les pièces jointes des messages. Il est **privilégié** : l'activer dans
 le portail développeur (Applications > Samae > Bot > Privileged Gateway Intents > **Message Content Intent**)
 **avant** de mettre `WEEKLY_REPORTS_ENABLED=true`, sinon Discord refuse la connexion et Samae s'arrête avec un message

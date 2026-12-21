@@ -423,6 +423,14 @@ class AIConversationRepository:
                 "UPDATE ai_conversations SET last_activity_at = datetime('now') WHERE id = ?", (conversation_id,)
             )
 
+    def messages_after(self, conversation_id: int, after_id: int = 0) -> list[tuple[int, str, str]]:
+        """(id, rôle, texte) des messages postérieurs à ``after_id`` (1.24.0 : résumé des conversations longues)."""
+        rows = self._conn.execute(
+            "SELECT id, role, content FROM ai_conversation_messages WHERE conversation_id = ? AND id > ? ORDER BY id",
+            (conversation_id, after_id),
+        ).fetchall()
+        return [(int(r["id"]), r["role"], r["content"]) for r in rows]
+
     def history(self, conversation_id: int, limit: int = 10) -> list[tuple[str, str]]:
         rows = self._conn.execute(
             "SELECT role, content FROM ai_conversation_messages WHERE conversation_id = ? ORDER BY id DESC LIMIT ?",
@@ -438,5 +446,7 @@ class AIConversationRepository:
             )]
             for conv_id in ids:
                 self._conn.execute("DELETE FROM ai_conversation_messages WHERE conversation_id = ?", (conv_id,))
+                # 1.24.0 : le résumé et les faits notés suivent la même durée de conservation que les messages.
+                self._conn.execute("DELETE FROM ai_conversation_state WHERE conversation_id = ?", (conv_id,))
                 self._conn.execute("DELETE FROM ai_conversations WHERE id = ?", (conv_id,))
         return len(ids)

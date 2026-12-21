@@ -87,7 +87,7 @@ ADMIN_SUBCOMMANDS = {
     "projet ajouter", "projet modifier", "projet configurer", "projet diagnostic",
     # 1.14.0 : gestionnaire de réunions et suivi du projet.
     "idee statut", "tierlist creer", "tierlist cloturer", "debat departage", "debat confirmer",
-    "suivi importer", "suivi analyse", "suivi exporter", "suivi valider",
+    "suivi importer", "suivi google", "suivi analyse", "suivi exporter", "suivi valider",
     # 1.15.0 : synchronisation avec le dépôt GitHub.
     "suivi synchroniser", "suivi enregistrer",
     # 1.18.0 : enregistrement vocal des réunions.

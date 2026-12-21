@@ -14,6 +14,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.ai import AIError
+from src.discord_bot.conversation_ui import add_thread_button
 from src.discord_bot.bot import SaeBot, require_team_space, send_error
 from src.discord_bot.embeds import add_field, make_embed
 from src.discord_bot.permissions import is_bot_admin
@@ -98,6 +99,7 @@ class AssistantCog(commands.Cog):
         kwargs = {"embed": reply_embed(reply, demande), "ephemeral": True}
         if note:
             kwargs["content"] = note
+        view = add_thread_button(self.bot, interaction, view)  # 1.24.0 : « Continuer dans un fil »
         if view is not None:
             kwargs["view"] = view
         await interaction.followup.send(**kwargs)

@@ -60,6 +60,7 @@ from src.services.ai_assistant import AIAssistant
 from src.services.ai_worker import AIWorker
 from src.services.meeting_minutes import JOB_KIND as MINUTES_JOB, MeetingMinutesService
 from src.database.ai import AIConversationRepository, AIJobRepository, AIMinutesRepository
+from src.database.conversation_memory import ConversationMemoryRepository
 from src.services.alerts import Alert, AlertManager
 from src.services.backup import BackupError, BackupInfo, create_backup, list_backups
 from src.services.content import Announcement, EmbedField, MessagePayload, load_message_templates, render_message
@@ -70,7 +71,10 @@ from src.services.meeting_recording import MeetingRecordingService
 from src.services.meetings import MeetingService
 from src.services.project_assistant import ProjectAssistant
 from src.services.repo_sync import RepoSyncService
+from src.services.conversation import ConversationService
 from src.services.tracker import DECISIONS, TrackerError, TrackerService
+from src.services.tracker_sync import TrackerSync
+from src.tracker.google import download_xlsx
 from src.database.profiles import ProfileRepository
 from src.services.context_manager import ContextManager, TokenCounter
 from src.services.profiles import ProfileService
@@ -118,6 +122,7 @@ EXTENSIONS = (
     "src.discord_bot.cogs.tracker",
     "src.discord_bot.cogs.assistant",
     "src.discord_bot.cogs.profiles",
+    "src.discord_bot.cogs.conversation",
 )
 # Délai avant de recréer un message permanent supprimé (regroupe les suppressions en rafale).
 RECREATE_DELAY_SECONDS = 5.0
@@ -140,9 +145,10 @@ class SaeBot(commands.Bot):
         # Messages des salons (intent NON privilégié) : sans « contenu des messages », Discord ne transmet que le
         # texte des messages qui mentionnent le bot, ce qui suffit à l'assistant (ASSISTANT_ON_MENTION).
         intents.guild_messages = True
-        # Compte rendu hebdomadaire (1.21.0) : lire le texte et les pièces jointes du salon #comptes-rendus demande
-        # l'intent privilégié « Message Content », seulement si WEEKLY_REPORTS_ENABLED=true (à activer aussi sur le portail).
-        intents.message_content = settings.weekly_reports_enabled
+        # Intent privilégié « Message Content » (à activer aussi sur le portail), dans deux cas seulement :
+        # compte rendu hebdomadaire (1.21.0, salon #comptes-rendus) et conversation continue dans les fils ouverts par
+        # Samae (1.24.0, AI_THREADS_ENABLED=true). L'un n'active jamais l'autre.
+        intents.message_content = settings.message_content_needed
         super().__init__(
             command_prefix=commands.when_mentioned,
             intents=intents,
@@ -220,6 +226,17 @@ class SaeBot(commands.Bot):
         self.ai_jobs_repo = AIJobRepository(database)
         self.ai_minutes_repo = AIMinutesRepository(database)
         self.ai_conversations = AIConversationRepository(database)
+        # Conversation continue dans les fils et synchronisation du Google Sheet (1.24.0, docs/conversation.md).
+        self.conversation_memory = ConversationMemoryRepository(database)
+        self.tracker_sync = TrackerSync(
+            self.tracker, self.state_repo, self.conversation_memory,
+            lambda: download_xlsx(settings.tracker_google_sheet), interval_minutes=settings.tracker_sync_minutes or 10,
+        )
+        self.conversation = (
+            ConversationService(self.ai_conversations, self.conversation_memory, self.assistant, self.tracker,
+                                self.knowledge_passages, freshness=self.tracker_sync.freshness_note)
+            if self.assistant is not None and settings.conversation_threads_enabled else None
+        )
         self.meeting_minutes = MeetingMinutesService(
             self.meetings, self.meeting_recordings.repo, self.ai_minutes_repo, self.ai_jobs_repo,
             lambda: self.ai_router.for_task("compte_rendu"), gate=self.ai_gate,
@@ -315,6 +332,8 @@ class SaeBot(commands.Bot):
             self._background.append(asyncio.create_task(asyncio.to_thread(self.context.counter.load), name="vocabulaire"))
         if self.settings.backup_interval_hours:
             self._background.append(asyncio.create_task(self._backup_loop(), name="backups"))
+        if self.settings.tracker_sync_enabled:
+            self._background.append(asyncio.create_task(self._tracker_sync_loop(), name="synchro-suivi"))
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.sync_commands()
@@ -903,6 +922,17 @@ class SaeBot(commands.Bot):
         backups = list_backups(self.settings.backup_dir) if self.settings.backup_dir else []
         return backups[0] if backups else None
 
+    async def _tracker_sync_loop(self) -> None:
+        """Synchronisation automatique du Google Sheet (1.24.0) : toutes les TRACKER_SYNC_MINUTES, attente croissante
+        après un échec. Une erreur n'arrête jamais la boucle ni le bot ; la dernière copie valide reste utilisée."""
+        await asyncio.sleep(30)  # laisse le démarrage se terminer
+        while True:
+            try:
+                await self.tracker_sync.run_once()
+            except Exception:
+                log.exception("Synchronisation du suivi : erreur inattendue")
+            await asyncio.sleep(self.tracker_sync.next_delay_seconds())
+
     async def _backup_loop(self) -> None:
         interval = dt.timedelta(hours=self.settings.backup_interval_hours)
         while True:
@@ -1177,7 +1207,11 @@ class SaeBot(commands.Bot):
         except Exception:  # un profil illisible ne doit pas empêcher la réponse
             log.exception("Profils illisibles pour l'assistant")
             pinned = []
-        return _knowledge_passages(question, self.tracker, context=self.context, pinned=pinned)
+        passages = _knowledge_passages(question, self.tracker, context=self.context, pinned=pinned)
+        state = self.tracker_sync.state()  # version des données lues (1.24.0)
+        log.info("Context Manager : suivi version %s, synchronisé le %s", state.sha256[:12] or "?",
+                 (state.last_success_at or state.last_import_at or "jamais")[:19])
+        return passages
 
     def record_admin_action(self, interaction: discord.Interaction, action: str, target: str = "", outcome: str = "") -> None:
         try:

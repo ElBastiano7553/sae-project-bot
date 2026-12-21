@@ -154,6 +154,8 @@ SUIVI_ACTIONS = {
     "questions": Action("questions", 'Questions ouvertes'),
     "voir": Action("show", "Toutes les colonnes d'une ligne du classeur", ("onglet", "cle"), ("onglet", "cle")),
     "enregistrer": Action("write_back", 'Admins : écrire les modifications validées dans le classeur local', admin=True),
+    "google": Action("google_sync", "Admins : vérifier le Google Sheet maintenant et voir l'état de la synchronisation",
+                     admin=True),
     "synchroniser": Action("synchronize", 'Admins : relire le dépôt du jeu (local) et proposer les statuts (EN COURS, TERMINÉ)',
                            admin=True),
     "code": Action("code", 'Commits (et pull requests) qui citent une ligne du suivi', ("cle",), ("cle",)),
@@ -470,6 +472,44 @@ class TrackerCog(commands.Cog):
         view.original = interaction
 
     # --- Synchronisation avec le dépôt du jeu ------------------------------------------------
+
+    async def google_sync(self, interaction: discord.Interaction) -> None:
+        """1.24.0 : synchronisation du Google Sheet (automatique toutes les TRACKER_SYNC_MINUTES) lancée tout de suite."""
+        if not self.bot.settings.tracker_google_sheet:
+            await send_error(interaction, "Aucun Google Sheet configuré (TRACKER_GOOGLE_SHEET dans .env, voir docs/suivi-excel.md).",
+                             tone="warning")
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        sync = self.bot.tracker_sync
+        result = await sync.run_once()
+        state = sync.state()
+        self.bot.record_admin_action(interaction, "suivi google", outcome=result.message[:100])
+        auto = (f"toutes les {self.bot.settings.tracker_sync_minutes} min" if self.bot.settings.tracker_sync_enabled
+                else "désactivée (TRACKER_SYNC_MINUTES=0)")
+
+        def when(value: str) -> str:
+            return value[:16].replace("T", " ") + " (UTC)" if value else "jamais"
+
+        lines = [
+            result.message,
+            "",
+            f"**Synchronisation automatique** : {auto}",
+            "**Accès** : lecture seule par le lien public (écriture dans le Sheet : version 1.25.0)",
+            f"**Dernière vérification réussie** : {when(state.last_success_at)}",
+            f"**Dernier import (contenu changé)** : {when(state.last_import_at)}",
+            f"**Version des données** : empreinte `{state.sha256[:12] or '?'}` · {state.rows} ligne(s)",
+        ]
+        if state.failures:
+            lines.append(f"**Échecs consécutifs** : {state.failures} (dernier : {state.last_error}) ; "
+                         f"nouvel essai dans {int(sync.next_delay_seconds() // 60)} min")
+        note = sync.freshness_note()
+        if note:
+            lines.append(f"⚠️ {note}")
+        unwritten = self.bot.conversation_memory.unwritten()
+        if unwritten:
+            lines.append(f"**Propositions validées pas encore dans le Sheet** : {', '.join(f'#{p.id}' for p in unwritten[:15])} "
+                         "(à reporter à la main d'ici la 1.25.0)")
+        await interaction.followup.send(embed=make_embed("Synchronisation du Google Sheet", "\n".join(lines)), ephemeral=True)
 
     async def synchronize(self, interaction: discord.Interaction) -> None:
         sync = self.bot.repo_sync

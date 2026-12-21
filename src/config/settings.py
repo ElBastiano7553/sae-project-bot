@@ -109,6 +109,10 @@ class Settings:
     assistant_on_mention: bool = False
     # Google Sheet du suivi (1.15.0, /suivi action:verifier) : identifiant, lu par son lien de partage. Vide = non utilisé.
     tracker_google_sheet: str = ""
+    # Synchronisation automatique du Google Sheet (1.24.0) : vérification toutes les N minutes (0 = désactivée).
+    tracker_sync_minutes: int = 10
+    # Conversation continue dans les fils ouverts par Samae (1.24.0) : demande l'intent « Message Content ».
+    ai_threads_enabled: bool = False
     # Copie locale du classeur (1.15.0) : lue, vérifiée et mise à jour par Samae, sans Internet. Vide = non utilisée.
     tracker_workbook_path: str = ""
     # Dépôt Git local du jeu (1.15.0) : lu par /suivi action:synchroniser, sans Internet. Prioritaire sur GitHub.
@@ -223,7 +227,24 @@ class Settings:
             ("Accueil des nouveaux membres", "activé" if self.welcome_on_join else "désactivé (WELCOME_ON_JOIN=false)"),
             ("Compte rendu hebdomadaire", state(self.weekly_reports_enabled, self.weekly_reports_error,
                                                 "WEEKLY_REPORTS_ENABLED=false")),
+            ("Conversation dans les fils", "activée" if self.conversation_threads_enabled else
+             ("désactivée (IA non configurée)" if self.ai_threads_enabled else "désactivée (AI_THREADS_ENABLED=false)")),
+            ("Synchronisation du Google Sheet", f"toutes les {self.tracker_sync_minutes} min" if self.tracker_sync_enabled else
+             ("désactivée (TRACKER_GOOGLE_SHEET vide)" if self.tracker_sync_minutes else "désactivée (TRACKER_SYNC_MINUTES=0)")),
         ]
+
+    @property
+    def conversation_threads_enabled(self) -> bool:
+        return self.ai_threads_enabled and self.ai_enabled
+
+    @property
+    def tracker_sync_enabled(self) -> bool:
+        return bool(self.tracker_google_sheet) and self.tracker_sync_minutes > 0
+
+    @property
+    def message_content_needed(self) -> bool:
+        """Intent privilégié « Message Content » : compte rendu hebdomadaire ou conversation dans les fils de Samae."""
+        return self.weekly_reports_enabled or self.conversation_threads_enabled
 
     @property
     def ai_enabled(self) -> bool:
@@ -302,6 +323,8 @@ class Settings:
         welcome_on_join = _parse_bool(env, "WELCOME_ON_JOIN", False, errors)
         assistant_on_mention = _parse_bool(env, "ASSISTANT_ON_MENTION", False, errors)
         tracker_google_sheet = _parse_google_sheet(env, errors)
+        tracker_sync_minutes = _parse_int(env, "TRACKER_SYNC_MINUTES", 10, 0, errors)
+        ai_threads_enabled = _parse_bool(env, "AI_THREADS_ENABLED", False, errors)
         tracker_workbook_path = _parse_local_path(env, "TRACKER_WORKBOOK_PATH", errors, suffix=(".xlsx", ".xlsm"))
         game_repo_path = _parse_local_path(env, "GAME_REPO_PATH", errors)
         github_sync = _parse_github_sync(env, errors)
@@ -395,6 +418,8 @@ class Settings:
             welcome_delete_hours=welcome_delete_hours,
             assistant_on_mention=assistant_on_mention,
             tracker_google_sheet=tracker_google_sheet,
+            tracker_sync_minutes=tracker_sync_minutes,
+            ai_threads_enabled=ai_threads_enabled,
             tracker_workbook_path=tracker_workbook_path,
             game_repo_path=game_repo_path,
             **github_sync,

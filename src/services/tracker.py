@@ -277,7 +277,9 @@ class TrackerService:
         diff["samae_rows"] = len([r for r in self.repo.all_rows() if r.origin == "samae"])
         return info, rows, diff
 
-    def apply_import(self, data: bytes, filename: str, actor: Actor) -> dict:
+    def apply_import(self, data: bytes, filename: str, actor: Actor, *, keep: set[tuple[str, str]] = frozenset()) -> dict:
+        """``keep`` (1.24.0) : lignes à garder dans leur version Samae en plus de celles modifiées depuis le dernier
+        import, par exemple une proposition validée pas encore écrite dans le Google Sheet."""
         if not actor.is_admin:
             raise PermissionDenied("Seul un administrateur importe le classeur de suivi.")
         info, rows, diff = self.preview_import(data, filename)
@@ -288,7 +290,7 @@ class TrackerService:
             original.write_bytes(data)
         counts = self.repo.apply_import(
             filename, info.sha256, actor.user_id, {"workbook": info.to_dict(), "diff": diff}, rows,
-            protected=self.repo.touched_since_import(),
+            protected=self.repo.touched_since_import() | set(keep),
         )
         return {**counts, "missing": diff["missing"], "warnings": info.warnings}
 
@@ -378,6 +380,12 @@ class TrackerService:
                 return col.header
         return None
 
+    def next_key(self, sheet_name: str) -> str | None:
+        """Identifiant que recevrait une nouvelle ligne de l'onglet (affiché dans une proposition, attribué à la validation)."""
+        info = self.info()
+        sheet = info.sheet(sheet_name) if info else None
+        return self._new_key(sheet) if sheet is not None and sheet.id_column else None
+
     def _new_key(self, sheet: SheetInfo) -> str:
         keys = self.repo.keys(sheet.name)
         if sheet.id_pattern and "#" in sheet.id_pattern:
@@ -391,7 +399,10 @@ class TrackerService:
         return f"SAMAE-{n}"
 
     def propose_add(self, sheet_name: str, actor: Actor, *, title: str, description: str = "", status: str = "",
-                    reason: str = "", validated_by: Actor | None = None) -> TrackerChange:
+                    reason: str = "", validated_by: Actor | None = None, direct: bool = True,
+                    extra: dict[str, str] | None = None) -> TrackerChange:
+        """``direct=False`` (1.24.0, propositions de l'IA) : toujours en attente de validation, même pour les idées
+        et les questions. ``extra`` : autres colonnes existantes de l'onglet (« Source », « Remplace »…)."""
         info = self.require_info()
         sheet = info.sheet(sheet_name)
         if sheet is None or not sheet.columns:
@@ -417,12 +428,26 @@ class TrackerService:
         author_col = self._column(sheet, AUTHOR_HEADERS)
         if author_col:
             payload[author_col] = actor.name
-        if sheet.id_column:
+        # Colonne « ID » sans motif d'identifiant (CHANGELOG : « Nouvelle information » est prise pour une colonne
+        # « No… ») : c'est un texte ordinaire, jamais remplacé par un numéro ; il sert de clé à la ligne.
+        real_id = bool(sheet.id_column and sheet.id_pattern and "#" in sheet.id_pattern)
+        for header, value in (extra or {}).items():
+            column = sheet.column(header)
+            if column is not None and not column.formulas and (header != sheet.id_column or not real_id) and value:
+                payload[header] = " ".join(str(value).split())[:TEXT_MAX]
+        row_key = None
+        if real_id:
             payload[sheet.id_column] = None  # attribué à l'application
-        change = self.repo.propose("add", sheet_name, None, payload, reason[:300], actor.ref, None)
+        elif sheet.id_column:
+            base = str(payload.get(sheet.id_column) or title)[:TEXT_MAX]
+            payload[sheet.id_column] = base
+            existing, row_key, n = set(self.repo.keys(sheet_name)), base, 2
+            while row_key in existing:
+                row_key, n = f"{base} ({n})", n + 1
+        change = self.repo.propose("add", sheet_name, row_key, payload, reason[:300], actor.ref, None)
         if validated_by is not None:
             return self._apply(change, validated_by)
-        if sheet_name in DIRECT_ADD_SHEETS:
+        if direct and sheet_name in DIRECT_ADD_SHEETS:
             return self._apply(change, actor)
         return change
 
@@ -459,8 +484,8 @@ class TrackerService:
     def _apply(self, change: TrackerChange, decider: Actor) -> TrackerChange:
         info = self.require_info()
         sheet = info.sheet(change.sheet)
-        new_key = self._new_key(sheet) if change.kind == "add" and sheet is not None else None
-        if change.kind == "add" and sheet is not None and sheet.id_column:
+        new_key = self._new_key(sheet) if change.kind == "add" and sheet is not None and not change.row_key else None
+        if new_key is not None and sheet is not None and sheet.id_column:
             change = TrackerChange(**{**change.__dict__, "payload": {**change.payload, sheet.id_column: new_key}})
             with self.db.conn:
                 self.db.conn.execute("UPDATE tracker_changes SET payload = ? WHERE id = ?",

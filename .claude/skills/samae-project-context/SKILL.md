@@ -58,7 +58,9 @@ protégé (`start_*` dans `bot.py`) et son erreur apparaît dans `/etat`.
 - Jamais de secret dans Git, les journaux ou Discord ; tokens seulement dans `.env` sur le serveur.
 - Aucune opération destructive (suppression de données, reset de base, migration destructive).
 - Aucun service payant engagé : l'IA (`AI_PROVIDER`) est facultative, tout doit marcher sans.
-- Aucun intent privilégié (sauf « membres » si `WELCOME_ON_JOIN`) ; `AllowedMentions.none()` partout.
+- Aucun intent privilégié, sauf « membres » si `WELCOME_ON_JOIN`, et « Message Content » si le compte rendu
+  hebdomadaire (`WEEKLY_REPORTS_ENABLED`) ou la conversation dans les fils ouverts par Samae
+  (`AI_THREADS_ENABLED`, 1.24.0) est activé ; l'un n'active jamais l'autre. `AllowedMentions.none()` partout.
 - Travail sur une branche dédiée du dépôt local de Romain (`D:\Desktop\claude\samae`) ; GitHub n'est plus
   utilisé depuis le 28/11/2026 : pas de PR, Romain fusionne dans `main` en local.
 

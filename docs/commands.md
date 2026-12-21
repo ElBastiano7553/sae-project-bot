@@ -121,6 +121,11 @@ Configuration, coûts et sécurité : [ai.md](ai.md).
 |---|---|
 | `/ia demande` | **Une seule option depuis 1.20.0.** L'IA locale range la demande dans une catégorie et l'indique (« 🧭 Compris comme : … ») : question sur le projet (documents), état du projet (comme `/samae`), bilan GitLab (24 h, 7 j par défaut, 30 j selon la phrase), relecture (numéro écrit dans la demande, « relis !12 », jamais deviné), réunions passées (comptes rendus officiels et validés, IA locale seulement), discussion (fil ; `/ia` relancée dans le fil continue sans classement). Sans modèle local, des mots-clés choisissent ; le classement ne passe jamais par une API externe. |
 
+**Conversation continue (1.24.0, `AI_THREADS_ENABLED=true`)** : les réponses « question » et « état du projet »
+portent un bouton **Continuer dans un fil**. Dans un fil ouvert par Samae, on écrit normalement, sans `/ia` ;
+une correction ou une décision annoncée produit une proposition de mise à jour (boutons Valider, Refuser,
+Demander une précision, réservés aux administrateurs). Voir [conversation.md](conversation.md).
+
 Quotas : `AI_DAILY_LIMIT` demandes par jour pour l'équipe, `AI_COOLDOWN_SECONDS` entre
 deux demandes d'un membre, une demande en cours par membre.
 
@@ -188,6 +193,7 @@ Guides : [suivi-excel.md](suivi-excel.md) et [assistant.md](assistant.md).
 | `/suivi action:ajouter onglet texte` · `action:statut onglet cle nouveau_statut` | tous | Ajout direct dans IDEAS et OPEN_QUESTIONS ; le reste devient une proposition en attente. |
 | `/suivi action:en-attente` · `historique` | tous | Propositions en attente ; historique des modifications. |
 | `/suivi action:verifier [fichier]` | tous | Vérifie le classeur (fichier joint, sinon la copie locale, sinon le Google Sheet de `TRACKER_GOOGLE_SHEET`, sinon le dernier import) : statuts, renvois, décisions, DASHBOARD ; rapport .md joint, rien n'est modifié (1.15.0). |
+| `/suivi action:google` | admins | Vérifie le Google Sheet tout de suite (importé seulement s'il a changé) et montre l'état de la synchronisation automatique : dernière réussite, dernier import, empreinte, erreurs (1.24.0). |
 | `/suivi action:synchroniser` | admins | Relit le dépôt Git local du jeu (`GAME_REPO_PATH`, sans Internet) et propose EN COURS ou TERMINÉ pour les lignes citées (1.15.0). |
 | `/suivi action:enregistrer` | admins | Écrit les modifications validées dans la copie locale du classeur : cellules ciblées, graphiques conservés, sauvegarde avant, refus si le fichier est ouvert ou a changé (1.15.0). |
 | `/suivi action:code cle` | tous | Commits qui citent une ligne du suivi, par exemple `FEAT-002` (1.15.0). |
@@ -230,7 +236,10 @@ qu'au serveur principal ; le bot les refuse aussi ailleurs. Toutes les autres so
 Le bot n'a **pas** besoin de la permission Administrateur. Il n'utilise aucun intent privilégié, sauf
 « Server Members » si l'accueil des nouveaux membres est activé (`WELCOME_ON_JOIN=true`, voir
 [accueil-et-roles.md](accueil-et-roles.md)), et « Message Content » si le compte rendu hebdomadaire est activé
-(`WEEKLY_REPORTS_ENABLED=true`, voir [comptes-rendus-hebdo.md](comptes-rendus-hebdo.md)). Le choix des rôles demande **Gérer les rôles**, avec le rôle
+(`WEEKLY_REPORTS_ENABLED=true`, voir [comptes-rendus-hebdo.md](comptes-rendus-hebdo.md)) **ou** la conversation
+dans les fils (`AI_THREADS_ENABLED=true`, voir [conversation.md](conversation.md) ; l'un n'active pas l'autre).
+La conversation demande aussi, dans le salon : créer des fils publics, envoyer des messages dans les fils, lire
+l'historique. Le choix des rôles demande **Gérer les rôles**, avec le rôle
 de Samae placé au-dessus des rôles proposés.
 
 Noms des salons : avant / après `/refonte` (par exemple `#decisions-et-comptes-rendus` devient `#✅・décisions`,
